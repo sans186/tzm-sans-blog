@@ -18,6 +18,11 @@ import { initCodeCopyFeature } from './components/codeCopy.js';
 import { initLegacyCommentsFeature } from './components/legacyComments.js';
 
 // [TRACK_A] 特效导入
+import { init as initSakura, destroy as destroySakura, setVisible as setSakuraVisible } from './effects/sakura.js';
+import { init as initWeather, destroy as destroyWeather, isActive as isWeatherActive } from './effects/weather.js';
+import { init as initMeteor, destroy as destroyMeteor } from './effects/meteor.js';
+import { init as initBreathLight } from './effects/breath-light.js';
+import { init as initBackground, setTheme as setBgTheme } from './effects/background.js';
 // [TRACK_A_END]
 
 // 注册Alpine插件
@@ -50,6 +55,57 @@ Alpine.start();
 initDarkMode();
 
 // [TRACK_A] 特效生命周期
+const isReadingPage = () => /\/article\//.test(window.location.pathname);
+
+initBreathLight();
+initBackground();
+
+let sakuraInited = false;
+let weatherInited = false;
+let meteorInited = false;
+
+function startNonReadingEffects() {
+  if (isReadingPage()) return;
+  if (!sakuraInited) { initSakura(document.body); sakuraInited = true; }
+  if (!weatherInited) { initWeather(); weatherInited = true; }
+}
+
+function stopParticleEffects() {
+  if (sakuraInited) { destroySakura(); sakuraInited = false; }
+  if (weatherInited) { destroyWeather(); weatherInited = false; }
+  if (meteorInited) { destroyMeteor(); meteorInited = false; }
+}
+
+function handleThemeChange(theme) {
+  setBgTheme(theme);
+  if (isReadingPage()) return;
+  if (theme === 'dark') {
+    if (!isWeatherActive() && !meteorInited) { initMeteor(); meteorInited = true; }
+  } else {
+    if (meteorInited) { destroyMeteor(); meteorInited = false; }
+  }
+  if (!weatherInited || !isWeatherActive()) {
+    if (weatherInited) { destroyWeather(); weatherInited = false; }
+    if (!isReadingPage()) { initWeather(); weatherInited = true; }
+  }
+}
+
+window.addEventListener('theme-change', (e) => handleThemeChange(e.detail.theme));
+window.addEventListener('weather-state-change', (e) => {
+  if (sakuraInited) setSakuraVisible(!e.detail.hideSakura);
+});
+
+const currentTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+if (!isReadingPage()) {
+  startNonReadingEffects();
+  if (currentTheme === 'dark' && !isWeatherActive()) { initMeteor(); meteorInited = true; }
+}
+
+document.body.addEventListener('htmx:afterSwap', () => {
+  const nowReading = isReadingPage();
+  if (nowReading) stopParticleEffects();
+  else if (!sakuraInited) startNonReadingEffects();
+});
 // [TRACK_A_END]
 
 // 初始化代码复制按钮
