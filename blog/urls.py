@@ -90,4 +90,21 @@ urlpatterns = [
         'gallery/<slug:album_slug>/upload/',
         views.PhotoUploadView.as_view(),
         name='photo_upload'),
+    # [PHASE3] 音乐模块 API
+    path(
+        'api/music/playlist/',
+        views.PlaylistView.as_view(),
+        name='music_playlist'),
+    path(
+        'api/music/lyric/<int:song_id>/',
+        views.LyricView.as_view(),
+        name='music_lyric'),
+    path(
+        'api/music/search/',
+        views.MusicSearchView.as_view(),
+        name='music_search'),
+    path(
+        'api/music/ncm-fetch/',
+        views.NcmFetchView.as_view(),
+        name='music_ncm_fetch'),
 ]

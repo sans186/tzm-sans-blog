@@ -405,6 +405,30 @@ class BlogSettings(models.Model):
         cache.clear()
 
 
+# [PHASE3] 音乐模块 — Song 模型
+class Song(models.Model):
+    """歌曲 — NCM API 缓存"""
+    name = models.CharField('歌曲名', max_length=200)
+    artist = models.CharField('歌手', max_length=200)
+    album = models.CharField('专辑', max_length=200, blank=True)
+    cover_url = models.URLField('封面图URL', max_length=500, blank=True)
+    ncm_id = models.BigIntegerField('网易云歌曲ID', unique=True)
+    lrc_lyric = models.TextField('原文歌词(LRC)', blank=True)
+    tlyric = models.TextField('翻译歌词(LRC)', blank=True)
+    duration = models.PositiveIntegerField('时长(秒)', default=0)
+    order = models.PositiveIntegerField('排序', default=0)
+    is_active = models.BooleanField('启用', default=True)
+    creation_time = models.DateTimeField('creation time', default=now)
+
+    class Meta:
+        ordering = ['order', 'id']
+        verbose_name = '歌曲'
+        verbose_name_plural = verbose_name
+
+    def __str__(self):
+        return f'{self.name} — {self.artist}'
+
+
 class AlbumPermissionType(models.TextChoices):
     PUBLIC = ('public', _('Public'))
     PRIVATE = ('private', _('Private'))

@@ -61,6 +61,7 @@ admin_site.register(OwnTrackLog, OwnTrackLogsAdmin)
 
 admin_site.register(Album, AlbumAdmin)
 admin_site.register(Photo, PhotoAdmin)
+admin_site.register(Song, SongAdmin)
 
 admin_site.register(Site, SiteAdmin)
 

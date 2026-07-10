@@ -21,7 +21,7 @@ from django.views.generic.list import ListView
 from haystack.views import SearchView
 
 from blog.forms import PhotoUploadForm
-from blog.models import Album, AlbumPermissionType, Article, Category, LinkShowType, Links, Photo, Tag
+from blog.models import Album, AlbumPermissionType, Article, Category, LinkShowType, Links, Photo, Song, Tag
 from comments.forms import CommentForm
 from djangoblog.plugin_manage import hooks
 from djangoblog.plugin_manage.hook_constants import ARTICLE_CONTENT_HOOK_NAME
@@ -473,9 +473,15 @@ class GalleryListView(ListView):
     context_object_name = 'albums'
 
     def get_queryset(self):
-        return Album.objects.filter(permission_type='public')\
-            .annotate(photo_count=Count('photos'))\
-            .order_by('-creation_time')
+        qs = Album.objects.annotate(photo_count=Count('photos'))\
+            .prefetch_related('photos')
+        user = self.request.user
+        if not user.is_staff:
+            if user.is_authenticated:
+                qs = qs.filter(permission_type__in=['public', 'login_required'])
+            else:
+                qs = qs.filter(permission_type='public')
+        return qs.order_by('-creation_time')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -483,6 +489,43 @@ class GalleryListView(ListView):
         context['seo_title'] = f"相册 | {blog_setting.site_name}"
         context['seo_description'] = blog_setting.site_seo_description
         context['seo_keywords'] = blog_setting.site_keywords
+
+        # 为每个相册准备预览照片列表（最多5张，用于拍立得堆叠效果）
+        # 封面也算一张照片
+        PRESET_TRANSFORMS = [
+            {'rotate': 0, 'x': 0, 'y': 0},
+            {'rotate': -4, 'x': -8, 'y': -4},
+            {'rotate': 3, 'x': 6, 'y': -2},
+            {'rotate': -2, 'x': -5, 'y': 5},
+            {'rotate': 5, 'x': 8, 'y': -6},
+        ]
+        for album in context['albums']:
+            preview = []
+            # 从 Photo 中取最多 5 张
+            for photo in album.photos.all()[:5]:
+                preview.append({'url': photo.image.url})
+            # 如果封面不在 photos 中，插入到最前面（作为顶层）
+            if album.cover:
+                cover_url = album.cover.url
+                existing_urls = [p['url'] for p in preview]
+                if cover_url not in existing_urls:
+                    preview.insert(0, {'url': cover_url})
+                else:
+                    # 封面已存在于 photos 中，移到最前面
+                    preview = [p for p in preview if p['url'] != cover_url]
+                    preview.insert(0, {'url': cover_url})
+            # 绑定旋转参数
+            for i, p in enumerate(preview[:5]):
+                t = PRESET_TRANSFORMS[i] if i < len(PRESET_TRANSFORMS) else {'rotate': 0, 'x': 0, 'y': 0}
+                p['rotate'] = t['rotate']
+                p['x'] = t['x']
+                p['y'] = t['y']
+            album.preview_photos = preview[:5]
+            # 正确的照片数 = photos数量 + (封面是否独立)
+            has_distinct_cover = bool(album.cover) and album.cover.url not in [
+                p.image.url for p in album.photos.all()
+            ]
+            album.display_count = album.photo_count + (1 if has_distinct_cover else 0)
         return context
 
 
@@ -535,3 +578,85 @@ class PhotoUploadView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
         context['seo_title'] = f"上传照片 | {blog_setting.site_name}"
         return context
 # [PHASE2_END]
+
+# [PHASE3] 音乐模块 API 视图
+from django.http import JsonResponse
+from django.contrib.admin.views.decorators import staff_member_required
+from django.utils.decorators import method_decorator
+from django.views import View
+from blog.music_service import search_songs, get_song_detail, get_lyric
+
+
+class PlaylistView(View):
+    """GET /api/music/playlist/ — 返回所有激活歌曲列表"""
+
+    def get(self, request):
+        songs = Song.objects.filter(is_active=True).order_by('order', 'id')
+        data = {
+            "songs": [
+                {
+                    "id": s.pk,
+                    "name": s.name,
+                    "artist": s.artist,
+                    "album": s.album,
+                    "cover_url": s.cover_url,
+                    "duration": s.duration,
+                }
+                for s in songs
+            ]
+        }
+        return JsonResponse(data)
+
+
+class LyricView(View):
+    """GET /api/music/lyric/<song_id>/ — 返回 LRC 歌词"""
+
+    def get(self, request, song_id):
+        song = get_object_or_404(Song, pk=song_id, is_active=True)
+        return JsonResponse({
+            "lrc": song.lrc_lyric,
+            "tlyric": song.tlyric,
+        })
+
+
+@method_decorator(staff_member_required, name='dispatch')
+class MusicSearchView(View):
+    """GET /api/music/search/?q= — Admin NCM 搜索"""
+
+    def get(self, request):
+        keyword = request.GET.get('q', '')
+        results = search_songs(keyword, limit=10) if keyword else []
+        return JsonResponse({"songs": results})
+
+
+@method_decorator(staff_member_required, name='dispatch')
+class NcmFetchView(View):
+    """POST /api/music/ncm-fetch/ — 根据 ncm_id 拉取详情+歌词"""
+
+    def post(self, request):
+        import json
+        try:
+            body = json.loads(request.body)
+        except json.JSONDecodeError:
+            return JsonResponse({"error": "Invalid JSON"}, status=400)
+
+        ncm_id = body.get('ncm_id')
+        if not ncm_id:
+            return JsonResponse({"error": "ncm_id required"}, status=400)
+
+        detail = get_song_detail(ncm_id)
+        lyric = get_lyric(ncm_id)
+        if not detail:
+            return JsonResponse({"error": "Failed to fetch from NCM"}, status=502)
+
+        return JsonResponse({
+            "name": detail["name"],
+            "artist": detail["artist"],
+            "album": detail["album"],
+            "cover_url": detail["cover"],
+            "duration": detail["duration"],
+            "ncm_id": detail["ncm_id"],
+            "lrc_lyric": lyric.get("lrc", ""),
+            "tlyric": lyric.get("tlyric", ""),
+        })
+# [PHASE3_END]

@@ -6,7 +6,7 @@ from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
 # Register your models here.
-from .models import Album, Article, Category, Links, Photo, SideBar, Tag, BlogSettings
+from .models import Album, Article, Category, Links, Photo, SideBar, Song, Tag, BlogSettings
 
 
 class ArticleForm(forms.ModelForm):
@@ -128,6 +128,23 @@ class PhotoAdmin(admin.ModelAdmin):
     search_fields = ('caption', 'album__name')
     exclude = ('creation_time', 'last_modify_time')
     raw_id_fields = ('album', 'uploaded_by')
+
+
+# [PHASE3] 音乐模块 — SongAdmin (NCM 搜索自动填充)
+class SongAdmin(admin.ModelAdmin):
+    list_display = ('name', 'artist', 'album', 'duration', 'order', 'is_active', 'creation_time')
+    list_filter = ('is_active',)
+    search_fields = ('name', 'artist', 'album')
+    list_editable = ('order', 'is_active')
+    exclude = ('creation_time',)
+
+    class Media:
+        js = ('blog/song_admin.js',)
+
+    def changeform_view(self, request, object_id=None, form_url='', extra_context=None):
+        extra_context = extra_context or {}
+        extra_context['ncm_available'] = True  # JS 端检测降级
+        return super().changeform_view(request, object_id, form_url, extra_context)
 
 
 class BlogSettingsAdmin(admin.ModelAdmin):
