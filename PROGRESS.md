@@ -355,8 +355,17 @@ Wave 2 (1个会话) → 合并 + 测试 + 收尾
 
 ---
 
+### 2026-07-10 — Phase 1 Wave 1 Track A (特效 + 背景)
+**操作人**: Claude | **分支**: `phase1-trackA`
+**完成**: 5个特效模块 (sakura/weather/meteor/breath-light/background) + main.js生命周期 + base.html背景层DOM + sakura_petal.png素材
+**问题**: 无
+**下一步**: Wave 2 合并
+
+---
+
 ## 当前状态
 
 - **Phase**: 1
-- **Wave**: 0 完成 → 1 就绪
-- **下一步**: 创建 `phase1-trackA/B/C` 分支，三轨并行开发
+- **Wave**: 1 完成
+- **Track A**: 已完成 | **Track B**: 已完成 | **Track C**: 已完成
+- **下一步**: Wave 2 合并收尾
