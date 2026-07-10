@@ -1,0 +1,127 @@
+{% extends "share_layout/base.html" %}
+{% load static %}
+{% load blog_tags %}
+
+{% block content %}
+<div x-data="photoLightbox"
+     @lightbox-open="open($event.detail.src, $event.detail.caption)"
+     @keydown.window="handleKeydown($event)"
+     class="max-w-6xl mx-auto px-4 py-8">
+
+  {# 面包屑 #}
+  <nav class="mb-6 text-sm">
+    <a href="/gallery/" class="hover:underline"
+       style="color: rgb(var(--muted-foreground))">相册</a>
+    <span class="mx-2" style="color: rgb(var(--muted-foreground))">/</span>
+    <span style="color: rgb(var(--foreground))">{{ album.name }}</span>
+  </nav>
+
+  {# 相册头部 #}
+  <div class="glass-card p-6 mb-8 flex flex-col sm:flex-row items-start gap-6">
+    {% with cover_url=album.get_cover_url %}
+    {% if cover_url %}
+    <img src="{{ cover_url }}" alt="{{ album.name }}"
+         class="w-full sm:w-48 h-48 object-cover rounded-xl flex-shrink-0">
+    {% endif %}
+    {% endwith %}
+    <div class="flex-1">
+      <h1 class="text-2xl sm:text-3xl font-bold mb-2"
+          style="color: rgb(var(--foreground))">{{ album.name }}</h1>
+      {% if album.description %}
+      <p class="mb-3" style="color: rgb(var(--muted-foreground))">{{ album.description }}</p>
+      {% endif %}
+      <span class="text-sm px-3 py-1 rounded-full"
+            style="background: rgb(var(--primary) / 0.1); color: rgb(var(--primary))">
+        {{ photos|length }} 张照片
+      </span>
+
+      {% if user.is_staff %}
+      <a href="{% url 'blog:photo_upload' album.slug %}"
+         class="inline-block mt-4 text-sm font-medium px-4 py-2 rounded-lg
+                transition-colors duration-200
+                bg-purple-100 text-purple-700 hover:bg-purple-200
+                dark:bg-purple-900/40 dark:text-purple-300 dark:hover:bg-purple-900/60">
+        + 上传照片
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  {# 照片网格 #}
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+    {% for photo in photos %}
+    <div class="glass-card overflow-hidden cursor-pointer
+                transition-transform duration-300 hover:scale-[1.03]"
+         @click="$dispatch('lightbox-open', { src: '{{ photo.image.url }}', caption: '{{ photo.caption|default:''|escapejs }}' })">
+      <div class="aspect-square overflow-hidden">
+        <img src="{{ photo.image.url }}" alt="{{ photo.caption|default:'' }}"
+             class="w-full h-full object-cover" loading="lazy">
+      </div>
+      {% if photo.caption %}
+      <div class="px-3 py-2 text-xs truncate"
+           style="color: rgb(var(--muted-foreground))">{{ photo.caption }}</div>
+      {% endif %}
+    </div>
+    {% empty %}
+    <div class="col-span-full text-center py-20">
+      <p class="text-lg" style="color: rgb(var(--muted-foreground))">
+        还没有照片，{% if user.is_staff %}<a href="{% url 'blog:photo_upload' album.slug %}" style="color: rgb(var(--primary))">上传第一张</a>{% else %}敬请期待~{% endif %}
+      </p>
+    </div>
+    {% endfor %}
+  </div>
+
+  {# 灯箱遮罩 #}
+  <div x-show="show"
+       @click="close()"
+       class="fixed inset-0 z-[100] bg-black/90 backdrop-blur-sm flex items-center justify-center"
+       x-transition:enter="transition ease-out duration-200"
+       x-transition:enter-start="opacity-0"
+       x-transition:enter-end="opacity-100"
+       x-transition:leave="transition ease-in duration-150"
+       x-transition:leave-start="opacity-100"
+       x-transition:leave-end="opacity-0"
+       x-cloak>
+
+    {# 关闭按钮 #}
+    <button @click.stop="close()"
+            class="absolute top-4 right-4 w-10 h-10 rounded-full
+                   bg-black/50 text-white/80 hover:bg-black/70 hover:text-white
+                   flex items-center justify-center transition-colors z-10">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+      </svg>
+    </button>
+
+    {# 左箭头 #}
+    <button @click.stop="prev()"
+            class="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full
+                   bg-black/50 text-white/80 hover:bg-black/70 hover:text-white
+                   flex items-center justify-center transition-colors z-10">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+      </svg>
+    </button>
+
+    {# 右箭头 #}
+    <button @click.stop="next()"
+            class="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full
+                   bg-black/50 text-white/80 hover:bg-black/70 hover:text-white
+                   flex items-center justify-center transition-colors z-10">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+      </svg>
+    </button>
+
+    {# 图片容器 #}
+    <div @click.stop class="relative max-w-[90vw] max-h-[90vh]">
+      <img :src="currentSrc" :alt="currentCaption"
+           class="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl">
+      <div x-show="currentCaption"
+           class="absolute bottom-0 left-0 right-0 bg-black/75 text-white text-center
+                  py-3 px-4 rounded-b-lg"
+           x-text="currentCaption"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

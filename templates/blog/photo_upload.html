@@ -1,0 +1,100 @@
+{% extends "share_layout/base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 py-8">
+
+  {# 面包屑 #}
+  <nav class="mb-6 text-sm">
+    <a href="/gallery/" class="hover:underline"
+       style="color: rgb(var(--muted-foreground))">相册</a>
+    <span class="mx-2" style="color: rgb(var(--muted-foreground))">/</span>
+    <a href="{% url 'blog:album_detail' album.slug %}" class="hover:underline"
+       style="color: rgb(var(--muted-foreground))">{{ album.name }}</a>
+    <span class="mx-2" style="color: rgb(var(--muted-foreground))">/</span>
+    <span style="color: rgb(var(--foreground))">上传</span>
+  </nav>
+
+  <div class="glass-card p-6 sm:p-8">
+    <h1 class="text-2xl font-bold mb-6" style="color: rgb(var(--foreground))">上传照片</h1>
+
+    {% if not user.is_staff %}
+    <div class="text-center py-12">
+      <p class="text-lg" style="color: rgb(var(--muted-foreground))">
+        仅限站长上传照片。
+      </p>
+      <a href="/gallery/"
+         class="inline-block mt-4 text-sm font-medium transition-colors"
+         style="color: rgb(var(--primary))">← 返回相册</a>
+    </div>
+    {% else %}
+    <form method="post" enctype="multipart/form-data" class="space-y-5">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+      <div class="rounded-lg p-3 text-sm text-red-600 bg-red-50 dark:bg-red-900/20 dark:text-red-400">
+        {{ form.non_field_errors }}
+      </div>
+      {% endif %}
+
+      <div>
+        <label class="block text-sm font-medium mb-1.5"
+               style="color: rgb(var(--foreground))">照片</label>
+        <input type="file" name="image" accept="image/*" required
+               class="w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg
+                      file:border-0 file:text-sm file:font-medium
+                      file:bg-purple-100 file:text-purple-700
+                      hover:file:bg-purple-200
+                      dark:file:bg-purple-900/40 dark:file:text-purple-300
+                      dark:hover:file:bg-purple-900/60">
+        {% if form.image.errors %}
+        <p class="text-xs text-red-500 mt-1">{{ form.image.errors|join:', ' }}</p>
+        {% endif %}
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium mb-1.5"
+               style="color: rgb(var(--foreground))">说明 (可选)</label>
+        <input type="text" name="caption" maxlength="200"
+               class="w-full px-4 py-2.5 rounded-lg border text-sm
+                      bg-white/60 dark:bg-gray-800/60
+                      border-purple-200 dark:border-purple-700/30
+                      focus:outline-none focus:ring-2 focus:ring-purple-400/50"
+               placeholder="照片的简短描述"
+               style="color: rgb(var(--foreground))">
+        {% if form.caption.errors %}
+        <p class="text-xs text-red-500 mt-1">{{ form.caption.errors|join:', ' }}</p>
+        {% endif %}
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium mb-1.5"
+               style="color: rgb(var(--foreground))">排序</label>
+        <input type="number" name="order" value="0"
+               class="w-24 px-4 py-2.5 rounded-lg border text-sm
+                      bg-white/60 dark:bg-gray-800/60
+                      border-purple-200 dark:border-purple-700/30
+                      focus:outline-none focus:ring-2 focus:ring-purple-400/50"
+               style="color: rgb(var(--foreground))">
+        <p class="text-xs mt-1" style="color: rgb(var(--muted-foreground))">数字越小越靠前</p>
+      </div>
+
+      <div class="flex gap-3 pt-2">
+        <button type="submit"
+                class="px-6 py-2.5 rounded-lg text-sm font-medium text-white
+                       bg-purple-500 hover:bg-purple-600 transition-colors duration-200">
+          上传
+        </button>
+        <a href="{% url 'blog:album_detail' album.slug %}"
+           class="px-6 py-2.5 rounded-lg text-sm font-medium
+                  transition-colors duration-200
+                  bg-gray-100 text-gray-600 hover:bg-gray-200
+                  dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600">
+          取消
+        </a>
+      </div>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
