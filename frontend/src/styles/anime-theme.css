@@ -188,7 +188,7 @@
 .anime-bg-overlay {
   position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: -1;
   pointer-events: none;
   backdrop-filter: blur(var(--bg-blur-amount));
   -webkit-backdrop-filter: blur(var(--bg-blur-amount));
