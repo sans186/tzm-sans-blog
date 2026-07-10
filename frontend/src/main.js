@@ -37,6 +37,7 @@ import navigation from './components/navigation.js';
 import imageLightbox from './components/imageLightbox.js';
 import photoLightbox from './components/photoLightbox.js';
 import reactionPicker from './components/reactionPicker.js';
+import galleryMasonry from './components/galleryMasonry.js';
 
 // 注册全局Alpine数据
 Alpine.data('commentSystem', commentSystem);
@@ -45,6 +46,7 @@ Alpine.data('navigation', navigation);
 Alpine.data('imageLightbox', imageLightbox);
 Alpine.data('photoLightbox', photoLightbox);
 Alpine.data('reactionPicker', reactionPicker);
+Alpine.data('galleryMasonry', galleryMasonry);
 
 // 全局工具函数
 window.Alpine = Alpine;
