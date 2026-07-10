@@ -503,11 +503,20 @@ LLM 调用方式:
 
 ---
 
+### 2026-07-10 — Phase 1 Wave 2 (合并收尾)
+**操作人**: Claude | **分支**: `master`
+**完成**:
+- 依次 merge `phase1-trackA` → `phase1-trackB` → `phase1-trackC` 到 master
+- 解决 `base.html` 合并冲突 (按 TRACK_A / TRACK_B 标记区域分别取)
+- 解决 `PROGRESS.md` 合并冲突 (合并三轨会话记录)
+- 验证合并结果: 22 个文件变更, 标记区域完整
+
+**问题**: 无
+**下一步**: Phase 2 — 相册系统
+
+---
+
 ## 当前状态
 
-- **Phase**: 1
-- **Wave**: 1 完成
-- **Track A**: 已完成 (特效 + 背景)
-- **Track B**: 已完成 (导航 + 文章配色)
-- **Track C**: 已完成 (首页 + 关于页)
-- **下一步**: Wave 2 合并收尾
+- **Phase**: 1 完成
+- **下一步**: Phase 2 Wave 0 — 相册系统基础设施
