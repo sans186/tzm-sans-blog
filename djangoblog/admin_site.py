@@ -59,6 +59,9 @@ admin_site.register(OAuthConfig, OAuthConfigAdmin)
 
 admin_site.register(OwnTrackLog, OwnTrackLogsAdmin)
 
+admin_site.register(Album, AlbumAdmin)
+admin_site.register(Photo, PhotoAdmin)
+
 admin_site.register(Site, SiteAdmin)
 
 admin_site.register(LogEntry, LogEntryAdmin)

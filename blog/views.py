@@ -6,16 +6,19 @@ from django.conf import settings
 from django.core.paginator import Paginator
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404
+from django.urls import reverse
 from django.shortcuts import render
 from django.templatetags.static import static
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.generic.detail import DetailView
+from django.views.generic.edit import CreateView
 from django.views.generic.list import ListView
 from haystack.views import SearchView
 
-from blog.models import Article, Category, LinkShowType, Links, Tag
+from blog.forms import PhotoUploadForm
+from blog.models import Album, Article, Category, LinkShowType, Links, Photo, Tag
 from comments.forms import CommentForm
 from djangoblog.plugin_manage import hooks
 from djangoblog.plugin_manage.hook_constants import ARTICLE_CONTENT_HOOK_NAME
@@ -458,3 +461,63 @@ from djangoblog.error_views import (
 def clean_cache_view(request):
     cache.clear()
     return HttpResponse('ok')
+
+
+# [PHASE2] 相册系统视图
+class GalleryListView(ListView):
+    """相册列表页"""
+    template_name = 'blog/gallery_list.html'
+    context_object_name = 'albums'
+
+    def get_queryset(self):
+        return Album.objects.filter(permission_type='public')\
+            .prefetch_related('photos')\
+            .order_by('-creation_time')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        blog_setting = get_blog_setting()
+        context['seo_title'] = f"相册 | {blog_setting.site_name}"
+        context['seo_description'] = blog_setting.site_seo_description
+        context['seo_keywords'] = blog_setting.site_keywords
+        return context
+
+
+class AlbumDetailView(DetailView):
+    """相册详情页"""
+    template_name = 'blog/album_detail.html'
+    model = Album
+    slug_url_kwarg = 'album_slug'
+    context_object_name = 'album'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        blog_setting = get_blog_setting()
+        context['photos'] = self.object.photos.all().order_by('order', '-creation_time')
+        context['seo_title'] = f"{self.object.name} | {blog_setting.site_name}"
+        context['seo_description'] = self.object.description or blog_setting.site_seo_description
+        context['seo_keywords'] = blog_setting.site_keywords
+        return context
+
+
+class PhotoUploadView(CreateView):
+    """照片上传 — 仅限站长"""
+    template_name = 'blog/photo_upload.html'
+    form_class = PhotoUploadForm
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['album'] = get_object_or_404(Album, slug=self.kwargs['album_slug'])
+        kwargs['user'] = self.request.user
+        return kwargs
+
+    def get_success_url(self):
+        return reverse('blog:album_detail', kwargs={'album_slug': self.kwargs['album_slug']})
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['album'] = get_object_or_404(Album, slug=self.kwargs['album_slug'])
+        blog_setting = get_blog_setting()
+        context['seo_title'] = f"上传照片 | {blog_setting.site_name}"
+        return context
+# [PHASE2_END]

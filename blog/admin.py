@@ -6,7 +6,7 @@ from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
 # Register your models here.
-from .models import Article, Category, Tag, Links, SideBar, BlogSettings
+from .models import Album, Article, Category, Links, Photo, SideBar, Tag, BlogSettings
 
 
 class ArticleForm(forms.ModelForm):
@@ -108,6 +108,26 @@ class LinksAdmin(admin.ModelAdmin):
 class SideBarAdmin(admin.ModelAdmin):
     list_display = ('name', 'content', 'is_enable', 'sequence')
     exclude = ('last_mod_time', 'creation_time')
+
+
+class AlbumAdmin(admin.ModelAdmin):
+    list_display = ('name', 'permission_type', 'photo_count', 'creation_time')
+    list_filter = ('permission_type',)
+    search_fields = ('name', 'description')
+    prepopulated_fields = {'slug': ('name',)}
+    exclude = ('creation_time', 'last_modify_time')
+
+    def photo_count(self, obj):
+        return obj.photos.count()
+    photo_count.short_description = _('photos')
+
+
+class PhotoAdmin(admin.ModelAdmin):
+    list_display = ('id', 'album', 'caption', 'order', 'uploaded_by', 'creation_time')
+    list_filter = ('album',)
+    search_fields = ('caption', 'album__name')
+    exclude = ('creation_time', 'last_modify_time')
+    raw_id_fields = ('album', 'uploaded_by')
 
 
 class BlogSettingsAdmin(admin.ModelAdmin):

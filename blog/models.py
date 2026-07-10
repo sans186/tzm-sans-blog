@@ -403,3 +403,84 @@ class BlogSettings(models.Model):
         super().save(*args, **kwargs)
         from djangoblog.utils import cache
         cache.clear()
+
+
+class AlbumPermissionType(models.TextChoices):
+    PUBLIC = ('public', _('Public'))
+    PRIVATE = ('private', _('Private'))
+    LOGIN_REQUIRED = ('login_required', _('Login Required'))
+
+
+class Album(BaseModel):
+    """相册"""
+    name = models.CharField(_('album name'), max_length=100)
+    description = models.TextField(_('description'), blank=True, default='')
+    cover = models.ImageField(
+        _('cover'),
+        upload_to='gallery/covers/',
+        blank=True,
+        null=True,
+        help_text=_('Cover image for the album. Leave empty to use the first photo.'))
+    permission_type = models.CharField(
+        _('permission type'),
+        max_length=20,
+        choices=AlbumPermissionType.choices,
+        default=AlbumPermissionType.PUBLIC)
+    slug = models.SlugField(default='no-slug', max_length=60, blank=True)
+
+    class Meta:
+        ordering = ['-creation_time']
+        verbose_name = _('album')
+        verbose_name_plural = verbose_name
+
+    def __str__(self):
+        return self.name
+
+    def get_absolute_url(self):
+        return reverse('blog:album_detail', kwargs={'album_slug': self.slug})
+
+    def get_cover_url(self):
+        if self.cover:
+            return self.cover.url
+        first_photo = self.photos.first()
+        if first_photo:
+            return first_photo.image.url
+        return ''
+
+    def photo_count(self):
+        return self.photos.count()
+
+
+class Photo(BaseModel):
+    """相册照片"""
+    album = models.ForeignKey(
+        Album,
+        verbose_name=_('album'),
+        on_delete=models.CASCADE,
+        related_name='photos')
+    image = models.ImageField(
+        _('image'),
+        upload_to='gallery/photos/')
+    caption = models.CharField(
+        _('caption'),
+        max_length=200,
+        blank=True,
+        default='')
+    order = models.IntegerField(_('order'), default=0)
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_('uploaded by'),
+        blank=True,
+        null=True,
+        on_delete=models.SET_NULL)
+
+    class Meta:
+        ordering = ['album', 'order', '-creation_time']
+        verbose_name = _('photo')
+        verbose_name_plural = verbose_name
+
+    def __str__(self):
+        return f'{self.album.name} - {self.caption or self.pk}'
+
+    def get_absolute_url(self):
+        return self.image.url

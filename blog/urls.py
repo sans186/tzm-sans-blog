@@ -77,4 +77,17 @@ urlpatterns = [
         r'clean',
         views.clean_cache_view,
         name='clean'),
+    # [PHASE2] 相册系统路由
+    path(
+        'gallery/',
+        views.GalleryListView.as_view(),
+        name='gallery'),
+    path(
+        'gallery/<slug:album_slug>/',
+        views.AlbumDetailView.as_view(),
+        name='album_detail'),
+    path(
+        'gallery/<slug:album_slug>/upload/',
+        views.PhotoUploadView.as_view(),
+        name='photo_upload'),
 ]
