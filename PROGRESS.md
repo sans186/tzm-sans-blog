@@ -595,8 +595,8 @@ LLM 调用方式:
 
 ## 当前状态
 
-- **Phase**: 3 — 音乐播放器 (Wave 0 + Track A 完成, Track B 并行进行中)
-- **下一步**: Track B 完成后进入 Wave 2 合并
+- **Phase**: 3 — 音乐播放器 (Wave 2 合并完成)
+- **下一步**: 用户验证 + Phase 4 地图打卡
 
 ---
 
@@ -700,3 +700,23 @@ LLM 调用方式:
 **Django check**: 0 issues
 **问题**: 无
 **下一步**: Track B (Admin NCM 搜索面板 + Song 管理) 完成后进入 Wave 2 合并
+
+---
+
+### 2026-07-10 — Phase 3 Wave 2 (合并 + Bug 修复)
+**操作人**: Claude | **分支**: `master`
+**完成**:
+- 合并 Track B + 代码清理 (commit `a765c8c`)
+  - 移除 nav_anime.html "音乐"导航链接 (spec 不做独立音乐页面)
+  - main.css 删除 ~70 行重复 CSS 变量 (anime-theme.css 已是唯一色彩来源)
+  - anime-theme.css 补全 `--popover`/`--ring`/`--destructive`/`--shadow-*` 语义变量
+  - anime-theme.css 修复暗色模式 `--foreground: var(--bg-dark)` 笔误 → `var(--fg-dark)`
+  - background.js 轮换改为时间基准 (所有用户同步同一张)
+  - gallery_list.html 堆叠 hover 展开动画 + 硬编码色值 → CSS 变量
+  - index_display.html intro 卡居中对齐 + icon 行样式重构
+  - CLAUDE.md 目录/规范更新
+
+**Vite 构建**: 通过 (24 modules)
+**Django check**: 0 issues
+**问题**: 无
+**下一步**: 用户验证前端效果 → Phase 4 地图打卡
