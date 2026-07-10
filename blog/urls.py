@@ -107,4 +107,8 @@ urlpatterns = [
         'api/music/ncm-fetch/',
         views.NcmFetchView.as_view(),
         name='music_ncm_fetch'),
+    path(
+        'api/music/stream/<int:song_id>/',
+        views.MusicStreamView.as_view(),
+        name='music_stream'),
 ]

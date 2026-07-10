@@ -38,6 +38,7 @@ import imageLightbox from './components/imageLightbox.js';
 import photoLightbox from './components/photoLightbox.js';
 import reactionPicker from './components/reactionPicker.js';
 import galleryMasonry from './components/galleryMasonry.js';
+import './components/musicPlayer.js';  // [PHASE3] Alpine store + mini player
 
 // 注册全局Alpine数据
 Alpine.data('commentSystem', commentSystem);

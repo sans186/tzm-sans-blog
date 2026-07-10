@@ -311,12 +311,94 @@ window.BACKGROUND_CONFIG = {
 </div>
 
 <!-- [PHASE3_MUSIC] 全局音乐播放器 -->
-<audio id="global-audio" preload="none"></audio>
-<div id="music-player-root" x-data="miniPlayer" x-init="init()"
-     x-show="$store.music && $store.music.playlist.length"
+<audio id="global-audio" preload="none" crossorigin="anonymous"></audio>
+<div id="music-player-root" x-data="miniPlayer"
+     x-show="$store.music.playlist.length"
      x-cloak
-     class="fixed bottom-4 right-4 z-30"
-     @theme-change.window="$store.music && $store.music._syncColors()">
+     class="fixed bottom-4 right-4 z-30 flex flex-col items-end gap-2"
+     style="pointer-events: none;">
+
+  {# ---- 展开状态: 迷你控制条 ---- #}
+  <div x-show="expanded"
+       x-transition:enter="transition ease-out duration-200"
+       x-transition:enter-start="opacity-0 scale-90"
+       x-transition:leave="transition ease-in duration-150"
+       x-transition:leave-start="opacity-100"
+       x-transition:leave-end="opacity-0 scale-90"
+       class="glass-card flex items-center gap-3 px-3 py-2 rounded-2xl shadow-lg"
+       style="pointer-events: auto; min-width: 320px; background: rgb(var(--bg-light) / 0.85);">
+    {# 封面 #}
+    <div class="w-11 h-11 rounded-xl overflow-hidden flex-shrink-0"
+         style="box-shadow: 0 4px 12px rgb(var(--primary) / 0.25);">
+      <img :src="$store.music.currentSong?.cover_url"
+           x-show="$store.music.currentSong?.cover_url"
+           class="w-full h-full object-cover" alt="">
+      <div x-show="!$store.music.currentSong?.cover_url"
+           class="w-full h-full flex items-center justify-center bg-gradient-to-br from-purple-300 to-pink-300 dark:from-purple-600 dark:to-pink-600">
+        <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+        </svg>
+      </div>
+    </div>
+    {# 歌曲信息 + 进度条 #}
+    <div class="flex-1 min-w-0">
+      <p class="text-sm font-semibold truncate" style="color: rgb(var(--foreground));"
+         x-text="$store.music.currentSong?.name || '未选择'"></p>
+      <p class="text-xs truncate" style="color: rgb(var(--muted-foreground));"
+         x-text="$store.music.currentSong?.artist || ''"></p>
+      {# 进度条 #}
+      <div class="mt-1 h-1 rounded-full overflow-hidden cursor-pointer relative"
+           style="background: rgb(var(--foreground) / 0.12);"
+           @click="handleProgressClick($event)">
+        <div class="h-full rounded-full transition-all duration-300"
+             style="background: rgb(var(--primary));"
+             :style="{ width: ($store.music.progress * 100).toFixed(1) + '%' }"></div>
+      </div>
+    </div>
+    {# 控制按钮 #}
+    <button @click="$store.music.prev()"
+            :disabled="!$store.music.hasPrev"
+            class="w-8 h-8 rounded-full flex items-center justify-center transition-colors flex-shrink-0"
+            style="color: rgb(var(--muted-foreground));"
+            :class="{ 'opacity-30': !$store.music.hasPrev }">
+      <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>
+      </svg>
+    </button>
+    <button @click="$store.music.toggle()"
+            class="w-9 h-9 rounded-full flex items-center justify-center transition-all flex-shrink-0"
+            style="background: rgb(var(--primary)); color: #fff;">
+      <svg x-show="!$store.music.isPlaying" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M8 5v14l11-7z"/>
+      </svg>
+      <svg x-show="$store.music.isPlaying" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+      </svg>
+    </button>
+    <button @click="$store.music.next()"
+            :disabled="!$store.music.hasNext"
+            class="w-8 h-8 rounded-full flex items-center justify-center transition-colors flex-shrink-0"
+            style="color: rgb(var(--muted-foreground));"
+            :class="{ 'opacity-30': !$store.music.hasNext }">
+      <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
+      </svg>
+    </button>
+  </div>
+
+  {# ---- 折叠状态: 圆形按钮 ---- #}
+  <button @click="toggleExpand()"
+          class="w-11 h-11 rounded-full flex items-center justify-center shadow-lg transition-transform hover:scale-110"
+          style="pointer-events: auto; background: rgb(var(--primary)); color: #fff;
+                 box-shadow: 0 4px 16px rgb(var(--primary) / 0.35);">
+    {# 播放中显示动画音符, 暂停显示静态图标 #}
+    <svg x-show="!$store.music.isPlaying" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+      <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+    </svg>
+    <svg x-show="$store.music.isPlaying" class="w-5 h-5 animate-pulse" fill="currentColor" viewBox="0 0 24 24">
+      <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+    </svg>
+  </button>
 </div>
 <!-- [PHASE3_MUSIC_END] -->
 

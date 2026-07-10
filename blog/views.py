@@ -659,4 +659,24 @@ class NcmFetchView(View):
             "lrc_lyric": lyric.get("lrc", ""),
             "tlyric": lyric.get("tlyric", ""),
         })
+
+
+class MusicStreamView(View):
+    """GET /api/music/stream/<song_id>/ — 代理 NCM 音频流"""
+
+    def get(self, request, song_id):
+        song = get_object_or_404(Song, pk=song_id, is_active=True)
+        import requests as req
+        try:
+            r = req.get(f"http://localhost:3000/song/url", params={"id": song.ncm_id},
+                        timeout=8)
+            r.raise_for_status()
+            data = r.json()
+            url = data.get("data", [{}])[0].get("url") if data.get("data") else None
+            if url:
+                return HttpResponse(
+                    '', status=302, headers={'Location': url, 'Cache-Control': 'no-cache'})
+        except req.RequestException:
+            pass
+        return JsonResponse({"error": "Stream not available"}, status=503)
 # [PHASE3_END]
