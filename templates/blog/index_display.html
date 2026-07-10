@@ -1,10 +1,254 @@
 {% extends 'share_layout/base.html' %}
 {% load static %}
+{% load blog_tags %}
 
 {% block content %}
-<!-- [TRACK_C] 首页展示 — 占位, Wave 1 Track C 替换 -->
+<!-- [TRACK_C] 首页展示 -->
 <div class="container mx-auto px-4 py-8 max-w-site">
-  <p class="text-center text-muted-foreground">首页加载中...</p>
+
+  {# ---- 搜索框 ---- #}
+  <div class="flex justify-center mb-10">
+    <form action="{% url 'search' %}" method="get"
+          class="w-full max-w-xl">
+      <div class="glass-card flex items-center px-6 py-3.5 rounded-full
+                  transition-shadow duration-300 hover:shadow-lg">
+        <svg class="w-5 h-5 flex-shrink-0" style="color: rgb(var(--muted-foreground))"
+             fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+        <input type="search" name="q"
+               class="flex-1 ml-3 bg-transparent border-none outline-none text-base"
+               style="color: rgb(var(--foreground))"
+               placeholder="搜索文章..."
+               aria-label="搜索">
+      </div>
+    </form>
+  </div>
+
+  {# ---- CSS Grid 主布局 ---- #}
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+    {# ======== Row 1：个人介绍卡 | 音乐播放器 | 文章推荐 ======== #}
+
+    {# -- 个人介绍卡 -- #}
+    <div class="glass-card p-6 flex flex-col items-center text-center
+                transition-transform duration-300 hover:scale-[1.02]">
+      <div class="w-24 h-24 rounded-full flex items-center justify-center
+                  text-4xl font-bold select-none mb-4
+                  bg-gradient-to-br from-purple-300 to-pink-300 text-white
+                  dark:from-purple-500 dark:to-pink-500"
+           aria-hidden="true">
+        {{ SITE_NAME|first|default:'B' }}
+      </div>
+      <h2 class="text-xl font-bold mb-1" style="color: rgb(var(--foreground))">
+        {{ SITE_NAME }}
+      </h2>
+      <p class="text-sm mb-4" style="color: rgb(var(--muted-foreground))">
+        {{ SITE_DESCRIPTION|default:'分享技术与生活的角落' }}
+      </p>
+
+      {# 统计数据 #}
+      <div class="flex gap-6 mb-4 text-sm">
+        <div>
+          <div class="font-bold" style="color: rgb(var(--primary))">{{ articles_count }}</div>
+          <div style="color: rgb(var(--muted-foreground))">文章</div>
+        </div>
+        <div>
+          <div class="font-bold" style="color: rgb(var(--primary))">{{ all_categories|length }}</div>
+          <div style="color: rgb(var(--muted-foreground))">分类</div>
+        </div>
+        <div>
+          <div class="font-bold" style="color: rgb(var(--primary))">{{ all_tags|length }}</div>
+          <div style="color: rgb(var(--muted-foreground))">标签</div>
+        </div>
+      </div>
+
+      {# 社交图标 #}
+      <div class="flex gap-3">
+        {% if index_links %}
+          {% for link in index_links %}
+          <a href="{{ link.link }}" target="_blank" rel="noopener noreferrer"
+             class="w-9 h-9 rounded-full flex items-center justify-center
+                    transition-colors duration-200
+                    hover:bg-purple-100 dark:hover:bg-purple-900/40"
+             title="{{ link.name }}"
+             style="color: rgb(var(--muted-foreground))">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+            </svg>
+          </a>
+          {% endfor %}
+        {% else %}
+          {# 默认图标：GitHub + RSS #}
+          <a href="https://github.com" target="_blank" rel="noopener noreferrer"
+             class="w-9 h-9 rounded-full flex items-center justify-center
+                    transition-colors duration-200
+                    hover:bg-purple-100 dark:hover:bg-purple-900/40"
+             title="GitHub" style="color: rgb(var(--muted-foreground))">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+            </svg>
+          </a>
+          <a href="/feed" target="_blank"
+             class="w-9 h-9 rounded-full flex items-center justify-center
+                    transition-colors duration-200
+                    hover:bg-purple-100 dark:hover:bg-purple-900/40"
+             title="RSS" style="color: rgb(var(--muted-foreground))">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M6.18 15.64a2.18 2.18 0 010 4.36 2.18 2.18 0 010-4.36M4 4.44A15.56 15.56 0 0119.56 20h-2.83A12.73 12.73 0 004 7.27V4.44m0 5.66a9.9 9.9 0 019.9 9.9h-2.83A7.07 7.07 0 004 12.93v-2.83z"/>
+            </svg>
+          </a>
+        {% endif %}
+      </div>
+    </div>
+
+    {# -- 音乐播放器 (占位, Phase 3 激活) -- #}
+    <!-- PHASE3_MUSIC_CARD -->
+    <div class="glass-card p-6 flex flex-col items-center justify-center text-center
+                transition-transform duration-300 hover:scale-[1.02]">
+      <div class="w-28 h-28 rounded-2xl mb-4 flex items-center justify-center
+                  bg-gradient-to-br from-purple-200 to-pink-200
+                  dark:from-purple-800 dark:to-pink-800"
+           style="box-shadow: 0 8px 32px rgb(var(--primary) / 0.2)">
+        <svg class="w-12 h-12" style="color: rgb(var(--primary))"
+             fill="currentColor" viewBox="0 0 24 24">
+          <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+        </svg>
+      </div>
+      <p class="font-semibold" style="color: rgb(var(--foreground))">音乐播放器</p>
+      <p class="text-xs mt-1" style="color: rgb(var(--muted-foreground))">
+        即将上线 &middot; Phase 3
+      </p>
+    </div>
+    <!-- /PHASE3_MUSIC_CARD -->
+
+    {# -- 文章推荐卡片 -- #}
+    {% if article_list.0 %}
+    <div class="glass-card overflow-hidden
+                transition-transform duration-300 hover:scale-[1.02]">
+      {% with article=article_list.0 %}
+      {% with cover=article.get_first_image_url %}
+      {% if cover %}
+      <div class="h-40 overflow-hidden">
+        <img src="{{ cover }}" alt="{{ article.title }}"
+             class="w-full h-full object-cover" loading="lazy">
+      </div>
+      {% endif %}
+      {% endwith %}
+      <div class="p-5">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="text-xs px-2 py-0.5 rounded-full"
+                style="background: rgb(var(--primary) / 0.12); color: rgb(var(--primary))">
+            {{ article.category.name|default:'未分类' }}
+          </span>
+          <span class="text-xs" style="color: rgb(var(--muted-foreground))">
+            {% datetimeformat article.pub_time %}
+          </span>
+        </div>
+        <h3 class="text-lg font-bold mb-2 line-clamp-2">
+          <a href="{{ article.get_absolute_url }}" class="hover:underline"
+             style="color: rgb(var(--foreground))">
+            {{ article.title }}
+          </a>
+        </h3>
+        <p class="text-sm line-clamp-2" style="color: rgb(var(--muted-foreground))">
+          {{ article.body|custom_markdown|striptags|truncatechars:120 }}
+        </p>
+        <a href="{{ article.get_absolute_url }}"
+           class="inline-block mt-3 text-sm font-medium transition-colors"
+           style="color: rgb(var(--primary))">
+          阅读全文 →
+        </a>
+      </div>
+      {% endwith %}
+    </div>
+    {% endif %}
+
+    {# ======== Row 2：箴言横幅 (通栏) ======== #}
+    <div class="glass-card lg:col-span-3 py-5 px-6 text-center
+                transition-transform duration-300 hover:scale-[1.01]">
+      <p class="text-lg italic" style="color: rgb(var(--muted-foreground))">
+        &#8220;願わくば、その先に光があるように&#8221;
+      </p>
+      <p class="text-xs mt-1" style="color: rgb(var(--primary))">
+        — 每日箴言 &middot; Phase 6 将会随机轮换 —
+      </p>
+    </div>
+
+    {# ======== Row 3：地图打卡 | 更多文章 ======== #}
+
+    {# -- 地图打卡 (占位, Phase 4 激活) -- #}
+    <div class="glass-card p-6 flex flex-col items-center justify-center text-center
+                lg:col-span-1 transition-transform duration-300 hover:scale-[1.02]">
+      <div class="w-16 h-16 rounded-full mb-3 flex items-center justify-center
+                  bg-gradient-to-br from-green-200 to-emerald-300
+                  dark:from-green-700 dark:to-emerald-700">
+        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+      </div>
+      <p class="font-semibold" style="color: rgb(var(--foreground))">地图打卡</p>
+      <p class="text-xs mt-1" style="color: rgb(var(--muted-foreground))">
+        记录足迹 &middot; Phase 4
+      </p>
+      <a href="{% url 'blog:archives' %}"
+         class="inline-block mt-3 text-xs font-medium transition-colors"
+         style="color: rgb(var(--primary))">
+        浏览归档 →
+      </a>
+    </div>
+
+    {# -- 更多文章 -- #}
+    <div class="lg:col-span-2 space-y-4">
+      {% for article in article_list|slice:"1:5" %}
+      <div class="glass-card p-4 flex gap-4 items-start
+                  transition-transform duration-300 hover:scale-[1.01]">
+        {% with cover=article.get_first_image_url %}
+        {% if cover %}
+        <div class="w-20 h-20 flex-shrink-0 rounded-xl overflow-hidden">
+          <img src="{{ cover }}" alt="{{ article.title }}"
+               class="w-full h-full object-cover" loading="lazy">
+        </div>
+        {% endif %}
+        {% endwith %}
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="text-xs px-2 py-0.5 rounded-full"
+                  style="background: rgb(var(--primary) / 0.12); color: rgb(var(--primary))">
+              {{ article.category.name|default:'未分类' }}
+            </span>
+            <span class="text-xs" style="color: rgb(var(--muted-foreground))">
+              {% datetimeformat article.pub_time %}
+            </span>
+          </div>
+          <h4 class="font-semibold line-clamp-1">
+            <a href="{{ article.get_absolute_url }}" class="hover:underline"
+               style="color: rgb(var(--foreground))">
+              {{ article.title }}
+            </a>
+          </h4>
+          <p class="text-xs mt-1 line-clamp-2" style="color: rgb(var(--muted-foreground))">
+            {{ article.body|custom_markdown|striptags|truncatechars:80 }}
+          </p>
+        </div>
+      </div>
+      {% endfor %}
+
+      <div class="text-center pt-2">
+        <a href="{% url 'blog:articles' %}"
+           class="inline-block glass-card px-6 py-2.5 text-sm font-medium
+                  transition-all duration-300 hover:scale-105"
+           style="color: rgb(var(--primary))">
+          查看全部文章 →
+        </a>
+      </div>
+    </div>
+
+  </div>{# end grid #}
 </div>
 <!-- [TRACK_C_END] -->
 {% endblock %}

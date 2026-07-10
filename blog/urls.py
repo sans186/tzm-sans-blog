@@ -5,7 +5,7 @@ from . import views
 
 app_name = "blog"
 urlpatterns = [
-    # [TRACK_C] 首页 + 关于页路由 (占位)
+    # [TRACK_C] 首页 + 关于页 + 文章列表入口
     path(
         r'',
         views.IndexDisplayView.as_view(),
@@ -14,6 +14,14 @@ urlpatterns = [
         r'about.html',
         views.AboutView.as_view(),
         name='about'),
+    path(
+        r'articles.html',
+        views.IndexView.as_view(),
+        name='articles'),
+    path(
+        r'articles/<int:page>/',
+        views.IndexView.as_view(),
+        name='articles_page'),
     # [TRACK_C_END]
     path(
         r'',

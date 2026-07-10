@@ -2,9 +2,128 @@
 {% load static %}
 
 {% block content %}
-<!-- [TRACK_C] 关于页 — 占位, Wave 1 Track C 替换 -->
+<!-- [TRACK_C] 关于页 -->
 <div class="container mx-auto px-4 py-8 max-w-site">
-  <p class="text-center text-muted-foreground">关于页面加载中...</p>
+
+  {# ---- 个人介绍区 ---- #}
+  <div class="glass-card p-8 mb-8 text-center
+              transition-transform duration-300 hover:scale-[1.01]">
+    <div class="w-28 h-28 mx-auto rounded-full flex items-center justify-center
+                text-5xl font-bold select-none mb-6
+                bg-gradient-to-br from-purple-300 via-pink-300 to-purple-200
+                dark:from-purple-500 dark:via-pink-500 dark:to-purple-400
+                text-white"
+         style="box-shadow: 0 8px 32px rgb(var(--primary) / 0.25)"
+         aria-hidden="true">
+      {{ SITE_NAME|first|default:'B' }}
+    </div>
+
+    <h1 class="text-2xl font-bold mb-2" style="color: rgb(var(--foreground))">
+      关于 {{ SITE_NAME }}
+    </h1>
+    <p class="text-base mb-6 max-w-lg mx-auto leading-relaxed"
+       style="color: rgb(var(--muted-foreground))">
+      {{ SITE_DESCRIPTION|default:'分享技术与生活的个人博客。' }}
+    </p>
+
+    {# 博客统计 #}
+    <div class="flex justify-center gap-8 mb-6">
+      <div class="text-center">
+        <div class="text-2xl font-bold" style="color: rgb(var(--primary))">
+          {{ articles_count }}
+        </div>
+        <div class="text-xs mt-1" style="color: rgb(var(--muted-foreground))">
+          已发布文章
+        </div>
+      </div>
+      <div class="text-center">
+        <div class="text-2xl font-bold" style="color: rgb(var(--primary))">
+          {{ categories_count }}
+        </div>
+        <div class="text-xs mt-1" style="color: rgb(var(--muted-foreground))">
+          文章分类
+        </div>
+      </div>
+      <div class="text-center">
+        <div class="text-2xl font-bold" style="color: rgb(var(--primary))">
+          {{ tags_count }}
+        </div>
+        <div class="text-xs mt-1" style="color: rgb(var(--muted-foreground))">
+          标签
+        </div>
+      </div>
+    </div>
+
+    {# 简介文字 #}
+    <div class="max-w-lg mx-auto text-sm leading-relaxed"
+         style="color: rgb(var(--muted-foreground))">
+      <p>
+        欢迎来到这个小小的角落。这里记录着一些技术笔记、生活感悟和创作分享。
+        如果你喜欢这里的内容，欢迎通过 RSS 订阅，或者常来看看。
+      </p>
+      <p class="mt-2">
+        所有文章均为原创，如需转载请联系站长。
+      </p>
+    </div>
+  </div>
+
+  {# ---- 友链区 ---- #}
+  <div class="mb-8">
+    <h2 class="text-xl font-bold mb-5 text-center" style="color: rgb(var(--foreground))">
+      <span class="inline-block px-4 py-1 rounded-full text-sm font-medium"
+            style="background: rgb(var(--primary) / 0.12); color: rgb(var(--primary))">
+        友情链接
+      </span>
+    </h2>
+
+    {% if links %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {% for link in links %}
+      <a href="{{ link.link }}" target="_blank" rel="noopener noreferrer"
+         class="glass-card p-5 flex items-center gap-4
+                transition-all duration-300 hover:scale-105 hover:shadow-lg
+                group">
+        <div class="w-10 h-10 rounded-full flex items-center justify-center
+                    text-sm font-bold flex-shrink-0
+                    bg-gradient-to-br from-purple-300 to-pink-300
+                    dark:from-purple-600 dark:to-pink-600
+                    text-white">
+          {{ link.name|first|upper }}
+        </div>
+        <div class="min-w-0">
+          <div class="font-medium truncate transition-colors group-hover:underline"
+               style="color: rgb(var(--foreground))">
+            {{ link.name }}
+          </div>
+          <div class="text-xs truncate" style="color: rgb(var(--muted-foreground))">
+            {{ link.link }}
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="glass-card p-8 text-center">
+      <p style="color: rgb(var(--muted-foreground))">
+        还没有友情链接。去
+        <a href="/admin/" style="color: rgb(var(--primary))">后台管理</a>
+        添加吧！
+      </p>
+    </div>
+    {% endif %}
+  </div>
+
+  {# ---- 联系方式 ---- #}
+  <div class="glass-card p-6 text-center">
+    <p class="text-sm" style="color: rgb(var(--muted-foreground))">
+      技术栈：Django + Alpine.js + HTMX + Tailwind CSS
+    </p>
+    <p class="text-sm mt-1" style="color: rgb(var(--muted-foreground))">
+      主题：二次元风格 &middot; 自建博客 &middot;
+      <a href="/feed" style="color: rgb(var(--primary))">RSS 订阅</a>
+    </p>
+  </div>
+
 </div>
 <!-- [TRACK_C_END] -->
 {% endblock %}

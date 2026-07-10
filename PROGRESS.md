@@ -355,8 +355,62 @@ Wave 2 (1个会话) → 合并 + 测试 + 收尾
 
 ---
 
+### 2026-07-10 — Phase 1 Wave 1 Track B (导航 + 文章配色)
+**操作人**: Claude
+**分支**: `phase1-trackB`
+**完成**:
+- 新建 `templates/share_layout/nav_anime.html` — 毛玻璃导航栏
+  - 透明玻璃质感 (`backdrop-blur-xl` + `bg-[rgb(var(--bg-light)/0.7)]`)
+  - 紫色调活跃态指示、悬停态
+  - 菜单项: 首页 | 文章 | 分类(动态) | 归档 | 相册(占位) | 音乐(占位) | 关于 | 工具站
+  - 桌面端搜索框 + 毛玻璃下拉菜单 + 暗色切换
+  - 移动端汉堡菜单 → 滑入面板 (保留 Alpine.js 逻辑)
+- 编辑 `templates/share_layout/base.html` TRACK_B 区 — 切换 nav include 为 `nav_anime.html`
+- 编辑 `templates/blog/tags/article_info.html` — 文章卡片改为 `glass-card` 毛玻璃 + 紫色调边框/标签/悬停
+- 编辑 `templates/blog/article_detail.html` — 全文页配色统一淡紫系 (卡片/目录/标签/上下篇/评论区)
+- 编辑 `templates/blog/article_index.html` — 列表页标题/侧边栏配色统一
+- 编辑 `templates/blog/article_archives.html` — 归档页时间线卡片毛玻璃 + 紫色时间轴
+
+**问题**: 无
+**下一步**: 等待 Track A 和 Track C 完成后进入 Wave 2 合并
+
+---
+
+### 2026-07-10 — Phase 1 Wave 1 Track C (首页 + 关于页)
+**操作人**: Claude
+**分支**: `phase1-trackC`
+**完成**:
+- 编辑 `blog/views.py` — IndexDisplayView 增强 + AboutView 增强
+- 编辑 `blog/urls.py` — 新增文章列表路由
+- 新建 `templates/blog/index_display.html` — CSS Grid 二次元首页
+- 新建 `templates/blog/about.html` — 关于页 (头像 + 统计 + 友链)
+**问题**: 无
+**下一步**: 等待 Track A 完成后进入 Wave 2 合并
+
+---
+
+### 2026-07-10 — Phase 1 Wave 1 Track A (特效 + 背景)
+**操作人**: Claude
+**分支**: `phase1-trackA`
+**完成**:
+- 新建 `frontend/src/effects/sakura.js` — 樱花飘落 (Canvas, CSS变量驱动, 天气联动)
+- 新建 `frontend/src/effects/weather.js` — 雨雪系统 (Canvas, 25%概率, sessionStorage持久化, 淡入淡出)
+- 新建 `frontend/src/effects/meteor.js` — 流星 (DOM+Web Animations, 仅暗色, 与天气互斥)
+- 新建 `frontend/src/effects/breath-light.js` — 呼吸灯 (查找预置DOM, CSS animation)
+- 新建 `frontend/src/effects/background.js` — 背景层管理 (图片/视频轮换, 主题切换)
+- 编辑 `templates/share_layout/base.html` TRACK_A区 — 背景层+模糊叠加层+呼吸灯DOM
+- 编辑 `frontend/src/main.js` TRACK_A区 — 特效导入+生命周期管理
+- 复制 `blog/static/blog/images/sakura_petal.png` — 花瓣素材
+**问题**: 无
+**下一步**: 进入 Wave 2 合并
+
+---
+
 ## 当前状态
 
 - **Phase**: 1
-- **Wave**: 0 完成 → 1 就绪
-- **下一步**: 创建 `phase1-trackA/B/C` 分支，三轨并行开发
+- **Wave**: 1 完成
+- **Track A**: 已完成 (特效 + 背景)
+- **Track B**: 已完成 (导航 + 文章配色)
+- **Track C**: 已完成 (首页 + 关于页)
+- **下一步**: Wave 2 合并收尾
