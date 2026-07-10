@@ -516,7 +516,42 @@ LLM 调用方式:
 
 ---
 
+### 2026-07-10 — Phase 2 Wave 0 (相册基础设施)
+**操作人**: Claude | **分支**: `master`
+**完成**:
+- Album/Photo 模型定义 (已在 models.py 预先存在)
+- PhotoUploadForm 表单 (含权限校验)
+- AlbumAdmin/PhotoAdmin 注册到 admin_site
+- 路由桩: `/gallery/`, `/gallery/<slug>/`, `/gallery/<slug>/upload/`
+- 视图桩: GalleryListView, AlbumDetailView, PhotoUploadView
+- `makemigrations && migrate` — 数据库就绪
+- 修复 nav_anime.html 相册链接指向 `/gallery/`
+
+**问题**: 无
+**下一步**: 三个并行会话分别执行 Track A/B/C
+
+---
+
+### 2026-07-10 — Phase 2 Wave 1 Track B (相册列表页)
+**操作人**: Claude | **分支**: `phase2-trackB`
+**完成**:
+- 新建 `frontend/src/components/galleryMasonry.js` — Alpine 拍立得布局组件
+  - 随机倾斜角度 (-3° ~ +3°) + 随机垂直偏移
+  - hover 回正 + 放大效果
+  - staggered fade-in 入场动画
+- 重写 `templates/blog/gallery_list.html` — 拍立得交错布局
+  - Polaroid 白色框架 + 毛玻璃暗色适配
+  - CSS columns 瀑布流排列
+  - 空相册占位状态
+- 注册 `galleryMasonry` Alpine 组件到 `main.js`
+- 修复 `nav_anime.html` 相册链接 `/gallery.html` → `/gallery/`
+
+**问题**: 无
+**下一步**: 等待 Track A 和 Track C 完成后进入 Wave 2 合并
+
+---
+
 ## 当前状态
 
-- **Phase**: 1 完成
-- **下一步**: Phase 2 Wave 0 — 相册系统基础设施
+- **Phase**: 2 Wave 1 进行中
+- **下一步**: Phase 2 Wave 2 — 合并 Track A/B/C
