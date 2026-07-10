@@ -231,62 +231,168 @@ Wave 2 (1个会话) → 合并 + 测试 + 收尾
 
 ---
 
-## Phase 5：桌宠 AI 助手
+## Phase 5：桌宠 AI 助手（Live2D 驱动）
 
-> **目标**: 可交互桌宠 + AI 对话 + 养成体系 + 小游戏  
+> **目标**: 集成洛茜 Live2D 模型 + LLM 对话 + 养成体系 + 小游戏  
 > **依赖**: Phase 1-4 完成（需要首页、文章、相册、地图数据）  
 > **新模型**: PetState  
-> **最复杂的 Phase，Wave 0 需要仔细设计接口**
+> **新第三方库**: Live2D Cubism SDK for Web (Core WASM + Framework)  
+> **模型资产**: 来自 `洛茜桌宠/standard/cat_model/` 的 Cubism 3 模型 (5个文件)
 
-### Wave 0 — 接口约定 (1个会话 · master 分支)
+### 关键设计决策
+
+1. **只使用 standard 模型** — `keyboard/` 和 `gamepad/` 目录是桌面程序的键盘/手柄可视化叠加层，Web 版不需要。还有 `standard/` 下的 arm.png、mouse*.png、hand/*.png 等也是 Bongo Cat UI 叠加层，同样忽略。
+
+2. **Live2D WebGL 渲染** — 用 Cubism SDK for Web 渲染到 `<canvas>`，不用 GIF/CSS sprite。SDK 自带呼吸动画、眨眼、鼠标视线跟踪、物理模拟（头发摆动）。
+
+3. **表情和动作来源**：
+   - SDK 内置：呼吸 (ParamBreath)、眨眼 (ParamEyeLOpen/R)、头部跟踪鼠标 (ParamAngleX/Y/Z)、头发物理 (.physics3.json)
+   - 我们的代码操控：嘴型 (ParamMouthForm/OpenY)、眉毛 (ParamBrowLY/LForm)、身体角度 (ParamBodyAngleX/Y/Z) 实现表情切换
+   - 不依赖 .motion3.json 文件 — standard 模型本身就没有，所有动态效果通过参数插值实现
+
+4. **LLM 大脑** — Django 后端代理到 LLM API (Claude/OpenAI)，SSE 流式返回。前端通过 EventSource 接收并逐字显示到对话气泡。
+
+5. **Canvas 在 base.html** — `<canvas id="l2d-canvas">` 固定定位，z-index 在特效层之上、导航栏之下，不受 HTMX swap 影响。Live2D Core 库以 `<script>` 标签在 Vite 之前加载。
+
+6. **阅读模式** — 与 Phase 1 特效规则一致：文章详情页仅显示桌宠（无对话触发），保持阅读专注。
+
+### 模型资产清单
+
+从 `洛茜桌宠/` 复制到 `static/pet/model/`：
+
+| 源路径 | 目标路径 | 说明 |
+|--------|---------|------|
+| `standard/cat_model/cat.moc3` | `cat.moc3` | 模型网格数据 (~200KB) |
+| `standard/cat_model/cat.model3.json` | `cat.model3.json` | 模型入口定义，引用其他文件 |
+| `standard/cat_model/cat.physics3.json` | `cat.physics3.json` | 头发/衣物物理模拟参数 |
+| `standard/cat_model/cat.cdi3.json` | `cat.cdi3.json` | 参数中文显示名 |
+| `standard/cat_model/cat.4096/texture_00.png` | `texture_00.png` | 纹理贴图 (2.4MB, 4096px) |
+
+### 角色参数速查
+
+从 `cat.cdi3.json` 提取的关键可操控参数：
+
+| 参数 ID | 中文名 | 用途 |
+|---------|--------|------|
+| `ParamEyeLOpen` / `ParamEyeROpen` | 左眼/右眼 开合 | 眨眼、眯眼、惊讶瞪眼 |
+| `ParamEyeBallX` / `ParamEyeBallY` | 眼球 X/Y | SDK 自动跟踪鼠标 |
+| `ParamBrowLX` / `ParamBrowLY` | 左眉 角度/高度 | 疑惑、生气、委屈 |
+| `ParamMouthForm` | 嘴型 | 微笑/撇嘴 |
+| `ParamMouthOpenY` | 嘴开合 | 说话口型、惊讶张嘴 |
+| `ParamBreath` | 身体呼吸-循环 | SDK 自动正弦波驱动 |
+| `ParamAngleX/Y/Z` | 头部-X/Y/Z | SDK 自动跟踪鼠标 |
+| `ParamBodyAngleX/Y/Z` | 身体-X/Y/Z | 物理模拟驱动 |
+| `ParamBodyBreath` | 身体呼吸 | 身体起伏 |
+
+### 交互模式设计
+
+| 交互 | 触发条件 | 反馈 |
+|------|---------|------|
+| 待机 | 无操作 | SDK 呼吸 + 眨眼 + 视线跟踪鼠标 |
+| 悬停 | 鼠标移入 Canvas | 视线锁定光标、偶尔歪头 |
+| 轻点 | 单击 | 弹跳动画 (scale 1→0.95→1.05→1) + 随机表情 (微笑/眯眼) |
+| 双击 | 快速双击 | 打开对话气泡 + 打招呼 |
+| 拖拽 | mousedown + mousemove | 跟随光标移动，松手后弹性回原位 |
+| 滚轮 | 在 Canvas 上滚轮 | 缩放 (0.7× ~ 1.3×) |
+| 长按 | 按住 > 1s | 角色脸红 + "唔...别摸那里啦！" |
+
+### LLM 对话设计
+
+```
+System Prompt 结构:
+  你是在「{blog_name}」博客生活的桌宠角色「洛茜」。
+  性别: 女 | 性格: 活泼可爱、有点傲娇、喜欢和访客聊天
+  你的知识范围: 博客文章标题/标签/发布时间/分类
+  当前时间: {now} | 当前模式: {亮色/暗色}
+  访客来自: {referrer} | 停留时长: {duration}
+  行为规则:
+    - 首次访问 (< 30s): 打招呼自我介绍 (2-3句话)
+    - 空闲 > 5min: 随机推荐一篇文章
+    - 暗色模式切换: 天黑了提醒休息
+    - 被连续点击 3 次: 假装生气 (但给推荐)
+    - 回答控制在 1~3 句话，用日系语气
+    - 不知道的事情诚实说不知道，不要编造
+
+LLM 调用方式:
+  前端 fetch → Django PetChatView → 构建消息列表 (+ system prompt)
+    → Claude/OpenAI API (stream: true)
+    → SSE 逐 chunk 返回 → 气泡打字机效果
+```
+
+### Wave 0 — 基础设施 (1个会话 · master 分支)
 
 | 任务 | 产出 |
 |------|------|
-| 定义 JS 事件总线接口 | `frontend/src/pet/eventBus.js` — 所有模块通过事件通信 |
-| 创建 PetState 模型 | user FK, level, exp, unlocked_abilities |
-| 定义 AI 消息协议 | 请求/响应 JSON 格式 |
-| 在 `base.html` 预埋桌宠容器桩 | `[TRACK_A_PET]` 渲染层 |
-| 在 `main.js` 预埋桌宠启动桩 | `[TRACK_PET_INIT]` |
-| 在 `urls.py` 预埋 API 路由桩 | `/api/pet/chat/`, `/api/pet/state/` |
-| 在 `views.py` 预埋 API 视图桩 | PetChatView, PetStateView |
+| 手动下载 Live2D Cubism SDK for Web | Core + Framework → `static/pet/lib/` (需到 Live2D 官网同意协议后下载) |
+| 复制模型资产 | 5 个文件 → `static/pet/model/` |
+| 创建 PetState 模型 | `blog/models.py`: user FK, level (默认1), exp (默认0), unlocked_abilities (JSON list), last_interaction (datetime) |
+| 定义 JS 事件总线接口 | `frontend/src/pet/eventBus.js` — pet:click, pet:drag, pet:speak, pet:expression, pet:levelup, pet:chat-open, pet:chat-close |
+| 定义 AI 消息协议 | 请求: `{message, history[], context{page,theme,time}}` / 响应: SSE `{type: "token"|"done"|"error", content}` |
+| 在 `base.html` 预埋 | `<!-- [PHASE5_CANVAS] -->` + Live2D Core `<script>` 加载 |
+| 在 `main.js` 预埋 | `// [PHASE5_PET_INIT]` — import + init 桩 |
+| 在 `urls.py` 预埋 | `/api/pet/chat/`, `/api/pet/state/`, `/api/pet/state/update/` |
+| 在 `views.py` 预埋 | `PetChatView`, `PetStateView`, `PetStateUpdateView` |
+| `makemigrations && migrate` | PetState 表就绪 |
 
-**提交**: `[Phase5-Wave0] 桌宠接口约定 + 桩代码`
+**提交**: `[Phase5-Wave0] Live2D SDK + 模型资产 + 桩代码`
 
 ### Wave 1 — 三轨并行
 
-#### Track A：桌宠渲染层（分支 `phase5-trackA`）
+#### Track A：Live2D 渲染 + 交互层（分支 `phase5-trackA`）
 
 | 文件 | 操作 | 说明 |
 |------|------|------|
-| `frontend/src/pet/petRenderer.js` | **新建** | 角色渲染 (GIF/CSS sprite) |
-| `frontend/src/pet/petMovement.js` | **新建** | 随机移动/待机动画 |
-| `frontend/src/pet/speechBubble.js` | **新建** | 对话气泡组件 |
-| `templates/share_layout/base.html` | 编辑 TRACK_A_PET 区 | 插入桌宠 DOM 容器 |
-| `static/pet/` | **新建目录** | 桌宠图片/动画资源 |
+| `frontend/src/pet/l2dManager.js` | **新建** | Live2D 生命周期管理: 加载模型→注册到 Framework→requestAnimationFrame 循环→destroy。导出 `init(options)`, `destroy()`, `setExpression(params)`, `setPosition(x,y)`, `setScale(s)` |
+| `frontend/src/pet/petInteraction.js` | **新建** | 事件绑定: click→表情反馈, dblclick→打开对话, mousedown+mousemove→拖拽, wheel→缩放, longpress→害羞反应。导出 `init()`, `destroy()` |
+| `frontend/src/pet/speechBubble.js` | **新建** | Alpine 数据组件: `{ visible, messages[], inputText, sendMessage(), close() }`。气泡定位在 Canvas 旁边，打字机效果逐字显示 |
+| `templates/share_layout/base.html` | 编辑 `[PHASE5_CANVAS]` | 插入 `<canvas id="l2d-canvas">` + `<script src="{% static 'pet/lib/live2dcubismcore.min.js' %}">` |
+| `static/pet/model/` | **已有(从Wave0)** | 5 个模型文件 |
+| `static/pet/lib/` | **已有(从Wave0)** | Live2D Core + Framework 库文件 |
 
 #### Track B：AI 对话引擎（分支 `phase5-trackB`）
 
 | 文件 | 操作 | 说明 |
 |------|------|------|
-| `frontend/src/pet/chatUI.js` | **新建** | 聊天界面 |
-| `frontend/src/pet/aiService.js` | **新建** | OpenAI API 调用 + 流式输出 |
-| `frontend/src/pet/recommendEngine.js` | **新建** | 文章推荐(基于标签/分类) |
-| `blog/views.py` | 编辑 | PetChatView API 实现 |
-| `blog/pet_utils.py` | **新建** | 文章搜索/FAQ 匹配后端逻辑 |
+| `frontend/src/pet/chatUI.js` | **新建** | 聊天面板 Alpine 组件: 消息列表 (用户+AI 气泡), 输入框, 发送按钮, 打字机动画。emit `pet:chat-open` / `pet:chat-close` 通知交互层暂停/恢复 |
+| `frontend/src/pet/chatService.js` | **新建** | `sendMessage(msg, history)` → fetch POST → SSE ReadableStream 解析 → 逐 token 回调。超时 30s, 重试 1 次 |
+| `frontend/src/pet/recommendEngine.js` | **新建** | 从 `/api/articles/meta/` 获取文章列表, 根据标签/分类匹配用户兴趣, 随机推荐 1 篇 |
+| `blog/views.py` | 编辑 | `PetChatView`: 构建 system prompt (含博客信息+时间+上下文) → 调用 LLM API → SSE 流返回 |
+| `blog/pet_utils.py` | **新建** | `build_system_prompt()`, `get_article_context()`, `faq_match()` — FAQ 关键词匹配快速回复 |
 
 #### Track C：养成 + 小游戏（分支 `phase5-trackC`）
 
 | 文件 | 操作 | 说明 |
 |------|------|------|
-| `frontend/src/pet/growthSystem.js` | **新建** | 经验/等级/解锁逻辑 |
-| `frontend/src/pet/minigames.js` | **新建** | 石头剪刀布等小游戏 |
-| `frontend/src/pet/emotionalTrigger.js` | **新建** | 时间/天气/用户行为触发 |
-| `blog/views.py` | 编辑 | PetStateView API 实现 |
+| `frontend/src/pet/growthSystem.js` | **新建** | 经验规则: 对话+1exp/条, 游戏+5exp/局, 每日首次访问+3exp。等级公式: `level = floor(sqrt(exp/10)) + 1`。解锁: Lv3 解锁小游戏, Lv5 解锁自定义皮肤。emit `pet:levelup` |
+| `frontend/src/pet/emotionalTrigger.js` | **新建** | 定时检查: (1) 停留 > 5min → 随机闲聊 (2) 暗色模式切换 → 天黑了 (3) 特定时间段 (22:00-06:00) → 深夜模式 (4) 页面从隐藏恢复 → 欢迎回来 |
+| `frontend/src/pet/minigames.js` | **新建** | 猜拳游戏: 3 局 2 胜, 用户点石头/剪刀/布 → AI 随机 → 判定。赢+5exp, 输+1exp。猜数字: 1-100, AI 出题, 用户 7 次内猜中+5exp |
+| `blog/views.py` | 编辑 | `PetStateView` (GET 读取养成状态), `PetStateUpdateView` (POST 更新 exp/level/unlocked) |
+| `blog/models.py` | 编辑 | PetState 模型完善 (来自 Wave 0, 如有调整) |
 
-### Wave 2 — 合并 (1个会话)
+### Wave 2 — 合并 + 集成测试 (1个会话 · master 分支)
+
 - 依次 merge A → B → C
-- 事件总线集成测试
-- 全流程: 加载桌宠 → 对话 → 成长 → 解锁
+- 模型加载测试: Canvas 渲染是否正常、FPS 是否稳定在 60
+- 交互测试: 点击/拖拽/双击/滚轮/长按全路径
+- 对话测试: LLM 请求→流式返回→气泡打字机→关闭
+- 养成测试: exp 累加→level up 事件→解锁触发
+- 移动端测试: touch 事件替代 mouse 事件
+- z-index 层级验证: 背景 < 特效 < 桌宠 < 导航 < 气泡
+- 提交: `[Phase5] Live2D 桌宠 AI 助手完成`
+
+### z-index 层级规范
+
+```
+层级  | 元素
+------|--------------------
+0     | 背景层 (background.js)
+1     | 特效 Canvas (sakura/weather/meteor)
+2     | 呼吸灯 (breath-light)
+10    | 桌宠 Canvas (#l2d-canvas)   ← Phase 5 新增
+40    | 导航栏 (nav)
+50    | 内容区卡片 + 页面内容
+100   | 对话气泡 + 聊天面板
+```
 
 ---
 
