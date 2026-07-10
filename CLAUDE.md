@@ -10,6 +10,8 @@ Fork 自 [liangliangyy/DjangoBlog](https://github.com/liangliangyy/DjangoBlog) �
 
 **进度跟踪**: `PROGRESS.md`（**每个会话开始必读，结束必更新**）
 
+**站长资源清单**: `RESOURCES.md` — 如果用户还没提供资源（背景图、头像等），提醒他们查看此文件。没有资源时用占位色块或默认值。
+
 ## 技术栈
 
 | 层 | 技术 |
