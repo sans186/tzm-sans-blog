@@ -179,6 +179,27 @@
 <div id="anime-bg-overlay" class="anime-bg-overlay"></div>
 <div class="breath-light-top"></div>
 <div class="breath-light-bottom"></div>
+<script>
+// 背景壁纸配置 — background.js 在初始化时读取此对象
+window.BACKGROUND_CONFIG = {
+  light: [
+    '{% static "backgrounds/light/1.png" %}',
+    '{% static "backgrounds/light/l2.png" %}',
+    '{% static "backgrounds/light/l3.png" %}',
+    '{% static "backgrounds/light/l4.png" %}',
+    '{% static "backgrounds/light/l5.png" %}',
+  ],
+  dark: [
+    '{% static "backgrounds/dark/d1.png" %}',
+    '{% static "backgrounds/dark/d2.png" %}',
+    '{% static "backgrounds/dark/d3.png" %}',
+    '{% static "backgrounds/dark/d4.png" %}',
+    '{% static "backgrounds/dark/d5.png" %}',
+    '{% static "backgrounds/dark/d6.png" %}',
+    '{% static "backgrounds/dark/d7.png" %}',
+  ]
+};
+</script>
 <!-- [TRACK_A_END] -->
 
 <div id="page" class="hfeed site flex min-h-screen flex-col">

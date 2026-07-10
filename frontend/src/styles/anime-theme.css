@@ -43,11 +43,11 @@
   --bg-blur-amount: 8px;
   --bg-rotate-interval: 30; /* 秒, 0=不轮换 */
 
-  /* ---- 樱花 ---- */
-  --sakura-density: 2.0;
-  --sakura-size-min: 8;
-  --sakura-size-max: 25;
-  --sakura-speed: 1.0;
+  /* ---- 樱花 (调参: 改 density 控制数量, 改 speed 控制速度) ---- */
+  --sakura-density: 0.6;
+  --sakura-size-min: 6;
+  --sakura-size-max: 20;
+  --sakura-speed: 0.7;
 
   /* ---- 雨雪 ---- */
   --weather-probability: 0.25;
@@ -157,6 +157,17 @@
   animation: breath var(--breath-duration) ease-in-out infinite;
   pointer-events: none;
   z-index: 100;
+}
+
+/* ==================== 错落卡片网格 ==================== */
+.staggered-grid > *:nth-child(3n+1) {
+  transform: rotate(-0.5deg);
+}
+.staggered-grid > *:nth-child(3n+2) {
+  transform: rotate(0.4deg);
+}
+.staggered-grid > *:nth-child(5n+3) {
+  transform: rotate(-0.3deg);
 }
 
 /* ==================== 背景层 ==================== */

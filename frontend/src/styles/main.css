@@ -19,11 +19,11 @@
  * 关键断点验证: 320px, 375px, 768px, 1024px, 1920px
  */
 
+@import './anime-theme.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-@import './anime-theme.css';
 
 @layer utilities {
   /* 隐藏滚动条但保留滚动能力 */
