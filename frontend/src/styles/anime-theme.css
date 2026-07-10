@@ -41,7 +41,7 @@
 
   /* ---- 背景 ---- */
   --bg-blur-amount: 8px;
-  --bg-rotate-interval: 30; /* 秒, 0=不轮换 */
+  --bg-rotate-interval: 4; /* 小时, 0=不轮换, 所有用户同一时间看到同一张 */
 
   /* ---- 樱花 (调参: 改 density 控制数量, 改 speed 控制速度) ---- */
   --sakura-density: 0.6;
@@ -72,8 +72,11 @@
   --foreground: var(--fg-light);
   --card: 255 255 255;
   --card-foreground: var(--fg-light);
+  --popover: 255 255 255;
+  --popover-foreground: var(--fg-light);
   --border: 233 213 255;
   --input: 233 213 255;
+  --ring: var(--primary-light);
   --muted: 243 232 255;
   --muted-foreground: 107 90 130;
   --primary: var(--primary-light);
@@ -82,17 +85,26 @@
   --secondary-foreground: 80 55 110;
   --accent: var(--accent-light);
   --accent-foreground: 40 30 55;
+  --destructive: 239 68 68;
+  --destructive-foreground: 255 255 255;
+  --radius: 0.5rem;
+  --shadow-card: 0 1px 3px 0 rgb(168 130 220 / 0.12), 0 1px 2px -1px rgb(168 130 220 / 0.12);
+  --shadow-card-hover: 0 10px 15px -3px rgb(168 130 220 / 0.15), 0 4px 6px -4px rgb(168 130 220 / 0.15);
+  --shadow-elevated: 0 20px 25px -5px rgb(168 130 220 / 0.15), 0 8px 10px -6px rgb(168 130 220 / 0.15);
 }
 
 /* ==================== 暗色模式覆盖语义变量 ==================== */
 .dark,
 [data-theme="dark"] {
   --background: var(--bg-dark);
-  --foreground: var(--bg-dark);
+  --foreground: var(--fg-dark);
   --card: 45 31 58;
   --card-foreground: var(--fg-dark);
+  --popover: 45 31 58;
+  --popover-foreground: var(--fg-dark);
   --border: 80 60 110;
   --input: 80 60 110;
+  --ring: var(--primary-dark);
   --muted: 55 40 75;
   --muted-foreground: 160 140 190;
   --primary: var(--primary-dark);
@@ -101,6 +113,12 @@
   --secondary-foreground: 220 210 235;
   --accent: var(--accent-dark);
   --accent-foreground: 40 30 55;
+  --destructive: 248 113 113;
+  --destructive-foreground: 255 255 255;
+  --radius: 0.5rem;
+  --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.35), 0 1px 2px -1px rgb(0 0 0 / 0.35);
+  --shadow-card-hover: 0 10px 15px -3px rgb(0 0 0 / 0.45), 0 4px 6px -4px rgb(0 0 0 / 0.45);
+  --shadow-elevated: 0 20px 25px -5px rgb(0 0 0 / 0.55), 0 8px 10px -6px rgb(0 0 0 / 0.55);
 }
 
 /* ==================== 毛玻璃工具类 ==================== */

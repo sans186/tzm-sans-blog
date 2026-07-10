@@ -595,5 +595,108 @@ LLM 调用方式:
 
 ## 当前状态
 
-- **Phase**: 2 — 相册系统 (Wave 2 合并完成, 主要 bug 已修复)
-- **下一步**: 全流程测试 或 Phase 3
+- **Phase**: 3 — 音乐播放器 (Wave 0 + Track A 完成, Track B 并行进行中)
+- **下一步**: Track B 完成后进入 Wave 2 合并
+
+---
+
+### 2026-07-10 — Phase 1-2 Bug 修复 (6个问题)
+**操作人**: Claude | **分支**: `master`
+**修复**:
+- **#1 暗色模式色调未变化**: CSS 层叠冲突 — `main.css` 第 175-247 行的语义变量覆盖了 `anime-theme.css` 的紫色值。已删除 main.css 重复块，anime-theme.css 成为唯一色彩来源。
+- **#2 毛玻璃不显示**: 根因是 #3（body 背景不透明导致 backdrop-filter 无内容可模糊）。随 #3 修复自动解决。
+- **#3 背景壁纸不显示**: `body { @apply bg-gray-50 }` 覆盖了 inline `background: transparent`，使 body 不透明盖住 `z-index: -1` 的背景层。已改为 `background: transparent; color: rgb(var(--foreground))`。
+- **#4 首页滚动动画缺失**: Phase 1 规格 3.3.1 从未实现。已重写 `index_display.html`，Hero 区（个人信息卡居中 + 向下滚动提示）→ 滚动 >100px 后渐显卡片网格 + 背景模糊随滚动 0→8px。
+- **#5 相册无内容**: `GalleryListView` 过滤 `permission_type='public'` 但两个相册都是 `private`。已修复为公开→所有人、login_required→已登录、private→staff。
+- **额外修复**: `anime-theme.css` 暗色模式 `--foreground: var(--bg-dark)` 笔误 → `var(--fg-dark)`; 补充了 `--popover`/`--ring`/`--destructive`/`--radius`/`--shadow-*` 变量到 anime-theme.css。
+
+**Vite 构建**: 通过（23 modules, 11.54s）
+
+**问题**: 无
+**下一步**: 用户验证前端效果
+
+---
+
+### 2026-07-10 — 第二轮 Bug 修复 (4个问题)
+**操作人**: Claude | **分支**: `master`
+**修复**:
+- **首页滚动回弹**: Hero 区从 `x-show` 切换 (display:none 导致页面高度突变) 改为 fixed 叠层 + opacity 过渡，页面高度始终不变。
+- **背景模糊策略**: 首页 `x-init="onScroll()"` 确保初始 blur=0；`background.js` 改为时间轮换 (每 N 小时，所有用户看到同一张)，`--bg-rotate-interval` 单位从秒改为小时(默认4)。
+- **相册拍立得堆叠**: GalleryListView 为每个相册准备最多5张预览照片（含封面），传递旋转参数到模板；模板用 absolute 叠层 + CSS transform 实现错落堆叠效果，hover 时展开。
+- **相册照片计数修正**: `display_count` = photos 数量 + (封面是否独立于 photos)，封面也算一张照片。
+
+**Vite 构建**: 通过
+
+**问题**: fixed 叠层导致首页无法滚动，已修复（第三轮）
+**下一步**: 用户验证
+
+---
+
+### 2026-07-10 — 第三轮修复 (首页滚动)
+**操作人**: Claude | **分支**: `master`
+**修复**:
+- **首页无法滚动**: 第二轮用 fixed 叠层 + opacity 替代 x-show，但 fixed 元素不占文档高度，页面无内容可滚动。改为 max-height 过渡方案：Hero 区用 `max-h-[100vh] → max-h-0` CSS 过渡（500ms），网格区始终在文档流中（opacity 过渡）。页面始终有足够高度。
+- PROGRESS.md 清理重复内容
+
+**Vite 构建**: 通过
+
+---
+
+### 2026-07-10 — 首页 Hero → Grid 入场动画重写
+**操作人**: Claude | **分支**: `master`
+**修复**:
+- **首页不可滚动**: 旧方案用 `heroMode` 切换 opacity 但所有卡片始终在 grid 中，页面内容不够高时无法滚动。重写为 fixed hero overlay 方案：
+  - Hero 叠加层 (`position: fixed; inset: 0; z-index: 10; pointer-events: none`) 仅显示居中的个人信息卡 + 向下滚动提示
+  - 内容网格区始终在文档流中 (`min-height: 115vh` 保证可滚动性)
+  - 滚动 >280px 后 hero 淡出 (800ms)、grid 卡片错落渐显 (750ms, 100-700ms 交错延迟)
+  - 个人信息卡 "飞入" 效果：hero 版缩小上移淡出 (scale 1→0.93, translateY 0→-24px)，grid 版放大滑入显现 (scale 0.92→1, translateY 28px→0)
+  - 滞后阈值 280/80 防止边界抖动
+  - 背景模糊随滚动 0→8px 渐进
+
+**Vite 构建**: 通过 (23 modules, 3.88s)
+**下一步**: 用户验证前端效果
+
+---
+
+### 2026-07-10 — 首页动画重写: scroll-driven FLIP 位移动画
+**操作人**: Claude | **分支**: `master`
+**重写理由**: 用户反馈旧方案是 fade-out/fade-in 双卡切换，要求改为真正的位移动画
+**新方案**:
+- **单卡架构** — 个人信息卡只有一份 (在 grid 中), JS 在 init 时计算 grid→视口中央的 transform 偏移量, scroll 驱动插值
+- **100vh 空白区 + grid 内容** — 页面结构 `[100vh spacer] + [grid] + [10vh padding]`, 总高 ≥ 200vh, 刚好一页滚动距离
+- **scroll-driven, 不用阈值** — `progress = scrollY / innerHeight` (0→1), rAF 节流 60fps
+- **卡片位移**: `translate(dx*(1-p), dy*(1-p)) scale(1+(s-1)*(1-p))` 直接操作 DOM, 零 CSS transition
+- **其他卡片浮现**: smoothstep 错落 (每张间隔 5.5% vh, 过渡窗口 28% vh)
+- **搜索框**: 最后出现 (62%→95% progress)
+- **滚动指示器**: 固定底部, 30% 内淡出
+- resize 事件重新测量 transform 偏移
+
+**Vite 构建**: 通过 (23 modules, 4.13s)
+**下一步**: 用户验证前端效果
+
+---
+
+### 2026-07-10 — Phase 3 Wave 0 + Track A (音乐模块基础设施 + 前端播放器)
+**操作人**: Claude | **分支**: `master`
+**完成**:
+- Wave 0 (commit `a25cee4`):
+  - `Song` 模型: name/artist/album/cover_url/ncm_id/lrc_lyric/tlyric/duration/order/is_active
+  - `music_service.py`: search_songs/get_song_detail/get_lyric, NCM API 封装, 8s 超时降级
+  - 4 个 API: `PlaylistView` / `LyricView` / `MusicSearchView(staff)` / `NcmFetchView(staff)`
+  - `SongAdmin` + `song_admin.js`: Admin NCM 搜索自动填充 (搜索→点击→自动填入所有字段+歌词)
+  - `base.html`: `[PHASE3_MUSIC]` 桩 (`<audio>` + 播放器容器)
+  - Migration `0010_song` 已 apply
+- Track A (commit `227645b`):
+  - `musicPlayer.js`: Alpine store (`$store.music`) 全局状态管理 + `miniPlayer` 悬浮组件
+    - 播放列表/切歌/进度点击/LRC 歌词二分同步
+    - miniPlayer: 折叠圆形按钮 ⇄ 展开迷你控制条 (z-30 右下角)
+  - `base.html`: 全局 `<audio>` + 毛玻璃悬浮播放器 (封面/歌名/进度条/控件)
+  - `index_display.html`: 音乐卡片 `lg:col-span-2` 横版布局
+    - 左侧封面(渐变占位+hover播放覆盖层) / 右侧信息区(歌名/歌手/进度条可点击/歌词单行/控件/序号)
+    - 无歌曲时展示"暂无歌曲 · 等待站长添加"
+  - `MusicStreamView`: NCM 音频流 302 代理
+
+**Vite 构建**: 通过 (24 modules)
+**Django check**: 0 issues
+**问题**: 无
+**下一步**: Track B (Admin NCM 搜索面板 + Song 管理) 完成后进入 Wave 2 合并

@@ -11,17 +11,21 @@ let rotationTimer;
 let currentIndex = 0;
 let currentTheme = 'light';
 let files = { light: [], dark: [] };
+let config = { blurAmount: '8px', rotateHours: 0 };
 
 function readConfig() {
   const style = getComputedStyle(document.documentElement);
-  const get = (name, fallback) => {
-    const val = style.getPropertyValue(name).trim();
-    return val ? parseInt(val) : fallback;
-  };
   return {
     blurAmount: style.getPropertyValue('--bg-blur-amount').trim() || '8px',
-    rotateInterval: get('--bg-rotate-interval', 30),
+    // hours per rotation period, 0 = no rotation
+    rotateHours: parseFloat(style.getPropertyValue('--bg-rotate-interval').trim()) || 0,
   };
+}
+
+function getTimeBasedIndex(list, hoursPerPeriod) {
+  if (!list || list.length === 0 || !hoursPerPeriod) return 0;
+  const periodMs = hoursPerPeriod * 3600000;
+  return Math.floor(Date.now() / periodMs) % list.length;
 }
 
 function resolveFiles() {
@@ -90,20 +94,31 @@ export function init() {
   if (!bgLayer || !bgOverlay) return;
 
   const cfg = readConfig();
+  config = cfg;
 
   resolveFiles();
 
   const list = files[currentTheme];
+  if (list && list.length > 0 && cfg.rotateHours > 0) {
+    currentIndex = getTimeBasedIndex(list, cfg.rotateHours);
+  } else if (list && list.length > 0) {
+    currentIndex = 0;
+  }
   if (list && list.length > 0) {
-    currentIndex = Math.floor(Math.random() * list.length);
     setBackground(list[currentIndex]);
   }
 
   updateBlur(cfg.blurAmount);
 
-  const interval = cfg.rotateInterval;
-  if (interval > 0 && (files.light.length > 1 || files.dark.length > 1)) {
-    rotationTimer = setInterval(rotate, interval * 1000);
+  // 每分钟检查一次是否需要轮换（时间窗口切换）
+  if (cfg.rotateHours > 0 && (files.light.length > 1 || files.dark.length > 1)) {
+    rotationTimer = setInterval(() => {
+      const newIndex = getTimeBasedIndex(files[currentTheme], cfg.rotateHours);
+      if (newIndex !== currentIndex) {
+        currentIndex = newIndex;
+        setBackground(files[currentTheme][currentIndex]);
+      }
+    }, 60000);
   }
 }
 
@@ -121,8 +136,10 @@ export function setTheme(theme) {
   currentTheme = theme;
   const list = files[theme];
   if (list && list.length > 0) {
-    currentIndex = 0;
-    setBackground(list[0]);
+    currentIndex = config.rotateHours > 0
+      ? getTimeBasedIndex(list, config.rotateHours)
+      : 0;
+    setBackground(list[currentIndex]);
   }
 }
 

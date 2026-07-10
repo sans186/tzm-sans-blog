@@ -171,80 +171,7 @@ body[data-color-scheme="teal"] {
   --color-primary-900: 19 78 74;
 }
 
-/* ==================== 语义化 CSS 变量系统 (对标 Next.js) ==================== */
-:root {
-  /* 基础色 - 亮色模式 - 使用OKLCH色彩空间获得更好的感知均匀性 */
-  --background: 249 250 251;           /* rgb(249 250 251) - 柔和的灰白背景 */
-  --foreground: 17 24 39;              /* rgb(17 24 39) - 深灰色文本 */
-
-  /* 卡片 */
-  --card: 255 255 255;                 /* rgb(255 255 255) - 纯白卡片 */
-  --card-foreground: 17 24 39;         /* rgb(17 24 39) - 卡片文本色 */
-
-  /* Popover浮层 */
-  --popover: 255 255 255;              /* rgb(255 255 255) */
-  --popover-foreground: 17 24 39;      /* rgb(17 24 39) */
-
-  /* 边框和输入 */
-  --border: 229 231 235;               /* rgb(229 231 235) - 边框色 */
-  --input: 229 231 235;                /* rgb(229 231 235) - 输入框边框 */
-  --ring: var(--color-primary-500);   /* 使用主题色作为聚焦环 */
-
-  /* 静音色 */
-  --muted: 243 244 246;                /* rgb(243 244 246) - 静音背景 */
-  --muted-foreground: 107 114 128;     /* rgb(107 114 128) - 静音文本 */
-
-  /* 主色 - 使用现有的 primary 变量 */
-  --primary: var(--color-primary-500);
-  --primary-foreground: 255 255 255;   /* rgb(255 255 255) - 主色上的白色文本 */
-
-  /* 次要色 */
-  --secondary: 243 244 246;            /* rgb(243 244 246) - 次要背景 */
-  --secondary-foreground: 31 41 55;    /* rgb(31 41 55) - 次要文本 */
-
-  /* 强调色 */
-  --accent: var(--color-primary-400);
-  --accent-foreground: 255 255 255;    /* rgb(255 255 255) - 强调色上的白色文本 */
-
-  /* 破坏性操作 */
-  --destructive: 239 68 68;            /* rgb(239 68 68) - 红色 */
-  --destructive-foreground: 255 255 255;
-
-  /* 圆角系统 */
-  --radius: 0.5rem;                    /* 8px - 基准圆角 */
-
-  /* 阴影系统 - 使用更柔和的阴影 */
-  --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
-  --shadow-card-hover: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-  --shadow-elevated: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
-}
-
-/* 深色模式变量 */
-.dark,
-[data-theme="dark"] {
-  --background: 15 23 42;              /* rgb(15 23 42) - Slate-900 深灰背景 */
-  --foreground: 226 232 240;           /* rgb(226 232 240) - Slate-200 亮灰文本 */
-
-  --card: 30 41 59;                    /* rgb(30 41 59) - Slate-800 深色卡片 */
-  --card-foreground: 226 232 240;      /* rgb(226 232 240) - 卡片文本 */
-
-  --popover: 30 41 59;                 /* rgb(30 41 59) */
-  --popover-foreground: 226 232 240;   /* rgb(226 232 240) */
-
-  --border: 51 65 85;                  /* rgb(51 65 85) - Slate-700 深色边框 */
-  --input: 51 65 85;                   /* rgb(51 65 85) - 输入框边框 */
-
-  --muted: 51 65 85;                   /* rgb(51 65 85) - 静音背景 */
-  --muted-foreground: 148 163 184;     /* rgb(148 163 184) - Slate-400 静音文本 */
-
-  --secondary: 51 65 85;               /* rgb(51 65 85) - 次要背景 */
-  --secondary-foreground: 226 232 240; /* rgb(226 232 240) - 次要文本 */
-
-  /* 深色模式阴影 - 使用更深更自然的阴影 */
-  --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.3), 0 1px 2px -1px rgb(0 0 0 / 0.3);
-  --shadow-card-hover: 0 10px 15px -3px rgb(0 0 0 / 0.4), 0 4px 6px -4px rgb(0 0 0 / 0.4);
-  --shadow-elevated: 0 20px 25px -5px rgb(0 0 0 / 0.5), 0 8px 10px -6px rgb(0 0 0 / 0.5);
-}
+/* 语义化 CSS 变量系统已移至 anime-theme.css — Phase 1 统一管理 */
 
 /* ==================== 基础样式层 ==================== */
 @layer base {
@@ -270,19 +197,13 @@ body[data-color-scheme="teal"] {
     @apply scroll-smooth antialiased;
   }
 
-  /* Body基础样式 - 现代化柔和配色 */
+  /* Body基础样式 — 背景透明让 anime-bg-layer 可见 */
   body {
-    /* 亮色模式：柔和的灰白背景(#f9fafb)，避免纯白刺眼 */
-    @apply bg-gray-50;
-    /* 暗色模式：深Slate背景(#0f172a)，比纯黑更现代 */
-    @apply dark:bg-slate-900;
-    /* 文本色：深灰色而非纯黑，更柔和 */
-    @apply text-gray-800;
-    /* 暗色模式文本：柔和的灰白色(#e2e8f0) */
-    @apply dark:text-slate-100;
+    background: transparent;
+    color: rgb(var(--foreground));
     @apply font-sans;
-    line-height: 1.75; /* 舒适的阅读行高 */
-    font-size: 1rem; /* 16px基准字体 */
+    line-height: 1.75;
+    font-size: 1rem;
   }
 
   /* 链接样式 */

@@ -36,11 +36,19 @@
 
 ## Phase 3：音乐播放器（后续需要）
 
+### 必须提供
+
 | 资源 | 格式 | 数量 | 说明 |
 |------|------|------|------|
-| 音乐文件 | MP3 | 若干 | 完整播放列表的歌曲 |
-| 专辑封面 | PNG/JPG | 每首 1 张 | 可选，不提供则用默认封面 |
-| 歌名/艺人名 | 文字 | 每首 | 播放列表元数据 |
+| NeteaseCloudMusicApi | Node 服务 | 1 个 | 部署 `git clone https://github.com/Binaryify/NeteaseCloudMusicApi && npm install && node app.js`，Django 通过 localhost:3000 调用。生产环境用 PM2 保活 |
+
+### 可选提供
+
+| 资源 | 格式 | 数量 | 说明 |
+|------|------|------|------|
+| 默认封面图 | PNG/JPG | 1 张 | 当网易云歌曲没有封面时使用，建议 300×300，存放 `static/music/default_cover.png` |
+
+> **注意**：歌曲本身无需站长提供。所有歌曲信息（歌名、歌手、专辑、封面、歌词）均通过 NeteaseCloudMusicApi 自动获取并缓存到数据库。站长只需在 Admin 后台搜索歌名、选中即可添加到播放列表。
 
 ---
 
@@ -119,8 +127,9 @@ Phase 1 立刻需要:
   ★★★ 个人头像
   ★★☆ 个人签名
   ★★☆ 社交链接
-  ★☆☆ 音乐MP3 (可先用占位)
-  ★☆☆ 音乐封面 (可先用占位)
+Phase 3 需要:
+  ★★☆ 部署 NeteaseCloudMusicApi (Node 服务)
+  ★☆☆ 默认封面图 (可选)
 
 Phase 2-6 后续需要:
   可以慢慢准备，每个Phase开始前凑齐即可
