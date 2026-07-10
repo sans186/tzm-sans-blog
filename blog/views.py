@@ -31,6 +31,42 @@ from djangoblog.mixins import (
 logger = logging.getLogger(__name__)
 
 
+# [TRACK_C] 首页 + 关于页视图 (占位, Wave 1 Track C 实现)
+class IndexDisplayView(ListView):
+    """首页展示视图 — 占位, Track C 替换为真实实现"""
+    template_name = 'blog/index_display.html'
+    context_object_name = 'article_list'
+
+    def get_queryset(self):
+        return Article.objects.filter(type='a', status='p').order_by('-id')[:6]
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        blog_setting = get_blog_setting()
+        context['seo_title'] = f"{blog_setting.site_name} | {blog_setting.site_description}"
+        context['seo_description'] = blog_setting.site_seo_description
+        context['seo_keywords'] = blog_setting.site_keywords
+        return context
+
+
+class AboutView(ListView):
+    """关于页面视图 — 占位, Track C 替换为真实实现"""
+    template_name = 'blog/about.html'
+    context_object_name = 'links'
+
+    def get_queryset(self):
+        return Links.objects.filter(is_enable=True)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        blog_setting = get_blog_setting()
+        context['seo_title'] = f"关于 | {blog_setting.site_name}"
+        context['seo_description'] = blog_setting.site_seo_description
+        context['seo_keywords'] = blog_setting.site_keywords
+        return context
+# [TRACK_C_END]
+
+
 class ArticleListView(CachedListViewMixin, PageNumberMixin, ListView):
     """
     文章列表视图基类（重构版）

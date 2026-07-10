@@ -23,6 +23,8 @@
 @tailwind components;
 @tailwind utilities;
 
+@import './anime-theme.css';
+
 @layer utilities {
   /* 隐藏滚动条但保留滚动能力 */
   .scrollbar-none {

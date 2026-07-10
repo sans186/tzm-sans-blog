@@ -5,6 +5,16 @@ from . import views
 
 app_name = "blog"
 urlpatterns = [
+    # [TRACK_C] 首页 + 关于页路由 (占位)
+    path(
+        r'',
+        views.IndexDisplayView.as_view(),
+        name='index_display'),
+    path(
+        r'about.html',
+        views.AboutView.as_view(),
+        name='about'),
+    # [TRACK_C_END]
     path(
         r'',
         views.IndexView.as_view(),

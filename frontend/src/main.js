@@ -17,6 +17,9 @@ import { initDarkMode } from './features/darkMode.js';
 import { initCodeCopyFeature } from './components/codeCopy.js';
 import { initLegacyCommentsFeature } from './components/legacyComments.js';
 
+// [TRACK_A] 特效导入
+// [TRACK_A_END]
+
 // 注册Alpine插件
 Alpine.plugin(focus);
 Alpine.plugin(intersect);
@@ -45,6 +48,9 @@ Alpine.start();
 
 // 初始化Dark Mode
 initDarkMode();
+
+// [TRACK_A] 特效生命周期
+// [TRACK_A_END]
 
 // 初始化代码复制按钮
 initCodeCopyFeature();

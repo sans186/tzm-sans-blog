@@ -17,6 +17,13 @@ export default {
     extend: {
       // 自定义颜色，使用CSS变量支持动态主题
       colors: {
+        // 二次元主题色 (anime-theme.css CSS variables)
+        anime: {
+          bg: 'rgb(var(--bg-light) / <alpha-value>)',
+          fg: 'rgb(var(--fg-light) / <alpha-value>)',
+          primary: 'rgb(var(--primary-light) / <alpha-value>)',
+          accent: 'rgb(var(--accent-light) / <alpha-value>)',
+        },
         // 主题色系统
         primary: {
           50: 'rgb(var(--color-primary-50) / <alpha-value>)',

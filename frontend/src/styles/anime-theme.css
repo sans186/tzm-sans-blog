@@ -1,0 +1,184 @@
+/**
+ * 二次元色彩体系 + CSS 变量
+ * Phase 1 Wave 0 — 基础设施
+ *
+ * 所有可调视觉参数集中在此文件的 :root 中
+ */
+
+/* ==================== 动画关键帧 ==================== */
+@keyframes breath {
+  0%, 100% { opacity: 0; }
+  50% { opacity: var(--breath-opacity); }
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+/* ==================== CSS 变量全集 ==================== */
+:root {
+  /* ---- 亮色模式 ---- */
+  --bg-light: 245 242 255;
+  --fg-light: 40 30 55;
+  --primary-light: 168 130 220;
+  --accent-light: 240 171 252;
+
+  /* ---- 暗色模式 ---- */
+  --bg-dark: 45 31 58;
+  --fg-dark: 230 220 240;
+  --primary-dark: 180 160 220;
+  --accent-dark: 240 171 252;
+
+  /* ---- 毛玻璃 ---- */
+  --card-bg-light: rgba(255, 255, 255, 0.25);
+  --card-blur-light: 16px;
+  --card-bg-dark: rgba(25, 18, 35, 0.7);
+  --card-blur-dark: 12px;
+  --card-radius: 16px;
+  --card-border-light: rgba(255, 255, 255, 0.5);
+  --card-border-dark: rgba(120, 100, 150, 0.3);
+
+  /* ---- 背景 ---- */
+  --bg-blur-amount: 8px;
+  --bg-rotate-interval: 30; /* 秒, 0=不轮换 */
+
+  /* ---- 樱花 ---- */
+  --sakura-density: 2.0;
+  --sakura-size-min: 8;
+  --sakura-size-max: 25;
+  --sakura-speed: 1.0;
+
+  /* ---- 雨雪 ---- */
+  --weather-probability: 0.25;
+  --weather-duration-min: 10; /* 分钟 */
+  --weather-duration-max: 30;
+
+  /* ---- 呼吸灯 ---- */
+  --breath-color-top: 168 130 220;
+  --breath-color-bottom: 240 171 252;
+  --breath-duration: 4;   /* 秒 */
+  --breath-opacity: 0.15;
+  --breath-height: 2px;
+
+  /* ---- 流星 (仅暗色) ---- */
+  --meteor-density: 2;
+  --meteor-interval: 10; /* 秒 */
+}
+
+/* ==================== 亮色模式覆盖语义变量 ==================== */
+:root {
+  --background: var(--bg-light);
+  --foreground: var(--fg-light);
+  --card: 255 255 255;
+  --card-foreground: var(--fg-light);
+  --border: 233 213 255;
+  --input: 233 213 255;
+  --muted: 243 232 255;
+  --muted-foreground: 107 90 130;
+  --primary: var(--primary-light);
+  --primary-foreground: 255 255 255;
+  --secondary: 243 232 255;
+  --secondary-foreground: 80 55 110;
+  --accent: var(--accent-light);
+  --accent-foreground: 40 30 55;
+}
+
+/* ==================== 暗色模式覆盖语义变量 ==================== */
+.dark,
+[data-theme="dark"] {
+  --background: var(--bg-dark);
+  --foreground: var(--bg-dark);
+  --card: 45 31 58;
+  --card-foreground: var(--fg-dark);
+  --border: 80 60 110;
+  --input: 80 60 110;
+  --muted: 55 40 75;
+  --muted-foreground: 160 140 190;
+  --primary: var(--primary-dark);
+  --primary-foreground: 25 18 35;
+  --secondary: 55 40 75;
+  --secondary-foreground: 220 210 235;
+  --accent: var(--accent-dark);
+  --accent-foreground: 40 30 55;
+}
+
+/* ==================== 毛玻璃工具类 ==================== */
+@layer components {
+  .glass-card {
+    border-radius: var(--card-radius);
+    background: var(--card-bg-light);
+    backdrop-filter: blur(var(--card-blur-light));
+    -webkit-backdrop-filter: blur(var(--card-blur-light));
+    border: 1px solid var(--card-border-light);
+  }
+
+  .dark .glass-card,
+  [data-theme="dark"] .glass-card {
+    background: var(--card-bg-dark);
+    backdrop-filter: blur(var(--card-blur-dark));
+    -webkit-backdrop-filter: blur(var(--card-blur-dark));
+    border: 1px solid var(--card-border-dark);
+  }
+}
+
+/* ==================== 呼吸灯元素 ==================== */
+.breath-light-top {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--breath-height);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(var(--breath-color-top) / var(--breath-opacity)) 20%,
+    rgb(var(--breath-color-top) / var(--breath-opacity)) 80%,
+    transparent 100%
+  );
+  animation: breath var(--breath-duration) ease-in-out infinite;
+  pointer-events: none;
+  z-index: 100;
+}
+
+.breath-light-bottom {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: var(--breath-height);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(var(--breath-color-bottom) / var(--breath-opacity)) 20%,
+    rgb(var(--breath-color-bottom) / var(--breath-opacity)) 80%,
+    transparent 100%
+  );
+  animation: breath var(--breath-duration) ease-in-out infinite;
+  pointer-events: none;
+  z-index: 100;
+}
+
+/* ==================== 背景层 ==================== */
+.anime-bg-layer {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+
+.anime-bg-layer img,
+.anime-bg-layer video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.anime-bg-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  backdrop-filter: blur(var(--bg-blur-amount));
+  -webkit-backdrop-filter: blur(var(--bg-blur-amount));
+}

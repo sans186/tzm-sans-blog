@@ -173,9 +173,16 @@
 <body data-color-scheme="{{ COLOR_SCHEME|default:'purple' }}"
       data-authenticated="{% if user.is_authenticated %}true{% else %}false{% endif %}"
       x-data="{ searchOpen: false }">
+
+<!-- [TRACK_A] 背景层 + Canvas + 呼吸灯 -->
+<!-- [TRACK_A_END] -->
+
 <div id="page" class="hfeed site flex min-h-screen flex-col">
     {% load i18n %}
+
+    <!-- [TRACK_B] 导航栏 -->
     {% include 'share_layout/nav.html' %}
+    <!-- [TRACK_B_END] -->
     <div id="main" role="main" class="flex-1" hx-boost="true" hx-target="#main" hx-select="#main" hx-swap="innerHTML" hx-push-url="true">
 
         {% block content %}

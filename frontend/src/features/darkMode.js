@@ -66,6 +66,13 @@ function setTheme(theme) {
     });
     document.dispatchEvent(event);
 
+    // [TRACK_A] theme-change 事件 (供特效模块监听)
+    const themeChangeEvent = new CustomEvent('theme-change', {
+        detail: { theme: validTheme }
+    });
+    window.dispatchEvent(themeChangeEvent);
+    // [TRACK_A_END]
+
     return validTheme;
 }
 
