@@ -490,9 +490,24 @@ LLM 调用方式:
 
 ---
 
+### 2026-07-10 — Phase 1 Wave 1 Track C (首页 + 关于页)
+**操作人**: Claude
+**分支**: `phase1-trackC`
+**完成**:
+- 编辑 `blog/views.py` — IndexDisplayView 增强 + AboutView 增强
+- 编辑 `blog/urls.py` — 新增文章列表路由
+- 新建 `templates/blog/index_display.html` — CSS Grid 二次元首页
+- 新建 `templates/blog/about.html` — 关于页 (头像 + 统计 + 友链)
+**问题**: 无
+**下一步**: 等待 Track A 完成后进入 Wave 2 合并
+
+---
+
 ## 当前状态
 
 - **Phase**: 1
 - **Wave**: 1 完成
-- **Track A**: 已完成 | **Track B**: 已完成 | **Track C**: 已完成
+- **Track A**: 已完成 (特效 + 背景)
+- **Track B**: 已完成 (导航 + 文章配色)
+- **Track C**: 已完成 (首页 + 关于页)
 - **下一步**: Wave 2 合并收尾

@@ -31,14 +31,17 @@ from djangoblog.mixins import (
 logger = logging.getLogger(__name__)
 
 
-# [TRACK_C] 首页 + 关于页视图 (占位, Wave 1 Track C 实现)
+# [TRACK_C] 首页 + 关于页视图
 class IndexDisplayView(ListView):
-    """首页展示视图 — 占位, Track C 替换为真实实现"""
+    """二次元展示型首页 — CSS Grid 布局，毛玻璃卡片"""
     template_name = 'blog/index_display.html'
     context_object_name = 'article_list'
 
     def get_queryset(self):
-        return Article.objects.filter(type='a', status='p').order_by('-id')[:6]
+        return Article.objects.filter(type='a', status='p')\
+            .select_related('author', 'category')\
+            .prefetch_related('tags')\
+            .order_by('-pub_time')[:6]
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -46,16 +49,24 @@ class IndexDisplayView(ListView):
         context['seo_title'] = f"{blog_setting.site_name} | {blog_setting.site_description}"
         context['seo_description'] = blog_setting.site_seo_description
         context['seo_keywords'] = blog_setting.site_keywords
+        context['index_links'] = Links.objects.filter(
+            is_enable=True, show_type__in=[LinkShowType.I, LinkShowType.A]
+        ).order_by('sequence')
+        context['all_categories'] = Category.objects.all()
+        context['all_tags'] = Tag.objects.all()
+        context['articles_count'] = Article.objects.filter(
+            type='a', status='p'
+        ).count()
         return context
 
 
 class AboutView(ListView):
-    """关于页面视图 — 占位, Track C 替换为真实实现"""
+    """关于页面 — 个人介绍 + 友链"""
     template_name = 'blog/about.html'
     context_object_name = 'links'
 
     def get_queryset(self):
-        return Links.objects.filter(is_enable=True)
+        return Links.objects.filter(is_enable=True).order_by('sequence')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -63,6 +74,11 @@ class AboutView(ListView):
         context['seo_title'] = f"关于 | {blog_setting.site_name}"
         context['seo_description'] = blog_setting.site_seo_description
         context['seo_keywords'] = blog_setting.site_keywords
+        context['articles_count'] = Article.objects.filter(
+            type='a', status='p'
+        ).count()
+        context['categories_count'] = Category.objects.count()
+        context['tags_count'] = Tag.objects.count()
         return context
 # [TRACK_C_END]
 
