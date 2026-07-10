@@ -426,7 +426,7 @@ class Album(BaseModel):
         max_length=20,
         choices=AlbumPermissionType.choices,
         default=AlbumPermissionType.PUBLIC)
-    slug = models.SlugField(default='no-slug', max_length=60, blank=True)
+    slug = models.SlugField(default='no-slug', max_length=60, blank=True, unique=True)
 
     class Meta:
         ordering = ['-creation_time']

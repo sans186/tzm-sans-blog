@@ -6,7 +6,7 @@
 
   {# 面包屑 #}
   <nav class="mb-6 text-sm">
-    <a href="/gallery/" class="hover:underline"
+    <a href="{% url 'blog:gallery' %}" class="hover:underline"
        style="color: rgb(var(--muted-foreground))">相册</a>
     <span class="mx-2" style="color: rgb(var(--muted-foreground))">/</span>
     <a href="{% url 'blog:album_detail' album.slug %}" class="hover:underline"
@@ -23,7 +23,7 @@
       <p class="text-lg" style="color: rgb(var(--muted-foreground))">
         仅限站长上传照片。
       </p>
-      <a href="/gallery/"
+      <a href="{% url 'blog:gallery' %}"
          class="inline-block mt-4 text-sm font-medium transition-colors"
          style="color: rgb(var(--primary))">← 返回相册</a>
     </div>

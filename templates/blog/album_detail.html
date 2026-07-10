@@ -10,7 +10,7 @@
 
   {# 面包屑 #}
   <nav class="mb-6 text-sm">
-    <a href="/gallery/" class="hover:underline"
+    <a href="{% url 'blog:gallery' %}" class="hover:underline"
        style="color: rgb(var(--muted-foreground))">相册</a>
     <span class="mx-2" style="color: rgb(var(--muted-foreground))">/</span>
     <span style="color: rgb(var(--foreground))">{{ album.name }}</span>
@@ -52,7 +52,7 @@
     {% for photo in photos %}
     <div class="glass-card overflow-hidden cursor-pointer
                 transition-transform duration-300 hover:scale-[1.03]"
-         @click="$dispatch('lightbox-open', { src: '{{ photo.image.url }}', caption: '{{ photo.caption|default:''|escapejs }}' })">
+         @click="$dispatch('lightbox-open', { src: '{{ photo.image.url|escapejs }}', caption: '{{ photo.caption|default:''|escapejs }}' })">
       <div class="aspect-square overflow-hidden">
         <img src="{{ photo.image.url }}" alt="{{ photo.caption|default:'' }}"
              class="w-full h-full object-cover" loading="lazy">
@@ -94,7 +94,7 @@
     </button>
 
     {# 左箭头 #}
-    <button @click.stop="prev()"
+    <button @click.stop="prev()" x-show="hasMultiple"
             class="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full
                    bg-black/50 text-white/80 hover:bg-black/70 hover:text-white
                    flex items-center justify-center transition-colors z-10">
@@ -104,7 +104,7 @@
     </button>
 
     {# 右箭头 #}
-    <button @click.stop="next()"
+    <button @click.stop="next()" x-show="hasMultiple"
             class="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full
                    bg-black/50 text-white/80 hover:bg-black/70 hover:text-white
                    flex items-center justify-center transition-colors z-10">

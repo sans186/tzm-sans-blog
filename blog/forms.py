@@ -36,16 +36,15 @@ class PhotoUploadForm(forms.ModelForm):
 
     def clean(self):
         cleaned_data = super().clean()
-        if self._user and not self._user.is_staff:
-            raise forms.ValidationError(_('Only staff users can upload photos.'))
         if not self._album:
             raise forms.ValidationError(_('No album specified.'))
         return cleaned_data
 
     def save(self, commit=True):
         instance = super().save(commit=False)
-        if self._album:
-            instance.album = self._album
+        if not self._album:
+            raise ValueError("Photo must be associated with an album.")
+        instance.album = self._album
         if self._user:
             instance.uploaded_by = self._user
         if commit:

@@ -3,6 +3,9 @@ import os
 import uuid
 
 from django.conf import settings
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.core.exceptions import PermissionDenied
+from django.db.models import Count
 from django.core.paginator import Paginator
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404
@@ -18,7 +21,7 @@ from django.views.generic.list import ListView
 from haystack.views import SearchView
 
 from blog.forms import PhotoUploadForm
-from blog.models import Album, Article, Category, LinkShowType, Links, Photo, Tag
+from blog.models import Album, AlbumPermissionType, Article, Category, LinkShowType, Links, Photo, Tag
 from comments.forms import CommentForm
 from djangoblog.plugin_manage import hooks
 from djangoblog.plugin_manage.hook_constants import ARTICLE_CONTENT_HOOK_NAME
@@ -471,7 +474,7 @@ class GalleryListView(ListView):
 
     def get_queryset(self):
         return Album.objects.filter(permission_type='public')\
-            .prefetch_related('photos')\
+            .annotate(photo_count=Count('photos'))\
             .order_by('-creation_time')
 
     def get_context_data(self, **kwargs):
@@ -484,11 +487,19 @@ class GalleryListView(ListView):
 
 
 class AlbumDetailView(DetailView):
-    """相册详情页"""
+    """相册详情页 — 权限检查: private仅staff可见, login_required需登录"""
     template_name = 'blog/album_detail.html'
     model = Album
     slug_url_kwarg = 'album_slug'
     context_object_name = 'album'
+
+    def get_object(self, queryset=None):
+        obj = super().get_object(queryset)
+        if obj.permission_type == AlbumPermissionType.PRIVATE and not self.request.user.is_staff:
+            raise PermissionDenied
+        if obj.permission_type == AlbumPermissionType.LOGIN_REQUIRED and not self.request.user.is_authenticated:
+            raise PermissionDenied
+        return obj
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -500,10 +511,13 @@ class AlbumDetailView(DetailView):
         return context
 
 
-class PhotoUploadView(CreateView):
+class PhotoUploadView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
     """照片上传 — 仅限站长"""
     template_name = 'blog/photo_upload.html'
     form_class = PhotoUploadForm
+
+    def test_func(self):
+        return self.request.user.is_staff
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()

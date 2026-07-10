@@ -565,7 +565,35 @@ LLM 调用方式:
 
 ---
 
+### 2026-07-10 — Phase 2 Wave 2 合并 + Bug 修复
+**操作人**: Claude | **分支**: `master`
+**完成**:
+- Wave 2 合并 Track A/B/C 代码
+- 代码审查发现 24 个 bug (5 critical, 4 high, 10 medium, 5 low)
+- 已修复:
+  - B1: AlbumDetailView 权限检查 (PRIVATE + LOGIN_REQUIRED)
+  - B2: PhotoUploadView 改为 LoginRequiredMixin + UserPassesTestMixin
+  - B3: album_detail 中 photo.image.url 缺少 escapejs (XSS)
+  - B5: Album.slug 添加 unique=True
+  - B6: GalleryListView 用 annotate(Count) 替代 prefetch_related (N+1)
+  - B7: PhotoUploadForm 移除冗余 staff 检查，添加 album 守卫
+  - B10: 所有硬编码 /gallery/ URL 改为 {% url 'blog:gallery' %}
+  - B11: views.py 添加 AlbumPermissionType import
+  - B12: photoLightbox 添加 destroy() + hasMultiple getter
+  - B13: gallery_list 空状态 col-span-full 改为 column-span: all
+  - B14: 单张照片时灯箱隐藏 prev/next 箭头
+
+**未修复 (需讨论)**:
+- B4: BaseModel.save() 每次保存都重新生成 slug — 影响所有模型 (Article/Category/Tag/Album/Photo)
+
+**未修复 (低优先级)**:
+- B15-B24: 动画延迟、图片加载时序、无障碍等中低优先级问题
+
+**下一步**: Phase 3 音乐播放器 或 Phase 1 问题微调
+
+---
+
 ## 当前状态
 
-- **Phase**: 2 — 相册系统 (Wave 1 三轨完成, Wave 2 合并中)
-- **下一步**: 代码审查 + 全流程测试 + 提交
+- **Phase**: 2 — 相册系统 (Wave 2 合并完成, 主要 bug 已修复)
+- **下一步**: 全流程测试 或 Phase 3

@@ -19,6 +19,14 @@ export default () => ({
     });
   },
 
+  destroy() {
+    document.body.style.overflow = '';
+  },
+
+  get hasMultiple() {
+    return this._photos.length > 1;
+  },
+
   open(src, caption) {
     this.currentSrc = src;
     this.currentCaption = caption;
