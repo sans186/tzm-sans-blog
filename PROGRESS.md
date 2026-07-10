@@ -469,6 +469,27 @@ LLM 调用方式:
 
 ---
 
+### 2026-07-10 — Phase 1 Wave 1 Track B (导航 + 文章配色)
+**操作人**: Claude
+**分支**: `phase1-trackB`
+**完成**:
+- 新建 `templates/share_layout/nav_anime.html` — 毛玻璃导航栏
+  - 透明玻璃质感 (`backdrop-blur-xl` + `bg-[rgb(var(--bg-light)/0.7)]`)
+  - 紫色调活跃态指示、悬停态
+  - 菜单项: 首页 | 文章 | 分类(动态) | 归档 | 相册(占位) | 音乐(占位) | 关于 | 工具站
+  - 桌面端搜索框 + 毛玻璃下拉菜单 + 暗色切换
+  - 移动端汉堡菜单 → 滑入面板 (保留 Alpine.js 逻辑)
+- 编辑 `templates/share_layout/base.html` TRACK_B 区 — 切换 nav include 为 `nav_anime.html`
+- 编辑 `templates/blog/tags/article_info.html` — 文章卡片改为 `glass-card` 毛玻璃 + 紫色调边框/标签/悬停
+- 编辑 `templates/blog/article_detail.html` — 全文页配色统一淡紫系 (卡片/目录/标签/上下篇/评论区)
+- 编辑 `templates/blog/article_index.html` — 列表页标题/侧边栏配色统一
+- 编辑 `templates/blog/article_archives.html` — 归档页时间线卡片毛玻璃 + 紫色时间轴
+
+**问题**: 无
+**下一步**: 等待 Track A 和 Track C 完成后进入 Wave 2 合并
+
+---
+
 ## 当前状态
 
 - **Phase**: 1
