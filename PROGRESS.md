@@ -519,39 +519,53 @@ LLM 调用方式:
 ### 2026-07-10 — Phase 2 Wave 0 (相册基础设施)
 **操作人**: Claude | **分支**: `master`
 **完成**:
-- Album/Photo 模型定义 (已在 models.py 预先存在)
-- PhotoUploadForm 表单 (含权限校验)
-- AlbumAdmin/PhotoAdmin 注册到 admin_site
+- Album/Photo 模型 + PhotoUploadForm + Admin 注册
 - 路由桩: `/gallery/`, `/gallery/<slug>/`, `/gallery/<slug>/upload/`
-- 视图桩: GalleryListView, AlbumDetailView, PhotoUploadView
+- 视图: GalleryListView, AlbumDetailView, PhotoUploadView (完整实现)
 - `makemigrations && migrate` — 数据库就绪
 - 修复 nav_anime.html 相册链接指向 `/gallery/`
 
+**提交**: `[Phase2-Wave0] 相册模型 + 路由桩 + Admin`
 **问题**: 无
-**下一步**: 三个并行会话分别执行 Track A/B/C
+**下一步**: 三轨并行 Track A/B/C
 
 ---
 
-### 2026-07-10 — Phase 2 Wave 1 Track B (相册列表页)
+### 2026-07-10 — Phase 2 Wave 1 Track A (后端逻辑)
+**操作人**: Claude | **分支**: `phase2-trackA`
+**完成**: Wave 0 提交中已包含完整后端实现 (GalleryListView/AlbumDetailView/PhotoUploadView/PhotoUploadForm/Admin)
+**问题**: 无
+**下一步**: Wave 2 合并
+
+---
+
+### 2026-07-10 — Phase 2 Wave 1 Track B (拍立得相册列表)
 **操作人**: Claude | **分支**: `phase2-trackB`
 **完成**:
-- 新建 `frontend/src/components/galleryMasonry.js` — Alpine 拍立得布局组件
-  - 随机倾斜角度 (-3° ~ +3°) + 随机垂直偏移
-  - hover 回正 + 放大效果
-  - staggered fade-in 入场动画
-- 重写 `templates/blog/gallery_list.html` — 拍立得交错布局
-  - Polaroid 白色框架 + 毛玻璃暗色适配
-  - CSS columns 瀑布流排列
-  - 空相册占位状态
-- 注册 `galleryMasonry` Alpine 组件到 `main.js`
-- 修复 `nav_anime.html` 相册链接 `/gallery.html` → `/gallery/`
+- `templates/blog/gallery_list.html` — CSS columns 拍立得布局 + Polaroid 白色框架
+- `frontend/src/components/galleryMasonry.js` — Alpine 错落组件 (随机倾斜/hover回正)
+- `frontend/src/main.js` — 注册 galleryMasonry
+- `templates/share_layout/nav_anime.html` — 相册链接修正
 
 **问题**: 无
-**下一步**: 等待 Track A 和 Track C 完成后进入 Wave 2 合并
+**下一步**: Wave 2 合并
+
+---
+
+### 2026-07-10 — Phase 2 Wave 1 Track C (相册详情 + 上传)
+**操作人**: Claude | **分支**: `phase2-trackC` (直接在 master 补齐)
+**完成**:
+- `templates/blog/album_detail.html` — 照片网格 + Alpine 灯箱
+- `templates/blog/photo_upload.html` — 上传表单 + 权限区分UI
+- `frontend/src/components/photoLightbox.js` — 照片灯箱 Alpine 组件
+- `frontend/src/main.js` — 注册 photoLightbox
+
+**问题**: 无
+**下一步**: Wave 2 合并
 
 ---
 
 ## 当前状态
 
-- **Phase**: 2 Wave 1 进行中
-- **下一步**: Phase 2 Wave 2 — 合并 Track A/B/C
+- **Phase**: 2 — 相册系统 (Wave 1 三轨完成, Wave 2 合并中)
+- **下一步**: 代码审查 + 全流程测试 + 提交
