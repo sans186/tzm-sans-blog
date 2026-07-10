@@ -334,16 +334,29 @@ Wave 2 (1个会话) → 合并 + 测试 + 收尾
 
 > 每个会话结束后追加一条
 
-### YYYY-MM-DD — Phase X Wave Y Track Z
-**操作人**: (你的名字)
-**完成**: 
-**问题**: 
-**下一步**: 
+### 2026-07-10 — Phase 1 Wave 0 (基础设施)
+**操作人**: Claude
+**完成**:
+- 创建 `frontend/src/styles/anime-theme.css` — 完整 CSS 变量体系 (亮色/暗色/毛玻璃/特效参数)
+- 扩展 `frontend/tailwind.config.js` — 新增 `anime` 色值映射
+- `main.css` 导入 `anime-theme.css` — 样式管线打通
+- `templates/share_layout/base.html` — 插入 `[TRACK_A]` / `[TRACK_B]` 分区注释
+- `frontend/src/main.js` — 插入特效导入桩 + 生命周期桩 (`[TRACK_A]`)
+- `frontend/src/features/darkMode.js` — 插入 `theme-change` 事件发射桩 (`[TRACK_A]`)
+- `blog/urls.py` — 插入 `/` 和 `/about.html` 占位路由 (`[TRACK_C]`)
+- `blog/views.py` — 插入 `IndexDisplayView` / `AboutView` 占位视图 (`[TRACK_C]`)
+- `templates/blog/index_display.html` — 最小化占位模板
+- `templates/blog/about.html` — 最小化占位模板
+- `blog/static/backgrounds/light/` + `dark/` — 背景目录创建
+- `frontend/src/effects/` — 特效目录创建
+
+**问题**: 无
+**下一步**: 三个并行会话分别从 master 创建 `phase1-trackA` / `phase1-trackB` / `phase1-trackC` 分支，执行各 Track 任务
 
 ---
 
 ## 当前状态
 
 - **Phase**: 1
-- **Wave**: 0
-- **下一步**: 创建 `frontend/src/styles/anime-theme.css`
+- **Wave**: 0 完成 → 1 就绪
+- **下一步**: 创建 `phase1-trackA/B/C` 分支，三轨并行开发
