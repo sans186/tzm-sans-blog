@@ -867,3 +867,41 @@ Wave 2 (1个会话) → 合并 + 测试 + 收尾
 **Django check**: 0 issues
 **问题**: 无
 **下一步**: 用户验证桌宠渲染效果 + 对话功能; Phase 6 功能增强
+
+---
+
+### 2026-07-13 — 紧急恢复：Scroll Snap 首页 + 背景图片
+
+**操作人**: Claude | **分支**: `master`
+
+**问题发现**: Phase 5 Wave 2 合并后，用户发现大量代码"回到很多版本之前"。排查发现：
+- 7月11日 Bug Fixes (index_display.html, 5个bug) 和 7月12日 CSS Scroll Snap 两页布局重写都**从未被 commit 到 git**
+- Phase 5 会话的 linter 覆盖了这些未提交的修改，导致 index_display.html 退回到 Phase 1 的 `homepageScroll` Alpine 组件版本
+- Track C commit `494dda9` 误删 9 张背景图片 (dark/d3-d7.png, light/1/l2/l4/l5.png)
+
+**恢复内容**:
+- `templates/blog/index_display.html` — 从 2026-07-12 会话记录 (ac996964) 中提取完整的 Scroll Snap 重写版本 (24KB)，含：
+  - CSS Scroll Snap (`scroll-snap-type: y mandatory`) 两页布局
+  - Page 1 Hero 页（个人信息卡居中 + 社交图标 + 座右铭 + 滚动提示）
+  - Page 2 Grid 页（搜索框 + 卡片群：profile正方卡 + 音乐3列横排 + 歌词通栏 + 推荐文章 + 迷你地图 + 3篇错落文章）
+  - 音乐卡片升级为横向布局（封面 + 歌名/歌手 + 上一首/播放/下一首 + 底部进度条）
+- 恢复 9 张被删背景图片（从 git 历史 `66656f6` 检出）
+- 确认 `djangoblog/settings.py` STATICFILES_DIRS 修复已生效
+
+**根因**: 7月11-12日的修复/重写工作在生产代码变更后未执行 git commit，后续会话的 linter 将文件恢复到了旧版本。
+
+**Django check**: 0 issues
+**Git commit**: `2547073`
+
+**下一步**: 用户验证 Scroll Snap 首页滚动效果 + 桌宠 Live2D 渲染
+
+---
+
+### 经验教训
+
+**关键流程问题**: 每次会话结束时必须 commit 变更。PROGRESS.md 要求"Git commit — 提交变更"，但 7月11-12日的会话未遵循此规则，导致代码丢失。
+
+**预防措施**:
+- 任何涉及文件修改的会话，结束时必须 `git add` + `git commit`
+- linter 自动修改文件后，必须检查 git diff 确认未丢失内容
+- 可通过 `.git/hooks/pre-commit` 或 linter 配置避免自动覆盖
