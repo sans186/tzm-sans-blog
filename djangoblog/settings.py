@@ -255,9 +255,10 @@ STATIC_ROOT = os.path.join(BASE_DIR, 'collectedstatic')
 STATIC_URL = '/static/'
 STATICFILES = os.path.join(BASE_DIR, 'static')
 
-# 添加插件静态文件目录
+# 添加全局 + 插件静态文件目录
 STATICFILES_DIRS = [
-    os.path.join(BASE_DIR, 'plugins'),  # 让Django能找到插件的静态文件
+    os.path.join(BASE_DIR, 'static'),    # 让Django能找到根 static/ 下的文件
+    os.path.join(BASE_DIR, 'plugins'),   # 让Django能找到插件的静态文件
 ]
 
 # Vite开发服务器URL（开发模式）

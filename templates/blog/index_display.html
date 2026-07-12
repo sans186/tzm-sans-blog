@@ -3,28 +3,341 @@
 {% load blog_tags %}
 
 {% block content %}
-<!-- [TRACK_C] 首页 — 触发式动画: 滚过阈值 → 自动播放到位 -->
-<div x-data="homepageScroll"
-     x-init="init()"
-     @scroll.window="onScroll()"
-     @resize.window="onResize()">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 
-  {# ================================================================
-     页面结构:
-       [100vh 空白区]  ← 滚过阈值 → 卡片自动动画移动
-       [Grid 内容区]   ← intro 卡始终在 grid 中, transform 到中央
-     总高度 ≥ 200vh
-  ================================================================ #}
-  <div style="height: 100vh;" aria-hidden="true"></div>
+<style>
+/* ======== Scroll Snap ======== */
+html {
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+}
+.snap-page {
+  scroll-snap-align: start;
+}
 
-  <div class="container mx-auto px-4 py-8 max-w-site">
+/* ======== Page 1: Hero ======== */
+.hero-page {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.hero-card {
+  width: 420px;
+  max-width: 90vw;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.hero-avatar {
+  width: 5rem;
+  height: 5rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+  user-select: none;
+}
+.hero-name {
+  margin-top: 0.85rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+.hero-desc {
+  margin-top: 0.3rem;
+  font-size: 0.9rem;
+}
+.hero-stats {
+  display: flex;
+  gap: 1.5rem;
+  margin-top: 0.85rem;
+}
+.hero-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.3;
+}
+.hero-stat-num {
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+.hero-stat-label {
+  font-size: 0.75rem;
+}
+.hero-quote {
+  margin-top: 0.85rem;
+  font-size: 0.85rem;
+  font-style: italic;
+}
+.hero-socials {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+}
 
-    {# ---- 搜索框 (动画完成后才出现) ---- #}
-    <div class="flex justify-center mb-10 home-search"
-         :class="{ 'search-visible': searchRevealed }">
+/* ======== Scroll Hint ======== */
+.scroll-hint {
+  position: absolute;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  pointer-events: none;
+  animation: hint-pulse 2.4s ease-in-out infinite;
+}
+@keyframes hint-pulse {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.85; }
+}
+.scroll-hint-chevron {
+  width: 1.75rem;
+  height: 1.75rem;
+  animation: chevron-bob 2.2s ease-in-out infinite;
+}
+@keyframes chevron-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(6px); }
+}
+.scroll-hint-label {
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+}
+
+/* ======== Social Icon Buttons ======== */
+.soc-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  flex-shrink: 0;
+}
+.soc-link:hover {
+  transform: scale(1.15);
+}
+.soc-link svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.soc-link.bili { background: rgba(251,114,153,0.15); color: #FB7299; }
+.soc-link.bili:hover { box-shadow: 0 0 14px rgba(251,114,153,0.38); }
+.soc-link.dy { background: rgba(0,0,0,0.08); color: #111; }
+.dark .soc-link.dy, [data-theme="dark"] .soc-link.dy { background: rgba(255,255,255,0.12); color: #ddd; }
+.soc-link.xhs { background: rgba(254,44,85,0.12); color: #FE2C55; }
+.soc-link.xhs:hover { box-shadow: 0 0 14px rgba(254,44,85,0.33); }
+.soc-link.zh { background: rgba(0,132,255,0.12); color: #0084FF; }
+.soc-link.zh:hover { box-shadow: 0 0 14px rgba(0,132,255,0.33); }
+.soc-link.wb { background: rgba(230,22,45,0.12); color: #E6162D; }
+.soc-link.wb:hover { box-shadow: 0 0 14px rgba(230,22,45,0.33); }
+.soc-link.gh { background: rgba(110,84,148,0.12); color: rgb(var(--muted-foreground)); }
+.soc-link.gh:hover { box-shadow: 0 0 14px rgba(139,92,246,0.3); }
+
+/* ======== Page 2: Grid ======== */
+.grid-page {
+  height: 100vh;
+  overflow-y: auto;
+  padding-bottom: 2rem;
+}
+
+/* ======== Intro Grid Card (Square) ======== */
+.intro-grid-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.35rem;
+  padding: 0.75rem;
+}
+.intro-grid-avatar {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+.intro-grid-name {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.intro-grid-stats {
+  display: flex;
+  gap: 0.65rem;
+}
+.intro-grid-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.2;
+}
+.intro-grid-stat-num {
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+.intro-grid-stat-label {
+  font-size: 0.65rem;
+}
+
+/* ======== Music Card (Horizontal, col-span-3) ======== */
+.music-horiz {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 1.25rem;
+  position: relative;
+}
+.music-horiz-cover {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 0.5rem;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: rgb(var(--primary) / 0.15);
+}
+.music-horiz-info {
+  flex: 1;
+  min-width: 0;
+}
+.music-horiz-name {
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.music-horiz-artist {
+  font-size: 0.75rem;
+  margin-top: 0.1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.music-horiz-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-shrink: 0;
+}
+.music-horiz-btn {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease;
+  cursor: pointer;
+  border: none;
+}
+.music-horiz-btn:hover {
+  transform: scale(1.1);
+}
+.music-horiz-progress {
+  height: 5px;
+  margin: 0 1rem 0.4rem 1rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+</style>
+
+<!-- ====== Page 1: Hero (全屏居中) ====== -->
+<section class="snap-page hero-page" id="page-1">
+  <div class="glass-card hero-card">
+    <div class="hero-avatar bg-gradient-to-br from-purple-300 to-pink-300 dark:from-purple-500 dark:to-pink-500"
+         aria-hidden="true">
+      {{ SITE_NAME|first|default:'B' }}
+    </div>
+    <h2 class="hero-name" style="color: rgb(var(--foreground))">
+      {{ SITE_NAME }}
+    </h2>
+    <p class="hero-desc" style="color: rgb(var(--muted-foreground))">
+      {{ SITE_DESCRIPTION|default:'分享技术与生活的角落' }}
+    </p>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <span class="hero-stat-num" style="color: rgb(var(--primary))">{{ articles_count }}</span>
+        <span class="hero-stat-label" style="color: rgb(var(--muted-foreground))">文章</span>
+      </div>
+      <div class="hero-stat">
+        <span class="hero-stat-num" style="color: rgb(var(--primary))">{{ all_categories|length }}</span>
+        <span class="hero-stat-label" style="color: rgb(var(--muted-foreground))">分类</span>
+      </div>
+      <div class="hero-stat">
+        <span class="hero-stat-num" style="color: rgb(var(--primary))">{{ all_tags|length }}</span>
+        <span class="hero-stat-label" style="color: rgb(var(--muted-foreground))">标签</span>
+      </div>
+    </div>
+    <p class="hero-quote" style="color: rgb(var(--muted-foreground))">
+      &#8220;願わくば、その先に光があるように&#8221;
+    </p>
+    <div class="hero-socials">
+      <a href="https://space.bilibili.com/1095999316" target="_blank" rel="noopener noreferrer"
+         class="soc-link bili" title="B站">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.5 3.5c.8 0 1.5.7 1.5 1.5v5.5c0 2.5-2 5-5.5 5S9 13 9 10.5V5c0-.8.7-1.5 1.5-1.5h8zM8 10c-1.7 0-3 1.3-3 3s1.3 3 3 3V10zm-3 3c0-2.2 1.3-4 3.2-4.7.3 2.7 1.5 5.2 3.3 7-.7.3-1.5.5-2.3.6-2.7.3-4.2-.7-4.2-2.9z"/></svg>
+      </a>
+      <a href="https://www.douyin.com/user/self" target="_blank" rel="noopener noreferrer"
+         class="soc-link dy" title="抖音">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.6 6.1c-1.5-.3-2.7-1.2-3.4-2.4C15.4 2.3 15 1 15 0h-3.6v15.8c0 1.2-.9 2.2-2.1 2.4-1.5.2-2.8-1-2.8-2.4 0-1.3 1.1-2.4 2.4-2.4.3 0 .5 0 .8.1V10c-.3 0-.5-.1-.8-.1-3.1 0-5.6 2.5-5.6 5.6 0 2.8 2 5.1 4.7 5.5 3 .5 5.6-1.7 5.6-4.6V8c1.1.7 2.4 1.2 3.8 1.2V6.1h-.1z"/></svg>
+      </a>
+      <a href="https://www.xiaohongshu.com/user/profile/63fb5a34000000001400f921" target="_blank" rel="noopener noreferrer"
+         class="soc-link xhs" title="小红书">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm3.5 6.5c.8 0 1.5.7 1.5 1.5v4c0 .8-.7 1.5-1.5 1.5h-7c-.8 0-1.5-.7-1.5-1.5v-4c0-.8.7-1.5 1.5-1.5h7zM9 14l3-4 3 4H9z"/></svg>
+      </a>
+      <a href="https://www.zhihu.com/people/sans-51-55" target="_blank" rel="noopener noreferrer"
+         class="soc-link zh" title="知乎">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.3 5.2c1.4 0 2.5 1.1 2.5 2.5v3.5l-2.5 3-2.5-3V7.7c0-1.4 1.1-2.5 2.5-2.5zm-3.5 7.5h7v1.5h-7v-1.5zm7 3h-7V17h7v-1.3zM5.5 6.5h4V8h-4V6.5zm4 3h-4v1.5h4V9.5z"/></svg>
+      </a>
+      <a href="https://weibo.com/u/7091908544" target="_blank" rel="noopener noreferrer"
+         class="soc-link wb" title="微博">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.1 14.5c-2.5-.4-4.8.6-5.2 2.2-.4 1.6 1.3 3.2 3.8 3.6 2.5.4 4.8-.6 5.2-2.2.4-1.6-1.3-3.2-3.8-3.6zm6.2-2.8c-.9-.3-1.9.1-2.2.9-.3.8.1 1.6.9 2 .9.3 1.9-.1 2.2-.9.3-.9-.1-1.7-.9-2zm2.9-1.2c-1.9-1.2-4.3-1.4-6.2-.8-.5.1-.8.7-.7 1.2.2.5.7.8 1.2.7 1.5-.5 3.3-.4 4.8.6 1.5 1 2.2 2.6 1.9 4.3-.1.5.3 1 .8 1.1.5.1 1-.2 1.1-.8.3-2.2-.5-4.3-2.1-5.9l-.8-.4z"/></svg>
+      </a>
+      <a href="https://github.com" target="_blank" rel="noopener noreferrer"
+         class="soc-link gh" title="GitHub">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+      </a>
+    </div>
+  </div>
+
+  <div class="scroll-hint" aria-hidden="true">
+    <svg class="scroll-hint-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+         style="color: rgb(var(--muted-foreground))">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+    </svg>
+    <span class="scroll-hint-label" style="color: rgb(var(--muted-foreground))">向下滚动探索</span>
+  </div>
+</section>
+
+<!-- ====== Page 2: 搜索框 + 卡片群 ====== -->
+<section class="snap-page grid-page" id="page-2">
+  <div class="container mx-auto px-4 max-w-site">
+
+    {# ---- 搜索框 (pt-16 清除 sticky 导航栏) ---- #}
+    <div class="flex justify-center mb-6 pt-16">
       <form action="{% url 'search' %}" method="get"
             class="w-full max-w-xl">
-        <div class="glass-card flex items-center px-5 py-2 rounded-full
+        <div class="glass-card flex items-center px-5 py-2.5 rounded-full
                     transition-shadow duration-300 hover:shadow-lg">
           <svg class="w-4 h-4 flex-shrink-0" style="color: rgb(var(--muted-foreground))"
                fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -40,285 +353,209 @@
     </div>
 
     {# ---- CSS Grid 主布局 — 4列错落 ---- #}
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 staggered-grid">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 
-      {# ====== 个人信息卡 — 单实例, transform 归位动画 ====== #}
-      <div x-ref="introCard"
-           class="glass-card intro-card"
-           :class="{ 'is-hero': heroMode }"
-           style="visibility: hidden; will-change: transform;">
-        {# 上部: hero横排 / grid竖排 #}
-        <div class="intro-top">
-          <div class="intro-avatar flex-shrink-0 rounded-full flex items-center justify-center
-                      font-bold select-none
-                      bg-gradient-to-br from-purple-300 to-pink-300 text-white
-                      dark:from-purple-500 dark:to-pink-500"
-               aria-hidden="true">
-            {{ SITE_NAME|first|default:'B' }}
-          </div>
-          <div class="intro-info">
-            <h2 class="intro-name font-bold" style="color: rgb(var(--foreground))">
-              {{ SITE_NAME }}
-            </h2>
-            <p class="intro-desc" style="color: rgb(var(--muted-foreground))">
-              {{ SITE_DESCRIPTION|default:'分享技术与生活的角落' }}
-            </p>
-            <div class="intro-stats">
-              <div class="stat-item">
-                <span class="stat-num" style="color: rgb(var(--primary))">{{ articles_count }}</span>
-                <span class="stat-label" style="color: rgb(var(--muted-foreground))">文章</span>
-              </div>
-              <div class="stat-item">
-                <span class="stat-num" style="color: rgb(var(--primary))">{{ all_categories|length }}</span>
-                <span class="stat-label" style="color: rgb(var(--muted-foreground))">分类</span>
-              </div>
-              <div class="stat-item">
-                <span class="stat-num" style="color: rgb(var(--primary))">{{ all_tags|length }}</span>
-                <span class="stat-label" style="color: rgb(var(--muted-foreground))">标签</span>
-              </div>
-            </div>
-          </div>
+      {# ====== Row 1: 个人信息 (正方, 1col) + 歌曲 (3col) ====== #}
+
+      {# 个人信息卡 — 桌面端 2:1 半高紧凑版 #}
+      <div class="glass-card intro-grid-card aspect-square lg:aspect-[2/1] lg:col-span-1">
+        <div class="intro-grid-avatar bg-gradient-to-br from-purple-300 to-pink-300 dark:from-purple-500 dark:to-pink-500"
+             aria-hidden="true">
+          {{ SITE_NAME|first|default:'B' }}
         </div>
-
-        {# 站点图标行 — 仅 hero 模式可见, 6个图标统一尺寸 #}
-        <div class="intro-icon-row" :class="{ 'icons-visible': heroMode }">
-          <a href="https://space.bilibili.com/1095999316" target="_blank" rel="noopener noreferrer"
-             class="intro-icon-link bilibili" title="B站">
-            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.5 3.5c.8 0 1.5.7 1.5 1.5v5.5c0 2.5-2 5-5.5 5S9 13 9 10.5V5c0-.8.7-1.5 1.5-1.5h8zM8 10c-1.7 0-3 1.3-3 3s1.3 3 3 3V10zm-3 3c0-2.2 1.3-4 3.2-4.7.3 2.7 1.5 5.2 3.3 7-.7.3-1.5.5-2.3.6-2.7.3-4.2-.7-4.2-2.9z"/></svg>
-          </a>
-          <a href="https://www.douyin.com/user/self" target="_blank" rel="noopener noreferrer"
-             class="intro-icon-link douyin" title="抖音">
-            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.6 6.1c-1.5-.3-2.7-1.2-3.4-2.4C15.4 2.3 15 1 15 0h-3.6v15.8c0 1.2-.9 2.2-2.1 2.4-1.5.2-2.8-1-2.8-2.4 0-1.3 1.1-2.4 2.4-2.4.3 0 .5 0 .8.1V10c-.3 0-.5-.1-.8-.1-3.1 0-5.6 2.5-5.6 5.6 0 2.8 2 5.1 4.7 5.5 3 .5 5.6-1.7 5.6-4.6V8c1.1.7 2.4 1.2 3.8 1.2V6.1h-.1z"/></svg>
-          </a>
-          <a href="https://www.xiaohongshu.com/user/profile/63fb5a34000000001400f921" target="_blank" rel="noopener noreferrer"
-             class="intro-icon-link xiaohongshu" title="小红书">
-            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm3.5 6.5c.8 0 1.5.7 1.5 1.5v4c0 .8-.7 1.5-1.5 1.5h-7c-.8 0-1.5-.7-1.5-1.5v-4c0-.8.7-1.5 1.5-1.5h7zM9 14l3-4 3 4H9z"/></svg>
-          </a>
-          <a href="https://www.zhihu.com/people/sans-51-55" target="_blank" rel="noopener noreferrer"
-             class="intro-icon-link zhihu" title="知乎">
-            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.3 5.2c1.4 0 2.5 1.1 2.5 2.5v3.5l-2.5 3-2.5-3V7.7c0-1.4 1.1-2.5 2.5-2.5zm-3.5 7.5h7v1.5h-7v-1.5zm7 3h-7V17h7v-1.3zM5.5 6.5h4V8h-4V6.5zm4 3h-4v1.5h4V9.5z"/></svg>
-          </a>
-          <a href="https://weibo.com/u/7091908544" target="_blank" rel="noopener noreferrer"
-             class="intro-icon-link weibo" title="微博">
-            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.1 14.5c-2.5-.4-4.8.6-5.2 2.2-.4 1.6 1.3 3.2 3.8 3.6 2.5.4 4.8-.6 5.2-2.2.4-1.6-1.3-3.2-3.8-3.6zm6.2-2.8c-.9-.3-1.9.1-2.2.9-.3.8.1 1.6.9 2 .9.3 1.9-.1 2.2-.9.3-.9-.1-1.7-.9-2zm2.9-1.2c-1.9-1.2-4.3-1.4-6.2-.8-.5.1-.8.7-.7 1.2.2.5.7.8 1.2.7 1.5-.5 3.3-.4 4.8.6 1.5 1 2.2 2.6 1.9 4.3-.1.5.3 1 .8 1.1.5.1 1-.2 1.1-.8.3-2.2-.5-4.3-2.1-5.9l-.8-.4z"/></svg>
-          </a>
-          <a href="https://github.com" target="_blank" rel="noopener noreferrer"
-             class="intro-icon-link github" title="GitHub">
-            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
-          </a>
+        <h2 class="intro-grid-name" style="color: rgb(var(--foreground))">
+          {{ SITE_NAME }}
+        </h2>
+        <div class="intro-grid-stats">
+          <div class="intro-grid-stat">
+            <span class="intro-grid-stat-num" style="color: rgb(var(--primary))">{{ articles_count }}</span>
+            <span class="intro-grid-stat-label" style="color: rgb(var(--muted-foreground))">文章</span>
+          </div>
+          <div class="intro-grid-stat">
+            <span class="intro-grid-stat-num" style="color: rgb(var(--primary))">{{ all_categories|length }}</span>
+            <span class="intro-grid-stat-label" style="color: rgb(var(--muted-foreground))">分类</span>
+          </div>
+          <div class="intro-grid-stat">
+            <span class="intro-grid-stat-num" style="color: rgb(var(--primary))">{{ all_tags|length }}</span>
+            <span class="intro-grid-stat-label" style="color: rgb(var(--muted-foreground))">标签</span>
+          </div>
         </div>
       </div>
 
-      {# -- 文章推荐卡片 (2列, 跨2行) -- #}
-      {% if article_list.0 %}
-      <div class="glass-card overflow-hidden
-                  lg:col-span-2 lg:row-span-2
-                  grid-item"
-           :class="{ 'item-revealed': revealCards }"
-           style="transition-delay: 0ms;">
-        {% with article=article_list.0 %}
-        {% with cover=article.get_first_image_url %}
-        {% if cover %}
-        <div class="h-52 overflow-hidden">
-          <img src="{{ cover }}" alt="{{ article.title }}"
-               class="w-full h-full object-cover" loading="lazy">
+      {# 音乐播放器 — 3 列横向布局 #}
+      <!-- PHASE3_MUSIC_CARD -->
+      <div class="glass-card overflow-hidden lg:col-span-3 relative"
+           x-data="{ get music() { return $store.music } }">
+        {# 无歌曲 #}
+        <div x-show="!music.playlist.length"
+             class="music-horiz min-h-[80px] justify-center">
+          <svg class="w-5 h-5" style="color: rgb(var(--primary))" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+          </svg>
+          <span class="text-sm font-semibold ml-2" style="color: rgb(var(--foreground))">音乐</span>
         </div>
-        {% endif %}
-        {% endwith %}
-        <div class="p-6">
-          <div class="flex items-center gap-2 mb-3">
-            <span class="text-xs px-2 py-0.5 rounded-full"
-                  style="background: rgb(var(--primary) / 0.12); color: rgb(var(--primary))">
-              {{ article.category.name|default:'未分类' }}
-            </span>
-            <span class="text-xs" style="color: rgb(var(--muted-foreground))">
-              {% datetimeformat article.pub_time %}
-            </span>
+        {# 有歌曲: 横向布局 #}
+        <div x-show="music.playlist.length" class="music-horiz">
+          {# 封面 #}
+          <img class="music-horiz-cover"
+               :src="music.currentSong?.cover_url || ''"
+               :alt="music.currentSong?.name || ''"
+               @error="$el.style.display='none'">
+          {# 信息 #}
+          <div class="music-horiz-info">
+            <p class="music-horiz-name" style="color: rgb(var(--foreground))"
+               x-text="music.currentSong?.name || '—'"></p>
+            <p class="music-horiz-artist" style="color: rgb(var(--muted-foreground))"
+               x-text="music.currentSong?.artist || ''"></p>
           </div>
-          <h3 class="text-xl font-bold mb-3 line-clamp-2">
-            <a href="{{ article.get_absolute_url }}" class="hover:underline"
-               style="color: rgb(var(--foreground))">
-              {{ article.title }}
+          {# 控制 #}
+          <div class="music-horiz-controls">
+            {# 上一首 #}
+            <button @click="music.prev()" class="music-horiz-btn"
+                    style="background: rgb(var(--primary) / 0.1); color: rgb(var(--primary))"
+                    :disabled="!music.hasPrev">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>
+              </svg>
+            </button>
+            {# 播放/暂停 #}
+            <button @click="music.toggle()"
+                    class="music-horiz-btn"
+                    style="background: rgb(var(--primary)); color: #fff;">
+              <svg x-show="!music.isPlaying" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+              <svg x-show="music.isPlaying" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+              </svg>
+            </button>
+            {# 下一首 #}
+            <button @click="music.next()" class="music-horiz-btn"
+                    style="background: rgb(var(--primary) / 0.1); color: rgb(var(--primary))"
+                    :disabled="!music.hasNext">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        {# 底部进度条 (点击跳转) #}
+        <div class="music-horiz-progress"
+             style="background: rgb(var(--foreground) / 0.08);"
+             @click="music.seek(($event.offsetX / $event.target.offsetWidth))">
+          <div class="h-full rounded-full transition-all duration-300"
+               style="background: rgb(var(--primary));"
+               :style="{ width: (music.progress * 100).toFixed(1) + '%' }"></div>
+        </div>
+      </div>
+      <!-- /PHASE3_MUSIC_CARD -->
+
+      {# ====== Row 2: 歌词横幅 (通栏) ====== #}
+      <div class="glass-card lg:col-span-4 py-2.5 px-6 text-center"
+           x-data="{ get music() { return $store.music } }">
+        <p class="text-lg italic" style="color: rgb(var(--muted-foreground))"
+           x-text="music.currentSong ? (music.currentLrc || '暂无歌词') : '&#8220;願わくば、その先に光があるように&#8221;'"></p>
+        <p class="text-xs mt-1" style="color: rgb(var(--primary))"
+           x-show="music.currentSong"
+           x-text="'♫ ' + (music.currentSong?.name || '') + ' — ' + (music.currentSong?.artist || '')"></p>
+        <p class="text-xs mt-1" style="color: rgb(var(--primary))"
+           x-show="!music.currentSong">
+          &mdash; 歌词同步 &middot; 播放音乐时显示 &mdash;
+        </p>
+      </div>
+
+      {# ====== Row 3: 推荐文章 (3col) + 地图打卡 (1col, 正方) ====== #}
+      {% if article_list.0 %}
+      <div class="glass-card overflow-hidden lg:col-span-3">
+        {% with article=article_list.0 %}
+        <div class="flex">
+          {% with cover=article.get_cover_url %}
+          {% if cover %}
+          <div class="w-1/3 flex-shrink-0">
+            <img src="{{ cover }}" alt="{{ article.title }}"
+                 class="w-full h-full object-cover min-h-[120px]" loading="lazy">
+          </div>
+          {% endif %}
+          {% endwith %}
+          <div class="flex-1 p-3 min-w-0">
+            <div class="flex items-center gap-2 mb-1.5">
+              <span class="text-xs px-2 py-0.5 rounded-full"
+                    style="background: rgb(var(--primary) / 0.12); color: rgb(var(--primary))">
+                {{ article.category.name|default:'未分类' }}
+              </span>
+              <span class="text-xs" style="color: rgb(var(--muted-foreground))">
+                {% datetimeformat article.pub_time %}
+              </span>
+            </div>
+            <h3 class="text-lg font-bold mb-1.5 line-clamp-2">
+              <a href="{{ article.get_absolute_url }}" class="hover:underline"
+                 style="color: rgb(var(--foreground))">
+                {{ article.title }}
+              </a>
+            </h3>
+            <p class="text-xs line-clamp-2" style="color: rgb(var(--muted-foreground))">
+              {{ article.body|custom_markdown|striptags|truncatechars:150 }}
+            </p>
+            <a href="{{ article.get_absolute_url }}"
+               class="inline-block mt-1.5 text-xs font-medium transition-colors"
+               style="color: rgb(var(--primary))">
+              阅读全文 &rarr;
             </a>
-          </h3>
-          <p class="text-sm line-clamp-3" style="color: rgb(var(--muted-foreground))">
-            {{ article.body|custom_markdown|striptags|truncatechars:200 }}
-          </p>
-          <a href="{{ article.get_absolute_url }}"
-             class="inline-block mt-4 text-sm font-medium transition-colors"
-             style="color: rgb(var(--primary))">
-            阅读全文 &rarr;
-          </a>
+          </div>
         </div>
         {% endwith %}
       </div>
       {% endif %}
 
-      {# -- 音乐播放器 (Phase 3) -- #}
-      <!-- PHASE3_MUSIC_CARD -->
-      <div class="glass-card overflow-hidden
-                  lg:col-span-2
-                  grid-item"
-           :class="{ 'item-revealed': revealCards }"
-           style="transition-delay: 60ms;"
-           x-data="{ get music() { return $store.music } }">
-        {# 无歌曲占位 #}
-        <div x-show="!music.playlist.length"
-             class="p-5 flex flex-col items-center justify-center text-center min-h-[140px]">
-          <div class="w-14 h-14 rounded-2xl mb-3 flex items-center justify-center
-                      bg-gradient-to-br from-purple-200 to-pink-200
-                      dark:from-purple-800 dark:to-pink-800"
-               style="box-shadow: 0 8px 32px rgb(var(--primary) / 0.2)">
-            <svg class="w-7 h-7" style="color: rgb(var(--primary))"
-                 fill="currentColor" viewBox="0 0 24 24">
-              <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
-            </svg>
+      {# 地图打卡 — 静态迷你地图 #}
+      <div class="glass-card overflow-hidden aspect-square lg:col-span-1">
+        <a href="{% url 'blog:map' %}" class="block w-full h-full relative">
+          <div id="mini-map" style="width:100%;height:100%;"></div>
+          <div class="absolute bottom-0 left-0 right-0 p-2 text-center"
+               style="background: linear-gradient(transparent, rgb(var(--bg-light) / 0.9));">
+            <p class="font-semibold text-sm" style="color: rgb(var(--foreground))">地图打卡</p>
+            <p class="text-xs" style="color: rgb(var(--muted-foreground))">
+              {{ map_marker_count }} 个足迹
+            </p>
           </div>
-          <p class="font-semibold text-sm" style="color: rgb(var(--foreground))">音乐播放器</p>
-          <p class="text-xs mt-1" style="color: rgb(var(--muted-foreground))">
-            暂无歌曲 &middot; 等待站长添加
-          </p>
-        </div>
-        {# 有歌曲: 横版播放卡片 #}
-        <div x-show="music.playlist.length"
-             class="flex flex-col sm:flex-row min-h-[140px]">
-          <div class="relative sm:w-36 flex-shrink-0 h-32 sm:h-auto overflow-hidden">
-            <img :src="music.currentSong?.cover_url"
-                 x-show="music.currentSong?.cover_url"
-                 class="w-full h-full object-cover" alt="">
-            <div x-show="!music.currentSong?.cover_url"
-                 class="w-full h-full flex items-center justify-center bg-gradient-to-br from-purple-200 to-pink-200 dark:from-purple-700 dark:to-pink-700">
-              <svg class="w-10 h-10 text-white" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
-              </svg>
-            </div>
-            <button @click="music.toggle()"
-                    class="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 hover:opacity-100 transition-opacity">
-              <div class="w-10 h-10 rounded-full flex items-center justify-center bg-white/90 shadow-lg">
-                <svg x-show="!music.isPlaying" class="w-5 h-5" style="color: rgb(var(--primary))" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M8 5v14l11-7z"/>
-                </svg>
-                <svg x-show="music.isPlaying" class="w-5 h-5" style="color: rgb(var(--primary))" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
-                </svg>
-              </div>
-            </button>
-          </div>
-          <div class="flex-1 flex flex-col p-4 min-w-0">
-            <p class="text-sm font-semibold truncate" style="color: rgb(var(--foreground));"
-               x-text="music.currentSong?.name || '—'"></p>
-            <p class="text-xs truncate" style="color: rgb(var(--muted-foreground));"
-               x-text="music.currentSong?.artist || '—'"></p>
-            <div class="mt-3 flex items-center gap-2">
-              <span class="text-xs font-mono" style="color: rgb(var(--muted-foreground));"
-                    x-text="music.formatTime(music.currentTime)"></span>
-              <div class="flex-1 h-1.5 rounded-full overflow-hidden cursor-pointer relative"
-                   style="background: rgb(var(--foreground) / 0.1);"
-                   @click="music.seek(($event.offsetX / $event.target.offsetWidth))">
-                <div class="h-full rounded-full transition-all duration-300"
-                     style="background: rgb(var(--primary));"
-                     :style="{ width: (music.progress * 100).toFixed(1) + '%' }"></div>
-              </div>
-              <span class="text-xs font-mono" style="color: rgb(var(--muted-foreground));"
-                    x-text="music.formatTime(music.duration)"></span>
-            </div>
-            <div class="mt-2 h-5 overflow-hidden">
-              <p class="text-xs truncate" style="color: rgb(var(--primary));"
-                 x-text="music.currentLrc || '♫'"></p>
-            </div>
-            <div class="mt-auto pt-2 flex items-center justify-between">
-              <div class="flex items-center gap-1">
-                <button @click="music.prev()" :disabled="!music.hasPrev"
-                        class="w-7 h-7 rounded-full flex items-center justify-center transition-colors"
-                        :class="music.hasPrev ? 'hover:bg-purple-100 dark:hover:bg-purple-900/30' : 'opacity-25'"
-                        style="color: rgb(var(--muted-foreground));">
-                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>
-                  </svg>
-                </button>
-                <button @click="music.toggle()"
-                        class="w-8 h-8 rounded-full flex items-center justify-center transition-transform hover:scale-105"
-                        style="background: rgb(var(--primary)); color: #fff;">
-                  <svg x-show="!music.isPlaying" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M8 5v14l11-7z"/>
-                  </svg>
-                  <svg x-show="music.isPlaying" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
-                  </svg>
-                </button>
-                <button @click="music.next()" :disabled="!music.hasNext"
-                        class="w-7 h-7 rounded-full flex items-center justify-center transition-colors"
-                        :class="music.hasNext ? 'hover:bg-purple-100 dark:hover:bg-purple-900/30' : 'opacity-25'"
-                        style="color: rgb(var(--muted-foreground));">
-                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
-                  </svg>
-                </button>
-              </div>
-              <span class="text-xs" style="color: rgb(var(--muted-foreground));"
-                    x-text="(music.currentIndex + 1) + ' / ' + music.playlist.length"></span>
-            </div>
-          </div>
-        </div>
-      </div>
-      <!-- /PHASE3_MUSIC_CARD -->
-
-      {# 地图打卡 (占位, Phase 4) #}
-      <div class="glass-card p-5 flex flex-col items-center justify-center text-center
-                  grid-item"
-           :class="{ 'item-revealed': revealCards }"
-           style="transition-delay: 120ms;">
-        <div class="w-16 h-16 rounded-full mb-3 flex items-center justify-center
-                    bg-gradient-to-br from-green-200 to-emerald-300
-                    dark:from-green-700 dark:to-emerald-700">
-          <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
-          </svg>
-        </div>
-        <p class="font-semibold" style="color: rgb(var(--foreground))">地图打卡</p>
-        <p class="text-xs mt-1" style="color: rgb(var(--muted-foreground))">
-          记录足迹 &middot; Phase 4
-        </p>
-        <a href="{% url 'blog:archives' %}"
-           class="inline-block mt-3 text-xs font-medium transition-colors"
-           style="color: rgb(var(--primary))">
-          浏览归档 &rarr;
         </a>
       </div>
 
-      {# ======== 箴言横幅 (通栏) ======== #}
-      <div class="glass-card lg:col-span-4 py-5 px-6 text-center
-                  grid-item"
-           :class="{ 'item-revealed': revealCards }"
-           style="transition-delay: 180ms;">
-        <p class="text-lg italic" style="color: rgb(var(--muted-foreground))">
-          &#8220;願わくば、その先に光があるように&#8221;
-        </p>
-        <p class="text-xs mt-1" style="color: rgb(var(--primary))">
-          &mdash; 每日箴言 &middot; Phase 6 将会随机轮换 &mdash;
-        </p>
-      </div>
-
-      {# -- 更多文章 (2-3) -- #}
-      {% for article in article_list|slice:"1:3" %}
-      <div class="glass-card p-5
-                  {% if forloop.first %}lg:col-span-2{% endif %}
-                  grid-item"
-           :class="{ 'item-revealed': revealCards }"
-           style="transition-delay: {{ forloop.counter0|add:4|stringformat:'d' }}0ms;">
-        {% with cover=article.get_first_image_url %}
-        {% if cover and forloop.first %}
-        <div class="h-36 -mx-5 -mt-5 mb-4 rounded-t-2xl overflow-hidden">
+      {# ====== Row 4: 3 篇文章 — 错落宽度 ====== #}
+      {% for article in article_list|slice:"1:4" %}
+      {% if forloop.counter == 1 %}
+      <div class="glass-card p-3 lg:col-span-1">
+        {% with cover=article.get_cover_url %}
+        {% if cover %}
+        <div class="h-20 -mx-3 -mt-3 mb-2 rounded-t-2xl overflow-hidden">
           <img src="{{ cover }}" alt="{{ article.title }}"
                class="w-full h-full object-cover" loading="lazy">
         </div>
         {% endif %}
         {% endwith %}
-        <div class="flex items-center gap-2 mb-1.5">
-          <span class="text-xs px-2 py-0.5 rounded-full"
+        <span class="text-xs px-1.5 py-0.5 rounded-full"
+              style="background: rgb(var(--primary) / 0.12); color: rgb(var(--primary))">
+          {{ article.category.name|default:'未分类' }}
+        </span>
+        <h4 class="font-semibold text-sm mt-1 line-clamp-2">
+          <a href="{{ article.get_absolute_url }}" class="hover:underline"
+             style="color: rgb(var(--foreground))">
+            {{ article.title }}
+          </a>
+        </h4>
+      </div>
+      {% elif forloop.counter == 2 %}
+      <div class="glass-card p-3 lg:col-span-2">
+        {% with cover=article.get_cover_url %}
+        {% if cover %}
+        <div class="h-24 -mx-3 -mt-3 mb-2 rounded-t-2xl overflow-hidden">
+          <img src="{{ cover }}" alt="{{ article.title }}"
+               class="w-full h-full object-cover" loading="lazy">
+        </div>
+        {% endif %}
+        {% endwith %}
+        <div class="flex items-center gap-2 mb-1">
+          <span class="text-xs px-1.5 py-0.5 rounded-full"
                 style="background: rgb(var(--primary) / 0.12); color: rgb(var(--primary))">
             {{ article.category.name|default:'未分类' }}
           </span>
@@ -332,48 +569,38 @@
             {{ article.title }}
           </a>
         </h4>
-        <p class="text-xs mt-1.5 line-clamp-2" style="color: rgb(var(--muted-foreground))">
-          {{ article.body|custom_markdown|striptags|truncatechars:100 }}
+        <p class="text-xs mt-1 line-clamp-2" style="color: rgb(var(--muted-foreground))">
+          {{ article.body|custom_markdown|striptags|truncatechars:80 }}
         </p>
       </div>
-      {% endfor %}
-
-      {# -- 紧凑文章卡片 (4-5) -- #}
-      {% for article in article_list|slice:"3:5" %}
-      <div class="glass-card p-4 flex gap-3 items-start
-                  grid-item"
-           :class="{ 'item-revealed': revealCards }"
-           style="transition-delay: {{ forloop.counter0|add:6|stringformat:'d' }}0ms;">
-        {% with cover=article.get_first_image_url %}
+      {% else %}
+      <div class="glass-card p-3 lg:col-span-1">
+        {% with cover=article.get_cover_url %}
         {% if cover %}
-        <div class="w-16 h-16 flex-shrink-0 rounded-xl overflow-hidden">
+        <div class="h-20 -mx-3 -mt-3 mb-2 rounded-t-2xl overflow-hidden">
           <img src="{{ cover }}" alt="{{ article.title }}"
                class="w-full h-full object-cover" loading="lazy">
         </div>
         {% endif %}
         {% endwith %}
-        <div class="flex-1 min-w-0">
-          <span class="text-xs px-1.5 py-0.5 rounded-full"
-                style="background: rgb(var(--primary) / 0.12); color: rgb(var(--primary))">
-            {{ article.category.name|default:'未分类' }}
-          </span>
-          <h4 class="font-semibold text-sm mt-1 line-clamp-2">
-            <a href="{{ article.get_absolute_url }}" class="hover:underline"
-               style="color: rgb(var(--foreground))">
-              {{ article.title }}
-            </a>
-          </h4>
-        </div>
+        <span class="text-xs px-1.5 py-0.5 rounded-full"
+              style="background: rgb(var(--primary) / 0.12); color: rgb(var(--primary))">
+          {{ article.category.name|default:'未分类' }}
+        </span>
+        <h4 class="font-semibold text-sm mt-1 line-clamp-2">
+          <a href="{{ article.get_absolute_url }}" class="hover:underline"
+             style="color: rgb(var(--foreground))">
+            {{ article.title }}
+          </a>
+        </h4>
       </div>
+      {% endif %}
       {% endfor %}
 
-      {# 查看全部 — 跨2列 #}
-      <div class="lg:col-span-2 flex items-center justify-center pt-2 pb-1
-                  grid-item"
-           :class="{ 'item-revealed': revealCards }"
-           style="transition-delay: 480ms;">
+      {# 查看全部 #}
+      <div class="lg:col-span-4 flex items-center justify-center pt-1">
         <a href="{% url 'blog:articles' %}"
-           class="inline-block glass-card px-8 py-3 text-sm font-medium
+           class="inline-block glass-card px-6 py-2 text-sm font-medium
                   transition-all duration-300 hover:scale-105"
            style="color: rgb(var(--primary))">
           查看全部文章 &rarr;
@@ -382,387 +609,47 @@
 
     </div>{# end grid #}
   </div>{# end container #}
+</section>
 
-  <div style="height: 10vh;" aria-hidden="true"></div>
-
-  {# ====== 滚动指示器 ====== #}
-  <div class="scroll-hint-fixed" :class="{ 'hint-hidden': !heroMode }" aria-hidden="true">
-    <svg class="scroll-chevron-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-            d="M19 9l-7 7-7-7"/>
-    </svg>
-    <span class="scroll-hint-label">向下滚动探索</span>
-  </div>
-
-</div>
-<!-- [TRACK_C_END] -->
-
-<style>
-/* ==================== 滚动指示器 ==================== */
-.scroll-hint-fixed {
-  position: fixed;
-  bottom: 2rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  pointer-events: none;
-  opacity: 1;
-  transition: opacity 0.4s ease-out;
-}
-.scroll-hint-fixed.hint-hidden {
-  opacity: 0;
-}
-
-.scroll-chevron-icon {
-  width: 1.75rem;
-  height: 1.75rem;
-  color: rgb(var(--muted-foreground));
-  animation: chevron-float 2.2s ease-in-out infinite;
-}
-@keyframes chevron-float {
-  0%, 100% { transform: translateY(0); opacity: 0.35; }
-  50% { transform: translateY(6px); opacity: 0.85; }
-}
-.scroll-hint-label {
-  font-size: 0.78rem;
-  color: rgb(var(--muted-foreground));
-  letter-spacing: 0.05em;
-}
-
-/* ==================== 搜索框 ==================== */
-.home-search {
-  opacity: 0;
-  transition: opacity 0.5s ease-out;
-}
-.home-search.search-visible {
-  opacity: 1;
-}
-
-/* ==================== Grid 卡片 ==================== */
-.grid-item {
-  opacity: 0;
-  transition: opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.grid-item.item-revealed {
-  opacity: 1;
-}
-
-/* ==================== 个人信息卡 ==================== */
-.intro-card {
-  position: relative;
-  z-index: 5;
-  padding: 1.5rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  overflow: hidden; /* 防止图标溢出 */
-}
-/* hero 模式: 横宽卡片 */
-.intro-card.is-hero {
-  width: 460px;
-  max-width: 92vw;
-  text-align: center;
-  align-items: center;
-}
-
-/* ---- 上部区域 ---- */
-.intro-top {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
-  width: 100%;
-}
-.intro-card.is-hero .intro-top {
-  flex-direction: row;
-  align-items: center;
-  gap: 1.25rem;
-}
-
-/* avatar */
-.intro-avatar {
-  width: 5rem;
-  height: 5rem;
-  font-size: 1.75rem;
-  line-height: 1;
-}
-.intro-card.is-hero .intro-avatar {
-  width: 3.75rem;
-  height: 3.75rem;
-  font-size: 1.5rem;
-}
-
-/* 文字区 */
-.intro-info {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.25rem;
-}
-.intro-card.is-hero .intro-info {
-  align-items: center;
-  flex: 1;
-  min-width: 0;
-}
-.intro-name {
-  font-size: 1.25rem;
-}
-.intro-desc {
-  font-size: 0.875rem;
-}
-
-/* 统计数字 */
-.intro-stats {
-  display: flex;
-  gap: 1.25rem;
-  margin-top: 0.25rem;
-}
-.stat-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  line-height: 1.3;
-}
-.intro-card.is-hero .stat-item {
-  align-items: center;
-}
-.stat-num {
-  font-weight: 700;
-  font-size: 0.95rem;
-}
-.stat-label {
-  font-size: 0.75rem;
-}
-
-/* ---- 图标行 (仅 hero) ---- */
-.intro-icon-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.55rem;
-  margin-top: 1rem;
-  opacity: 0;
-  transition: opacity 0.35s ease-out 0.1s;
-}
-.icons-visible {
-  opacity: 1;
-}
-
-.intro-icon-link {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 50%;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-  flex-shrink: 0;
-}
-.intro-icon-link:hover {
-  transform: scale(1.15);
-}
-.intro-icon-link svg {
-  width: 1.15rem;
-  height: 1.15rem;
-}
-
-.intro-icon-link.bilibili  { background: rgba(251,114,153,0.15); color: #FB7299; }
-.intro-icon-link.douyin   { background: rgba(0,0,0,0.08); color: #111; }
-.intro-icon-link.xiaohongshu { background: rgba(254,44,85,0.12); color: #FE2C55; }
-.intro-icon-link.zhihu    { background: rgba(0,132,255,0.12); color: #0084FF; }
-.intro-icon-link.weibo    { background: rgba(230,22,45,0.12); color: #E6162D; }
-.intro-icon-link.github   { background: rgba(110,84,148,0.12); color: rgb(var(--muted-foreground)); }
-
-.intro-icon-link.bilibili:hover  { box-shadow: 0 0 14px rgba(251,114,153,0.38); }
-.intro-icon-link.xiaohongshu:hover { box-shadow: 0 0 14px rgba(254,44,85,0.33); }
-.intro-icon-link.zhihu:hover    { box-shadow: 0 0 14px rgba(0,132,255,0.33); }
-.intro-icon-link.weibo:hover    { box-shadow: 0 0 14px rgba(230,22,45,0.33); }
-.intro-icon-link.github:hover   { box-shadow: 0 0 14px rgba(139,92,246,0.3); }
-
-.dark .intro-icon-link.douyin,
-[data-theme="dark"] .intro-icon-link.douyin {
-  background: rgba(255,255,255,0.12);
-  color: #ddd;
-}
-</style>
-
+{# PHASE4: 迷你地图 #}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
-document.addEventListener('alpine:init', () => {
-  Alpine.data('homepageScroll', () => ({
-    // intro 卡 transform 偏移量 (纯位移, 无缩放)
-    heroDX: 0,
-    heroDY: 0,
+(function() {
+  var container = document.getElementById('mini-map');
+  if (!container) return;
 
-    // 状态标志
-    heroMode: true,       // true=卡片在中央, false=卡片已归位
-    revealCards: false,   // 触发 grid 卡片浮现
-    searchRevealed: false,// 触发搜索框出现
+  var isDark = document.documentElement.classList.contains('dark');
+  var tileUrl = isDark
+    ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+    : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
 
-    // 定时器
-    _cardTimer: null,
-    _searchTimer: null,
+  var map = L.map('mini-map', {
+    center: [35.86, 104.19],
+    zoom: 4,
+    scrollWheelZoom: false,
+    dragging: false,
+    doubleClickZoom: false,
+    touchZoom: false,
+    zoomControl: false,
+    attributionControl: false
+  });
 
-    // 阈值 (滞后)
-    HERO_EXIT: 180,
-    HERO_ENTER: 50,
+  L.tileLayer(tileUrl, {
+    subdomains: 'abcd',
+    maxZoom: 19
+  }).addTo(map);
 
-    // rAF 节流
-    _ticking: false,
-
-    /* ======== 初始化 ======== */
-    init() {
-      this.measureAndPlace();
-      this._checkState();
-    },
-
-    /* ======== 测量 grid 位置 → 计算归位偏移 ======== */
-    measureAndPlace() {
-      const card = this.$refs.introCard;
-      if (!card) return;
-
-      // 临时覆盖 hero 宽度 (由 CSS class 设置的) 以获取 grid 自然位置
-      // 不触碰 classList，避免与 Alpine :class 绑定冲突
-      card.style.width = '';
-      card.style.maxWidth = '';
-      card.style.transform = 'none';
-      void card.offsetHeight;
-
-      const gridRect = card.getBoundingClientRect();
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-
-      let dx = vw / 2 - (gridRect.left + gridRect.width / 2);
-      let dy = vh / 2 - (gridRect.top + gridRect.height / 2);
-
-      // 如果在 hero 模式, 恢复宽度后补偿尺寸变化导致的中心偏移
-      if (this.heroMode) {
-        card.style.removeProperty('width');
-        card.style.removeProperty('max-width');
-        void card.offsetHeight;
-        const heroRect = card.getBoundingClientRect();
-        dx -= (heroRect.width - gridRect.width) / 2;
-        dy -= (heroRect.height - gridRect.height) / 2;
-      } else {
-        card.style.removeProperty('width');
-        card.style.removeProperty('max-width');
-      }
-
-      this.heroDX = dx;
-      this.heroDY = dy;
-
-      card.style.transition = 'none';
-      this._setCardPosition(this.heroMode ? 'hero' : 'grid');
-      card.style.visibility = 'visible';
-      void card.offsetHeight;
-    },
-
-    /* ======== scroll 事件 (rAF 节流) ======== */
-    onScroll() {
-      if (!this._ticking) {
-        this._ticking = true;
-        requestAnimationFrame(() => {
-          this._checkState();
-          this._ticking = false;
-        });
-      }
-    },
-
-    /* ======== resize 事件 ======== */
-    onResize() {
-      this.measureAndPlace();
-    },
-
-    /* ======== 核心: 检测阈值穿越 → 触发动画 ======== */
-    _checkState() {
-      const sy = window.scrollY;
-      const wasHero = this.heroMode;
-
-      // 滞后判断
-      if (sy > this.HERO_EXIT) {
-        this.heroMode = false;
-      } else if (sy < this.HERO_ENTER) {
-        this.heroMode = true;
-      }
-
-      // 状态变化 → 播放动画
-      if (wasHero !== this.heroMode) {
-        if (this.heroMode) {
-          // 回到 hero: 卡片升回中央, 其他卡片立刻隐藏
-          this._animateToHero();
-        } else {
-          // 离开 hero: 卡片滑向 grid, 然后错落浮现
-          this._animateToGrid();
-        }
-      }
-
-      // 背景模糊 (唯一保持 scroll-driven 的元素)
-      const progress = Math.min(1, Math.max(0, sy / window.innerHeight));
-      const overlay = document.getElementById('anime-bg-overlay');
-      if (overlay) {
-        const blur = (progress * 8).toFixed(1);
-        overlay.style.backdropFilter = `blur(${blur}px)`;
-        overlay.style.webkitBackdropFilter = `blur(${blur}px)`;
-      }
-    },
-
-    /* ======== 卡片 → grid 归位 ======== */
-    _animateToGrid() {
-      clearTimeout(this._cardTimer);
-      clearTimeout(this._searchTimer);
-
-      const card = this.$refs.introCard;
-      if (!card) return;
-
-      // 启用 CSS transition — 自动丝滑移动
-      card.style.transition = 'transform 0.8s cubic-bezier(0.34, 1.2, 0.64, 1)';
-      this._setCardPosition('grid');
-
-      // 卡片开始移动 250ms 后 → 其他卡片错落浮现
-      this._cardTimer = setTimeout(() => {
-        this.revealCards = true;
-      }, 250);
-
-      // 800ms 后 → 搜索框出现 (卡片已归位)
-      this._searchTimer = setTimeout(() => {
-        this.searchRevealed = true;
-      }, 900);
-    },
-
-    /* ======== 卡片 → hero 中央 ======== */
-    _animateToHero() {
-      clearTimeout(this._cardTimer);
-      clearTimeout(this._searchTimer);
-
-      // 立刻隐藏 grid 卡片和搜索
-      this.revealCards = false;
-      this.searchRevealed = false;
-
-      const card = this.$refs.introCard;
-      if (!card) return;
-
-      // 启用 CSS transition 滑回中央
-      card.style.transition = 'transform 0.8s cubic-bezier(0.34, 1.2, 0.64, 1)';
-      this._setCardPosition('hero');
-    },
-
-    /* ======== 设置卡片 transform (hero 或 grid) ======== */
-    _setCardPosition(pos) {
-      const card = this.$refs.introCard;
-      if (!card) return;
-
-      if (pos === 'hero') {
-        card.style.transform =
-          `translate(${this.heroDX.toFixed(1)}px, ${this.heroDY.toFixed(1)}px)`;
-      } else {
-        card.style.transform = 'translate(0px, 0px)';
-      }
-    }
-  }));
-});
+  var markers = {{ map_markers|safe|default:'[]' }};
+  markers.forEach(function(m) {
+    L.circleMarker([m.lat, m.lng], {
+      radius: 5,
+      fillColor: '#a855f7',
+      fillOpacity: 0.8,
+      color: '#fff',
+      weight: 1.5
+    }).addTo(map);
+  });
+})();
 </script>
 {% endblock %}
