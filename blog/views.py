@@ -680,3 +680,240 @@ class MusicStreamView(View):
             pass
         return JsonResponse({"error": "Stream not available"}, status=503)
 # [PHASE3_END]
+
+# [PHASE4] 地图视图
+import json
+
+
+class MapView(ListView):
+    """地图打卡页面"""
+    template_name = 'blog/map.html'
+
+    def get_queryset(self):
+        from blog.models import MapMarker
+        return MapMarker.objects.filter(is_active=True).order_by('order')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        from blog.models import MapMarker
+        markers = MapMarker.objects.filter(is_active=True).order_by('order')
+        context['markers_json'] = json.dumps(
+            [{'name': m.name, 'lat': m.lat, 'lng': m.lng, 'note': m.note,
+              'type': m.marker_type} for m in markers],
+            ensure_ascii=False
+        )
+        blog_setting = get_blog_setting()
+        context['seo_title'] = f"地图 | {blog_setting.site_name}"
+        context['seo_description'] = blog_setting.site_seo_description
+        context['seo_keywords'] = blog_setting.site_keywords
+        return context
+# [PHASE4_END]
+
+# [PHASE5] 桌宠 AI API 视图
+from datetime import date
+from django.http import JsonResponse, StreamingHttpResponse
+from django.contrib.auth.decorators import login_required
+from django.utils.decorators import method_decorator
+from django.views.decorators.http import require_GET, require_POST
+from blog.pet_utils import build_system_prompt, check_daily_token_limit
+from djangoblog.utils import get_blog_setting
+
+
+def _get_token_params():
+    bs = get_blog_setting()
+    base = getattr(bs, 'daily_token_base', 5000) or 5000
+    per_level = getattr(bs, 'daily_token_per_level', 500) or 500
+    cap = getattr(bs, 'daily_token_cap', 20000) or 20000
+    return base, per_level, cap
+
+
+def _get_or_create_pet_state(user):
+    from blog.models import PetState
+    ps, _ = PetState.objects.get_or_create(user=user)
+    now_date = date.today()
+    if ps.daily_exp_date != now_date:
+        ps.daily_exp_rock_paper_scissors = 0
+        ps.daily_exp_candy_catch = 0
+        ps.daily_exp_quiz = 0
+        ps.daily_exp_chat = 0
+        ps.daily_exp_date = now_date
+    if ps.last_visit_date and (now_date - ps.last_visit_date).days == 1:
+        ps.consecutive_days += 1
+    elif not ps.last_visit_date or (now_date - ps.last_visit_date).days > 1:
+        ps.consecutive_days = 1
+    ps.last_visit_date = now_date
+    ps.save(update_fields=['daily_exp_date', 'last_visit_date', 'consecutive_days',
+                           'daily_exp_rock_paper_scissors', 'daily_exp_candy_catch',
+                           'daily_exp_quiz', 'daily_exp_chat'])
+    return ps
+
+
+def _add_exp(ps, amount, category):
+    from blog.models import PetState
+    now_date = date.today()
+    if ps.daily_exp_date != now_date:
+        for f in ['daily_exp_rock_paper_scissors', 'daily_exp_candy_catch',
+                   'daily_exp_quiz', 'daily_exp_chat']:
+            setattr(ps, f, 0)
+        ps.daily_exp_date = now_date
+    ps.exp += amount
+    old_level = ps.level
+    ps.level = int((ps.exp / 10) ** 0.5) + 1
+    if category == 'chat':
+        ps.daily_exp_chat += amount
+    elif 'rock_paper_scissors' in category:
+        ps.daily_exp_rock_paper_scissors += amount
+    elif 'candy_catch' in category:
+        ps.daily_exp_candy_catch += amount
+    elif 'quiz' in category:
+        ps.daily_exp_quiz += amount
+    ps.save()
+    return ps.level != old_level
+
+
+@method_decorator(login_required, name='dispatch')
+class PetChatView(View):
+    def post(self, request):
+        import requests as req
+        ps = _get_or_create_pet_state(request.user)
+        base, per_level, cap = _get_token_params()
+        remaining, _, exhausted = check_daily_token_limit(ps, base, per_level, cap)
+        if exhausted:
+            def gen_exhausted():
+                yield 'data: {"error":"token_exhausted","text":"今日Token已用完，明天再来吧~"}\n\n'
+            return StreamingHttpResponse(gen_exhausted(), content_type='text/event-stream')
+        try:
+            body = json.loads(request.body)
+        except json.JSONDecodeError:
+            return JsonResponse({"error": "Invalid JSON"}, status=400)
+        user_message = body.get('message', '')
+        history = body.get('history', [])
+        blog_setting = get_blog_setting()
+        memory = ps.memory if ps.memory_enabled else None
+        system_prompt = build_system_prompt(
+            blog_setting.site_name,
+            blog_setting.site_description or '',
+            f"https://{request.get_host()}",
+            memory
+        )
+        messages = [{"role": "system", "content": system_prompt}]
+        for h in history[-20:]:
+            messages.append({"role": h.get("role", "user"), "content": h.get("content", "")})
+        messages.append({"role": "user", "content": user_message})
+        def stream():
+            total_tokens = 0
+            try:
+                resp = req.post(
+                    'https://api.deepseek.com/v1/chat/completions',
+                    headers={
+                        'Authorization': f'Bearer {os.environ.get("DEEPSEEK_API_KEY", "")}',
+                        'Content-Type': 'application/json',
+                    },
+                    json={
+                        'model': 'deepseek-chat',
+                        'messages': messages,
+                        'stream': True,
+                        'temperature': 0.7,
+                        'max_tokens': 500,
+                    },
+                    timeout=30,
+                    stream=True
+                )
+                resp.raise_for_status()
+                for line in resp.iter_lines(decode_unicode=True):
+                    if not line or line.startswith(':'):
+                        continue
+                    if line.startswith('data: '):
+                        data_str = line[6:]
+                        if data_str == '[DONE]':
+                            break
+                        try:
+                            chunk = json.loads(data_str)
+                            delta = chunk.get('choices', [{}])[0].get('delta', {})
+                            content = delta.get('content', '')
+                            if content:
+                                total_tokens += len(content)
+                                yield f'data: {json.dumps({"text": content})}\n\n'
+                        except json.JSONDecodeError:
+                            continue
+            except req.RequestException as e:
+                yield f'data: {json.dumps({"error":"api_error","text":str(e)})}\n\n'
+            _add_exp(ps, 1, 'chat')
+            ps.daily_token_used += total_tokens
+            ps.total_conversations += 1
+            ps.save(update_fields=['daily_token_used', 'total_conversations'])
+        return StreamingHttpResponse(stream(), content_type='text/event-stream')
+
+
+@method_decorator(login_required, name='dispatch')
+class PetStateView(View):
+    def get(self, request):
+        ps = _get_or_create_pet_state(request.user)
+        base, per_level, cap = _get_token_params()
+        remaining, limit, exhausted = check_daily_token_limit(ps, base, per_level, cap)
+        return JsonResponse({
+            'level': ps.level,
+            'exp': ps.exp,
+            'daily_token_used': ps.daily_token_used,
+            'daily_token_remaining': remaining,
+            'daily_token_limit': limit,
+            'daily_token_exhausted': exhausted,
+            'memory_enabled': ps.memory_enabled,
+            'memory': ps.memory,
+            'accessories': ps.accessories,
+            'quiz_category': ps.quiz_category,
+            'consecutive_days': ps.consecutive_days,
+            'total_conversations': ps.total_conversations,
+            'daily_exp': {
+                'rock_paper_scissors': ps.daily_exp_rock_paper_scissors,
+                'candy_catch': ps.daily_exp_candy_catch,
+                'quiz': ps.daily_exp_quiz,
+                'chat': ps.daily_exp_chat,
+                'date': str(ps.daily_exp_date) if ps.daily_exp_date else None,
+            },
+        })
+
+
+@method_decorator(login_required, name='dispatch')
+class PetStateUpdateView(View):
+    def post(self, request):
+        ps = _get_or_create_pet_state(request.user)
+        try:
+            body = json.loads(request.body)
+        except json.JSONDecodeError:
+            return JsonResponse({"error": "Invalid JSON"}, status=400)
+        if 'exp' in body:
+            ps.exp = body['exp']
+            ps.level = int((ps.exp / 10) ** 0.5) + 1
+        if 'memory_enabled' in body:
+            ps.memory_enabled = body['memory_enabled']
+        if 'memory' in body:
+            ps.memory = body['memory']
+        if 'accessories' in body:
+            ps.accessories = body['accessories']
+        if 'quiz_category' in body:
+            ps.quiz_category = body['quiz_category']
+        ps.save()
+        return JsonResponse({'status': 'ok'})
+
+
+@method_decorator(login_required, name='dispatch')
+class TokenStatusView(View):
+    def get(self, request):
+        ps = _get_or_create_pet_state(request.user)
+        base, per_level, cap = _get_token_params()
+        remaining, limit, exhausted = check_daily_token_limit(ps, base, per_level, cap)
+        return JsonResponse({
+            'remaining': remaining,
+            'limit': limit,
+            'exhausted': exhausted,
+            'level': ps.level,
+        })
+
+
+class ArticleMetaView(View):
+    def get(self, request):
+        articles = Article.objects.filter(type='a', status='p')\
+            .values('id', 'title').order_by('-pub_time')[:100]
+        return JsonResponse({'articles': list(articles)})
+# [PHASE5_END]

@@ -818,3 +818,52 @@ Wave 2 (1个会话) → 合并 + 测试 + 收尾
 **Django check**: 0 issues
 **问题**: 无
 **下一步**: Track B (AI 对话 + Token) 完成后进入 Wave 2 合并; Wave 2 时需要将 3 模块导入 main.js [PHASE5_PET_INIT] 区
+
+---
+
+### 2026-07-12~13 — Phase 5 Wave 1 Track B (AI 对话 + Token 系统)
+**操作人**: Claude | **分支**: `phase5-trackB`
+**完成**:
+- **后端 `blog/pet_utils.py`**: System Prompt 构建 + 记忆压缩 + Token 额度检查
+  - `build_system_prompt()`: 洛茜人设 Prompt，注入 blog 信息 + 压缩记忆
+  - `compress_memory()`: 记忆字典压缩为 ~200 字符
+  - `check_daily_token_limit()`: 日额度检查，跨天自动重置，公式 `min(base + (level-1) × per_level, cap)`
+- **BlogSettings Token 参数**: `daily_token_base`(5000) / `daily_token_per_level`(500) / `daily_token_cap`(20000)
+  - 迁移 `blog/migrations/0015_add_pet_token_config.py`
+- **后端 `blog/views.py`** — 5 个 API 视图:
+  - `PetChatView` (POST): SSE 流式返回，DeepSeek API，Token 检查 + exp 追踪
+  - `PetStateView` (GET): 返回完整 PetState + 每日重置
+  - `PetStateUpdateView` (POST): 更新 exp/accessories/memory/preferences
+  - `TokenStatusView` (GET): 返回剩余/上限/是否耗尽
+  - `ArticleMetaView` (GET): 文章 id+title 列表（随机推荐用）
+- **前端 `chatService.js`**: fetch + ReadableStream SSE 流式请求，30s 超时 + 1 次重试
+  - `sendMessage()` / `fetchPetState()` / `fetchTokenStatus()` / `updatePetState()`
+- **前端 `chatUI.js`**: Alpine `petChat` 组件
+  - 对话气泡面板（毛玻璃卡片）、打字机效果、记忆开关
+  - 配件 Tab（Lv5+ 解锁，8 个 Part toggle）
+  - 事件总线集成 (`chat:opened`/`chat:closed`/`chat:message:sent`)
+- **Admin**: `PetStateAdmin` 注册 (list/fieldsets/search/filter)
+- **模型**: `PetState` 模型 (level/exp/token/记忆/配件/偏好/统计)
+
+**Django check**: 0 issues
+**问题**: 无
+**下一步**: Track C (养成 + 小游戏 + 自动触发) 完成后进入 Wave 2 合并
+
+---
+
+### 2026-07-13 — Phase 5 Wave 2 (三轨合并 + 集成收尾)
+**操作人**: Claude | **分支**: `master`
+**完成**:
+- **合并**: Track A (Live2D + 交互 + 表情) + Track B (AI 对话 + Token) + Track C (养成 + 小游戏 + 自动触发) 全部合并到 master
+- **`templates/share_layout/base.html`** 新增:
+  - Live2D Cubism SDK 加载 (`live2dcubismcore.js`) — head 中，Vite 之前
+  - `<canvas id="l2d-canvas">` — 桌宠渲染画布，fixed 定位右下角，z-index: 10，不受 HTMX swap 影响
+  - 对话气泡面板 (`x-data="petChat"`) — 毛玻璃卡片，z-index: 100，含对话 Tab（消息列表 + 输入框 + 记忆开关）和配件 Tab（8 部件 toggle grid）
+- **`frontend/src/main.js`** 完成模块接线:
+  - 新增 import: `l2dManager` / `petInteraction` / `expressionController` / `chatUI` / `chatService` / `autoTrigger` / `growthSystem` / `minigames` / `eventBus`
+  - `[PHASE5_PET_INIT]` 初始化区: `initExpression()` → `initL2D(canvas)` → 成功后 `initPetInteraction(canvas)` / `initGrowth()` / `initAutoTrigger()` / `initMinigames()`
+
+**Vite 构建**: 通过 (33 modules, 4.67s — 含 6 个新 pet 模块)
+**Django check**: 0 issues
+**问题**: 无
+**下一步**: 用户验证桌宠渲染效果 + 对话功能; Phase 6 功能增强

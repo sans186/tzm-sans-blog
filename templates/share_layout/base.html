@@ -153,6 +153,10 @@
     <link rel="stylesheet" href="{% static 'pygments/default.css' %}" media="print" onload="this.media='all'; this.onload=null;">
     <noscript><link rel="stylesheet" href="{% static 'pygments/default.css' %}"></noscript>
 
+    <!-- [PHASE5] Live2D Cubism SDK — 必须在 Vite 之前加载 -->
+    <script src="{% static 'pet/lib/live2dcubismcore.js' %}" defer></script>
+    <!-- [PHASE5_END] -->
+
     <!-- 新前端：Tailwind CSS + Alpine.js - 完整样式系统（通过JS加载） -->
     {% vite_js 'src/main.js' %}
 
@@ -205,6 +209,14 @@ window.BACKGROUND_CONFIG = {
 </script>
 <!-- [TRACK_A_END] -->
 
+<!-- [PHASE5] Live2D 桌宠 Canvas (z-index: 10, 不受 HTMX swap 影响) -->
+<canvas id="l2d-canvas"
+        style="position: fixed; right: 16px; bottom: 80px; width: 200px; height: 280px;
+               z-index: 10; pointer-events: auto; cursor: pointer;
+               image-rendering: auto;"
+        aria-label="桌面宠物洛茜"></canvas>
+<!-- [PHASE5_END] -->
+
 <div id="page" class="hfeed site flex min-h-screen flex-col">
     {% load i18n %}
 
@@ -224,6 +236,123 @@ window.BACKGROUND_CONFIG = {
     </div><!-- #main .wrapper -->
     {% include 'share_layout/footer.html' %}
 </div><!-- #page -->
+
+<!-- [PHASE5] 桌宠对话气泡面板 + 配件 Tab (z-index: 100, 受 Alpine petChat 组件管理) -->
+<div x-data="petChat"
+     x-show="open"
+     x-cloak
+     x-trap="open"
+     @keydown.escape.window="closePanel()"
+     class="fixed z-[100] flex flex-col"
+     style="right: 16px; bottom: 380px; width: 320px; max-height: 420px;">
+  <div class="glass-card rounded-2xl shadow-xl overflow-hidden flex flex-col"
+       style="background: rgb(var(--bg-light) / 0.92); border: 1px solid rgb(var(--primary) / 0.15);
+              max-height: 420px;">
+
+    {# ---- 头部：标签切换 + 关闭 ---- #}
+    <div class="flex items-center border-b px-3 py-2 gap-1"
+         style="border-color: rgb(var(--border));">
+      <button @click="activeTab = 'chat'"
+              :class="{ 'font-semibold': activeTab === 'chat' }"
+              class="text-xs px-3 py-1 rounded-full transition-colors"
+              style="color: rgb(var(--foreground));">对话</button>
+      <button x-show="showAccessoriesTab"
+              @click="activeTab = 'accessories'"
+              :class="{ 'font-semibold': activeTab === 'accessories' }"
+              class="text-xs px-3 py-1 rounded-full transition-colors"
+              style="color: rgb(var(--foreground));">配件</button>
+      <span class="flex-1"></span>
+      <span class="text-[10px] px-2 py-0.5 rounded-full"
+            style="color: rgb(var(--muted-foreground)); background: rgb(var(--foreground) / 0.06);">
+        Token: <span x-text="remainingTokens"></span>/<span x-text="tokenLimit"></span>
+      </span>
+      <button @click="closePanel()"
+              class="w-6 h-6 rounded-full flex items-center justify-center text-sm transition-colors hover:opacity-70"
+              style="color: rgb(var(--muted-foreground));">&times;</button>
+    </div>
+
+    {# ---- 对话 Tab ---- #}
+    <div x-show="activeTab === 'chat'" class="flex flex-col flex-1 min-h-0">
+      <div class="pet-chat-messages flex-1 overflow-y-auto px-3 py-2 space-y-2 text-sm"
+           style="min-height: 180px; max-height: 260px;">
+        <template x-for="(msg, i) in messages" :key="i">
+          <div :class="msg.role === 'user'
+            ? 'ml-8 text-right'
+            : 'mr-8 text-left'">
+            <div :class="msg.role === 'user'
+              ? 'inline-block px-3 py-1.5 rounded-2xl rounded-br-sm text-white'
+              : 'inline-block px-3 py-1.5 rounded-2xl rounded-bl-sm'"
+              :style="msg.role === 'user'
+                ? 'background: rgb(var(--primary));'
+                : 'background: rgb(var(--foreground) / 0.08); color: rgb(var(--foreground));'">
+              <span x-show="msg.typing" class="flex gap-1 py-1">
+                <span class="w-1.5 h-1.5 rounded-full animate-bounce" style="background: rgb(var(--primary));"></span>
+                <span class="w-1.5 h-1.5 rounded-full animate-bounce" style="animation-delay: 0.15s; background: rgb(var(--primary));"></span>
+                <span class="w-1.5 h-1.5 rounded-full animate-bounce" style="animation-delay: 0.3s; background: rgb(var(--primary));"></span>
+              </span>
+              <span x-show="!msg.typing" x-text="msg.content"></span>
+            </div>
+          </div>
+        </template>
+        <div x-show="messages.length === 0 && !loading"
+             class="text-center text-xs py-8"
+             style="color: rgb(var(--muted-foreground));">
+          双击桌宠来和我聊天吧~
+        </div>
+      </div>
+
+      <div class="border-t px-3 py-2 flex items-center gap-2"
+           style="border-color: rgb(var(--border));">
+        <label class="flex items-center gap-1 text-[10px] cursor-pointer select-none"
+               style="color: rgb(var(--muted-foreground));">
+          <input type="checkbox" :checked="memoryEnabled" @change="toggleMemory()" class="w-3 h-3">
+          记忆
+        </label>
+        <input type="text"
+               x-model="input"
+               @keydown="onKeydown($event)"
+               :disabled="loading"
+               placeholder="输入消息…"
+               class="flex-1 text-xs px-3 py-1.5 rounded-full border outline-none transition-colors"
+               style="background: rgb(var(--bg-dark)); color: rgb(var(--foreground));
+                      border-color: rgb(var(--border));"
+               :style="loading ? 'opacity: 0.5;' : ''">
+        <button @click="sendMessage()"
+                :disabled="loading || !input.trim()"
+                class="w-7 h-7 rounded-full flex items-center justify-center transition-opacity flex-shrink-0"
+                style="background: rgb(var(--primary)); color: #fff;"
+                :style="(loading || !input.trim()) ? 'opacity: 0.4;' : ''">
+          <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    {# ---- 配件 Tab ---- #}
+    <div x-show="activeTab === 'accessories'" class="p-3 grid grid-cols-4 gap-2 overflow-y-auto"
+         style="max-height: 300px;">
+      <template x-for="acc in accessories" :key="acc.id">
+        <button @click="toggleAccessory(acc.id)"
+                :class="{ 'ring-2': isAccessoryActive(acc.id) }"
+                class="flex flex-col items-center gap-1 p-2 rounded-xl text-xs transition-all hover:scale-105"
+                style="background: rgb(var(--foreground) / 0.05); color: rgb(var(--foreground));"
+                :style="isAccessoryActive(acc.id)
+                  ? 'outline: 2px solid rgb(var(--primary)); outline-offset: 1px;'
+                  : ''">
+          <span class="text-lg" x-text="acc.emoji"></span>
+          <span x-text="acc.name"></span>
+        </button>
+      </template>
+      <div x-show="accessories.length === 0" class="col-span-4 text-center text-xs py-4"
+           style="color: rgb(var(--muted-foreground));">
+        暂无可用配件
+      </div>
+    </div>
+
+  </div>
+</div>
+<!-- [PHASE5_END] -->
 
 <!-- JS已在head中加载，无需重复 -->
 

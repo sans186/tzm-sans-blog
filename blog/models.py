@@ -1,6 +1,8 @@
 import logging
+import random
 import re
 from abc import abstractmethod
+from datetime import date
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -186,6 +188,18 @@ class Article(BaseModel):
         if match:
             return match.group(1)
         return ""
+
+    def get_cover_url(self):
+        """有文章内图片返回第一张，否则从 DefaultCover 中确定性随机选取"""
+        first = self.get_first_image_url()
+        if first:
+            return first
+        covers = DefaultCover.objects.filter(is_active=True).order_by('order')
+        if not covers:
+            return ''
+        rng = random.Random(self.id)
+        idx = rng.randint(0, len(covers) - 1)
+        return covers[idx].image.url
 
 
 class Category(BaseModel):
@@ -387,6 +401,13 @@ class BlogSettings(models.Model):
         default='')
     comment_need_review = models.BooleanField(
         '评论是否需要审核', default=False, null=False)
+    # [PHASE5] 桌宠 Token 配额参数
+    daily_token_base = models.IntegerField(
+        'Token基础额度', default=5000, help_text='Lv1 用户日额度')
+    daily_token_per_level = models.IntegerField(
+        'Token等级加成', default=500, help_text='每级额外 Token')
+    daily_token_cap = models.IntegerField(
+        'Token绝对上限', default=20000, help_text='最高日额度')
 
     class Meta:
         verbose_name = _('Website configuration')
@@ -508,3 +529,97 @@ class Photo(BaseModel):
 
     def get_absolute_url(self):
         return self.image.url
+
+
+# [PHASE4] 背景图片管理
+class BackgroundImage(models.Model):
+    MODE_CHOICES = (
+        ('light', '浅色模式'),
+        ('dark', '深色模式'),
+    )
+    image = models.ImageField('背景图片', upload_to='backgrounds/custom/')
+    mode = models.CharField('适用模式', max_length=10, choices=MODE_CHOICES, default='light')
+    order = models.IntegerField('排序', default=0)
+    is_active = models.BooleanField('启用', default=True)
+
+    class Meta:
+        ordering = ['order', 'id']
+        verbose_name = '背景图片'
+        verbose_name_plural = verbose_name
+
+    def __str__(self):
+        return f'{self.get_mode_display()} — {self.order}'
+
+
+# [PHASE4] 文章默认封面管理
+class DefaultCover(models.Model):
+    image = models.ImageField('封面图片', upload_to='covers/')
+    order = models.IntegerField('排序', default=0)
+    is_active = models.BooleanField('启用', default=True)
+
+    class Meta:
+        ordering = ['order', 'id']
+        verbose_name = '默认封面'
+        verbose_name_plural = verbose_name
+
+    def __str__(self):
+        return f'封面 {self.order}'
+
+
+# [PHASE4] 地图打卡标记
+class MapMarker(models.Model):
+    name = models.CharField('地名', max_length=200)
+    lat = models.FloatField('纬度')
+    lng = models.FloatField('经度')
+    note = models.TextField('备注', blank=True, default='')
+    marker_type = models.CharField('标记类型', max_length=50, default='visited',
+                                   choices=(('visited', '去过'), ('wishlist', '想去')))
+    order = models.IntegerField('排序', default=0)
+    is_active = models.BooleanField('启用', default=True)
+    creation_time = models.DateTimeField('创建时间', default=now)
+
+    class Meta:
+        ordering = ['order', '-creation_time']
+        verbose_name = '地图标记'
+        verbose_name_plural = verbose_name
+
+    def __str__(self):
+        return f'{self.name} ({self.get_marker_type_display()})'
+
+
+# [PHASE5] 桌宠状态模型
+class PetState(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        verbose_name='用户',
+        on_delete=models.CASCADE,
+        related_name='pet_state')
+    level = models.IntegerField('等级', default=1)
+    exp = models.IntegerField('经验值', default=0)
+    daily_token_used = models.IntegerField('今日Token用量', default=0)
+    daily_token_date = models.DateField('Token日期', null=True, blank=True)
+    daily_exp_rock_paper_scissors = models.IntegerField('猜拳日经验', default=0)
+    daily_exp_candy_catch = models.IntegerField('接金平糖日经验', default=0)
+    daily_exp_quiz = models.IntegerField('问答日经验', default=0)
+    daily_exp_chat = models.IntegerField('聊天日经验', default=0)
+    daily_exp_date = models.DateField('经验日期', null=True, blank=True)
+    memory = models.JSONField('记忆', default=dict, blank=True)
+    memory_enabled = models.BooleanField('记忆开关', default=False)
+    accessories = models.JSONField('配件', default=dict, blank=True)
+    quiz_category = models.CharField('问答偏好领域', max_length=50, default='history')
+    consecutive_days = models.IntegerField('连续访问天数', default=0)
+    last_visit_date = models.DateField('最后访问日期', null=True, blank=True)
+    total_conversations = models.IntegerField('对话总数', default=0)
+    created_at = models.DateTimeField('创建时间', auto_now_add=True)
+    updated_at = models.DateTimeField('更新时间', auto_now=True)
+
+    class Meta:
+        verbose_name = '桌宠状态'
+        verbose_name_plural = verbose_name
+
+    def __str__(self):
+        return f'{self.user.username} — Lv.{self.level}'
+
+    def daily_token_remaining(self):
+        from blog.pet_utils import check_daily_token_limit
+        return check_daily_token_limit(self)[0]

@@ -66,3 +66,11 @@ admin_site.register(Song, SongAdmin)
 admin_site.register(Site, SiteAdmin)
 
 admin_site.register(LogEntry, LogEntryAdmin)
+
+# [PHASE4] 背景图片 + 默认封面 + 地图标记
+admin_site.register(BackgroundImage, BackgroundImageAdmin)
+admin_site.register(DefaultCover, DefaultCoverAdmin)
+admin_site.register(MapMarker, MapMarkerAdmin)
+
+# [PHASE5] 桌宠状态
+admin_site.register(PetState, PetStateAdmin)

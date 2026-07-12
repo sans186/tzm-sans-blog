@@ -3,7 +3,7 @@ import logging
 from django.utils import timezone
 
 from djangoblog.utils import cache, get_blog_setting
-from .models import Category, Article
+from .models import BackgroundImage, Category, Article
 
 logger = logging.getLogger(__name__)
 
@@ -51,3 +51,21 @@ def seo_processor(requests):
         }
         cache.set(key, value, 60 * 60 * 10)
         return value
+
+
+def background_image_processor(requests):
+    """背景图片上下文处理器 — 独立于 seo_processor (不使用 10h 缓存)"""
+    from django.templatetags.static import static
+    light = list(BackgroundImage.objects.filter(mode='light', is_active=True).order_by('order')
+                 .values_list('image', flat=True))
+    dark = list(BackgroundImage.objects.filter(mode='dark', is_active=True).order_by('order')
+                .values_list('image', flat=True))
+    # 如果 Admin 未配置背景图，fallback 到默认静态资源
+    if not light:
+        light = [static('backgrounds/light/l3.png')]
+    if not dark:
+        dark = [static('backgrounds/dark/d1.png'), static('backgrounds/dark/d2.png')]
+    return {
+        'BG_IMAGES_LIGHT': light,
+        'BG_IMAGES_DARK': dark,
+    }

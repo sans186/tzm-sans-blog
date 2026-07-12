@@ -40,6 +40,17 @@ import reactionPicker from './components/reactionPicker.js';
 import galleryMasonry from './components/galleryMasonry.js';
 import './components/musicPlayer.js';  // [PHASE3] Alpine store + mini player
 
+// [PHASE5] 桌宠模块导入 (Track A/B/C)
+import eventBus from './pet/eventBus.js';
+import './pet/chatUI.js';              // [Track B] Alpine petChat 组件 (需在 Alpine.start() 前)
+import { init as initMinigames } from './pet/minigames.js';     // [Track C] 小游戏 Alpine 组件
+import { init as initL2D, destroy as destroyL2D } from './pet/l2dManager.js';        // [Track A]
+import { init as initPetInteraction, destroy as destroyPetInteraction } from './pet/petInteraction.js';  // [Track A]
+import { init as initExpression, destroy as destroyExpression } from './pet/expressionController.js';    // [Track A]
+import { init as initAutoTrigger, destroy as destroyAutoTrigger } from './pet/autoTrigger.js';          // [Track C]
+import { init as initGrowth } from './pet/growthSystem.js';     // [Track C]
+// [PHASE5_END]
+
 // 注册全局Alpine数据
 Alpine.data('commentSystem', commentSystem);
 Alpine.data('backToTop', backToTop);
@@ -112,6 +123,23 @@ document.body.addEventListener('htmx:afterSwap', () => {
   else if (!sakuraInited) startNonReadingEffects();
 });
 // [TRACK_A_END]
+
+// [PHASE5_PET_INIT] 桌宠模块初始化
+const petCanvas = document.getElementById('l2d-canvas');
+if (petCanvas) {
+  initExpression();
+  initL2D(petCanvas).then((success) => {
+    if (success) {
+      initPetInteraction(petCanvas);
+    } else {
+      console.warn('[Phase5] Live2D 模型加载失败，桌宠交互功能不可用');
+    }
+  });
+  initGrowth();
+  initAutoTrigger();
+  initMinigames();
+}
+// [PHASE5_PET_INIT_END]
 
 // 初始化代码复制按钮
 initCodeCopyFeature();

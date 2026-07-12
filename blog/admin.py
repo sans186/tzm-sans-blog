@@ -6,7 +6,8 @@ from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
 # Register your models here.
-from .models import Album, Article, Category, Links, Photo, SideBar, Song, Tag, BlogSettings
+from .models import (Album, Article, BackgroundImage, Category, DefaultCover,
+                        Links, MapMarker, PetState, Photo, SideBar, Song, Tag, BlogSettings)
 
 
 class ArticleForm(forms.ModelForm):
@@ -178,3 +179,56 @@ class BlogSettingsAdmin(admin.ModelAdmin):
         from djangoblog.utils import cache
         cache.clear()
         self.message_user(request, '设置已保存，缓存已清除')
+
+
+# [PHASE4] 背景图片 Admin
+class BackgroundImageAdmin(admin.ModelAdmin):
+    list_display = ('id', 'image_thumbnail', 'mode', 'order', 'is_active')
+    list_editable = ('order', 'is_active')
+    list_filter = ('mode', 'is_active')
+
+    def image_thumbnail(self, obj):
+        if obj.image:
+            return format_html('<img src="{}" style="max-height:60px; border-radius: 4px;">', obj.image.url)
+        return '-'
+    image_thumbnail.short_description = '预览'
+
+
+# [PHASE4] 默认封面 Admin
+class DefaultCoverAdmin(admin.ModelAdmin):
+    list_display = ('id', 'image_thumbnail', 'order', 'is_active')
+    list_editable = ('order', 'is_active')
+
+    def image_thumbnail(self, obj):
+        if obj.image:
+            return format_html('<img src="{}" style="max-height:60px; border-radius: 4px;">', obj.image.url)
+        return '-'
+    image_thumbnail.short_description = '预览'
+
+
+# [PHASE4] 地图标记 Admin
+class MapMarkerAdmin(admin.ModelAdmin):
+    list_display = ('name', 'lat', 'lng', 'marker_type', 'order', 'is_active')
+    list_editable = ('order', 'is_active')
+    list_filter = ('marker_type', 'is_active')
+    search_fields = ('name', 'note')
+
+
+# [PHASE5] 桌宠状态 Admin
+class PetStateAdmin(admin.ModelAdmin):
+    list_display = ('user', 'level', 'exp', 'daily_token_used', 'daily_token_date',
+                    'consecutive_days', 'total_conversations', 'memory_enabled', 'updated_at')
+    list_filter = ('level', 'memory_enabled')
+    search_fields = ('user__username',)
+    readonly_fields = ('created_at', 'updated_at', 'level', 'exp')
+    fieldsets = (
+        ('用户信息', {'fields': ('user', 'level', 'exp')}),
+        ('Token 配额', {'fields': ('daily_token_used', 'daily_token_date')}),
+        ('游戏经验', {'fields': ('daily_exp_rock_paper_scissors', 'daily_exp_candy_catch',
+                                 'daily_exp_quiz', 'daily_exp_chat', 'daily_exp_date')}),
+        ('记忆', {'fields': ('memory', 'memory_enabled')}),
+        ('配件', {'fields': ('accessories',)}),
+        ('偏好', {'fields': ('quiz_category',)}),
+        ('统计', {'fields': ('consecutive_days', 'last_visit_date', 'total_conversations',
+                             'created_at', 'updated_at')}),
+    )

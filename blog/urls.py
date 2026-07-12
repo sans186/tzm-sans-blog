@@ -111,4 +111,30 @@ urlpatterns = [
         'api/music/stream/<int:song_id>/',
         views.MusicStreamView.as_view(),
         name='music_stream'),
+    # [PHASE4] 地图打卡
+    path(
+        'map/',
+        views.MapView.as_view(),
+        name='map'),
+    # [PHASE5] 桌宠 AI API
+    path(
+        'api/pet/chat/',
+        views.PetChatView.as_view(),
+        name='pet_chat'),
+    path(
+        'api/pet/state/',
+        views.PetStateView.as_view(),
+        name='pet_state'),
+    path(
+        'api/pet/state/update/',
+        views.PetStateUpdateView.as_view(),
+        name='pet_state_update'),
+    path(
+        'api/pet/token-status/',
+        views.TokenStatusView.as_view(),
+        name='pet_token_status'),
+    path(
+        'api/articles/meta/',
+        views.ArticleMetaView.as_view(),
+        name='articles_meta'),
 ]
