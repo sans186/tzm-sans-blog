@@ -233,165 +233,85 @@ Wave 2 (1个会话) → 合并 + 测试 + 收尾
 
 ## Phase 5：桌宠 AI 助手（Live2D 驱动）
 
-> **目标**: 集成洛茜 Live2D 模型 + LLM 对话 + 养成体系 + 小游戏  
-> **依赖**: Phase 1-4 完成（需要首页、文章、相册、地图数据）  
-> **新模型**: PetState  
-> **新第三方库**: Live2D Cubism SDK for Web (Core WASM + Framework)  
-> **模型资产**: 来自 `洛茜桌宠/standard/cat_model/` 的 Cubism 3 模型 (5个文件)
+> **完整设计**: `docs/superpowers/specs/2026-07-12-phase5-pet-ai-design.md`
+> **目标**: Live2D Bongo Cat 模型 + LLM 对话 + Token 限额 + 养成体系 + 3 款小游戏 + 82 条自动触发 + 自定义配件
+> **依赖**: Phase 1-4
+> **新模型**: PetState
+> **新第三方库**: Live2D Cubism SDK for Web (Core WASM + Framework)
+> **模型资产**: `洛茜桌宠/.../img/standard/cat_model/` (5个 Cubism 3 文件)
 
-### 关键设计决策
+### 核心设计概要
 
-1. **只使用 standard 模型** — `keyboard/` 和 `gamepad/` 目录是桌面程序的键盘/手柄可视化叠加层，Web 版不需要。还有 `standard/` 下的 arm.png、mouse*.png、hand/*.png 等也是 Bongo Cat UI 叠加层，同样忽略。
-
-2. **Live2D WebGL 渲染** — 用 Cubism SDK for Web 渲染到 `<canvas>`，不用 GIF/CSS sprite。SDK 自带呼吸动画、眨眼、鼠标视线跟踪、物理模拟（头发摆动）。
-
-3. **表情和动作来源**：
-   - SDK 内置：呼吸 (ParamBreath)、眨眼 (ParamEyeLOpen/R)、头部跟踪鼠标 (ParamAngleX/Y/Z)、头发物理 (.physics3.json)
-   - 我们的代码操控：嘴型 (ParamMouthForm/OpenY)、眉毛 (ParamBrowLY/LForm)、身体角度 (ParamBodyAngleX/Y/Z) 实现表情切换
-   - 不依赖 .motion3.json 文件 — standard 模型本身就没有，所有动态效果通过参数插值实现
-
-4. **LLM 大脑** — Django 后端代理到 LLM API (Claude/OpenAI)，SSE 流式返回。前端通过 EventSource 接收并逐字显示到对话气泡。
-
-5. **Canvas 在 base.html** — `<canvas id="l2d-canvas">` 固定定位，z-index 在特效层之上、导航栏之下，不受 HTMX swap 影响。Live2D Core 库以 `<script>` 标签在 Vite 之前加载。
-
-6. **阅读模式** — 与 Phase 1 特效规则一致：文章详情页仅显示桌宠（无对话触发），保持阅读专注。
-
-### 模型资产清单
-
-从 `洛茜桌宠/` 复制到 `static/pet/model/`：
-
-| 源路径 | 目标路径 | 说明 |
-|--------|---------|------|
-| `standard/cat_model/cat.moc3` | `cat.moc3` | 模型网格数据 (~200KB) |
-| `standard/cat_model/cat.model3.json` | `cat.model3.json` | 模型入口定义，引用其他文件 |
-| `standard/cat_model/cat.physics3.json` | `cat.physics3.json` | 头发/衣物物理模拟参数 |
-| `standard/cat_model/cat.cdi3.json` | `cat.cdi3.json` | 参数中文显示名 |
-| `standard/cat_model/cat.4096/texture_00.png` | `texture_00.png` | 纹理贴图 (2.4MB, 4096px) |
-
-### 角色参数速查
-
-从 `cat.cdi3.json` 提取的关键可操控参数：
-
-| 参数 ID | 中文名 | 用途 |
-|---------|--------|------|
-| `ParamEyeLOpen` / `ParamEyeROpen` | 左眼/右眼 开合 | 眨眼、眯眼、惊讶瞪眼 |
-| `ParamEyeBallX` / `ParamEyeBallY` | 眼球 X/Y | SDK 自动跟踪鼠标 |
-| `ParamBrowLX` / `ParamBrowLY` | 左眉 角度/高度 | 疑惑、生气、委屈 |
-| `ParamMouthForm` | 嘴型 | 微笑/撇嘴 |
-| `ParamMouthOpenY` | 嘴开合 | 说话口型、惊讶张嘴 |
-| `ParamBreath` | 身体呼吸-循环 | SDK 自动正弦波驱动 |
-| `ParamAngleX/Y/Z` | 头部-X/Y/Z | SDK 自动跟踪鼠标 |
-| `ParamBodyAngleX/Y/Z` | 身体-X/Y/Z | 物理模拟驱动 |
-| `ParamBodyBreath` | 身体呼吸 | 身体起伏 |
-
-### 交互模式设计
-
-| 交互 | 触发条件 | 反馈 |
-|------|---------|------|
-| 待机 | 无操作 | SDK 呼吸 + 眨眼 + 视线跟踪鼠标 |
-| 悬停 | 鼠标移入 Canvas | 视线锁定光标、偶尔歪头 |
-| 轻点 | 单击 | 弹跳动画 (scale 1→0.95→1.05→1) + 随机表情 (微笑/眯眼) |
-| 双击 | 快速双击 | 打开对话气泡 + 打招呼 |
-| 拖拽 | mousedown + mousemove | 跟随光标移动，松手后弹性回原位 |
-| 滚轮 | 在 Canvas 上滚轮 | 缩放 (0.7× ~ 1.3×) |
-| 长按 | 按住 > 1s | 角色脸红 + "唔...别摸那里啦！" |
-
-### LLM 对话设计
-
-```
-System Prompt 结构:
-  你是在「{blog_name}」博客生活的桌宠角色「洛茜」。
-  性别: 女 | 性格: 活泼可爱、有点傲娇、喜欢和访客聊天
-  你的知识范围: 博客文章标题/标签/发布时间/分类
-  当前时间: {now} | 当前模式: {亮色/暗色}
-  访客来自: {referrer} | 停留时长: {duration}
-  行为规则:
-    - 首次访问 (< 30s): 打招呼自我介绍 (2-3句话)
-    - 空闲 > 5min: 随机推荐一篇文章
-    - 暗色模式切换: 天黑了提醒休息
-    - 被连续点击 3 次: 假装生气 (但给推荐)
-    - 回答控制在 1~3 句话，用日系语气
-    - 不知道的事情诚实说不知道，不要编造
-
-LLM 调用方式:
-  前端 fetch → Django PetChatView → 构建消息列表 (+ system prompt)
-    → Claude/OpenAI API (stream: true)
-    → SSE 逐 chunk 返回 → 气泡打字机效果
-```
+**Live2D 渲染**: Cubism SDK WebGL → `<canvas id="l2d-canvas">`, z-index:10
+**表情系统**: Part 部件切换（生气/星星眼/无语/墨镜/摸摸 等7个内置部件）+ 参数插值（笑眼/嘴角/眉毛/张嘴）
+**交互**: 单击弹跳+表情 | 连续戳递增反应(→生气→无语) | 双击开对话 | 长按脸红 | 拖拽(首次弹回+吐槽,再次成功) | 滚轮缩放
+**小游戏** (全部默认解锁, 不耗Token除非标注): 猜拳(运气) | 接金平糖(实时操作,暂停事件) | 百科问答(领域自选,消耗Token)
+**对话**: 双击打开→LLM流式返回→打字机效果, 角色"洛茜"活泼傲娇
+**Token限额**: 每日 = 基础(默认5000) + (等级-1)×加成(默认500), 硬上限(默认20000), 站长Admin可配
+**养成**: level = floor(sqrt(exp/10)) + 1, 每行为设日经验上限
+**自定义配件**: Lv5解锁, 切换模型内置部件(帽子/墨镜/猫耳/披风等), 不换模型
+**自动触发**: 82条预设文本(详见功能.txt), 12大类, 全不耗Token
+**记忆**: 对话面板底部开关, 压缩格式~200字符, 仅登录用户
 
 ### Wave 0 — 基础设施 (1个会话 · master 分支)
 
 | 任务 | 产出 |
 |------|------|
-| 手动下载 Live2D Cubism SDK for Web | Core + Framework → `static/pet/lib/` (需到 Live2D 官网同意协议后下载) |
-| 复制模型资产 | 5 个文件 → `static/pet/model/` |
-| 创建 PetState 模型 | `blog/models.py`: user FK, level (默认1), exp (默认0), unlocked_abilities (JSON list), last_interaction (datetime) |
-| 定义 JS 事件总线接口 | `frontend/src/pet/eventBus.js` — pet:click, pet:drag, pet:speak, pet:expression, pet:levelup, pet:chat-open, pet:chat-close |
-| 定义 AI 消息协议 | 请求: `{message, history[], context{page,theme,time}}` / 响应: SSE `{type: "token"|"done"|"error", content}` |
-| 在 `base.html` 预埋 | `<!-- [PHASE5_CANVAS] -->` + Live2D Core `<script>` 加载 |
-| 在 `main.js` 预埋 | `// [PHASE5_PET_INIT]` — import + init 桩 |
-| 在 `urls.py` 预埋 | `/api/pet/chat/`, `/api/pet/state/`, `/api/pet/state/update/` |
-| 在 `views.py` 预埋 | `PetChatView`, `PetStateView`, `PetStateUpdateView` |
-| `makemigrations && migrate` | PetState 表就绪 |
+| 下载 Live2D Cubism SDK for Web | Core + Framework → `static/pet/lib/` |
+| 复制模型资产 (5文件) | `static/pet/model/` |
+| 创建 PetState 模型 | 含 exp/level/token/记忆/配件/偏好/统计字段 |
+| 创建 eventBus.js | 事件总线 |
+| 预埋路由 + 视图桩 | api/pet/chat/, state/, token-status/ |
+| base.html 预埋 | `[PHASE5_CANVAS]` + Live2D Core script |
+| main.js 预埋 | `[PHASE5_PET_INIT]` |
+| makemigrations + migrate | |
 
 **提交**: `[Phase5-Wave0] Live2D SDK + 模型资产 + 桩代码`
 
 ### Wave 1 — 三轨并行
 
-#### Track A：Live2D 渲染 + 交互层（分支 `phase5-trackA`）
+#### Track A：Live2D 渲染 + 交互 + 表情（分支 `phase5-trackA`）
 
 | 文件 | 操作 | 说明 |
 |------|------|------|
-| `frontend/src/pet/l2dManager.js` | **新建** | Live2D 生命周期管理: 加载模型→注册到 Framework→requestAnimationFrame 循环→destroy。导出 `init(options)`, `destroy()`, `setExpression(params)`, `setPosition(x,y)`, `setScale(s)` |
-| `frontend/src/pet/petInteraction.js` | **新建** | 事件绑定: click→表情反馈, dblclick→打开对话, mousedown+mousemove→拖拽, wheel→缩放, longpress→害羞反应。导出 `init()`, `destroy()` |
-| `frontend/src/pet/speechBubble.js` | **新建** | Alpine 数据组件: `{ visible, messages[], inputText, sendMessage(), close() }`。气泡定位在 Canvas 旁边，打字机效果逐字显示 |
-| `templates/share_layout/base.html` | 编辑 `[PHASE5_CANVAS]` | 插入 `<canvas id="l2d-canvas">` + `<script src="{% static 'pet/lib/live2dcubismcore.min.js' %}">` |
-| `static/pet/model/` | **已有(从Wave0)** | 5 个模型文件 |
-| `static/pet/lib/` | **已有(从Wave0)** | Live2D Core + Framework 库文件 |
+| `frontend/src/pet/l2dManager.js` | **新建** | 模型加载→注册Framework→rAF循环→destroy |
+| `frontend/src/pet/petInteraction.js` | **新建** | click/dblclick/longpress/drag/wheel 事件 |
+| `frontend/src/pet/expressionController.js` | **新建** | Part显示/隐藏 + 参数插值 + 6个预设表情 |
+| `templates/share_layout/base.html` | 编辑 | 插入 Canvas + Core script |
 
-#### Track B：AI 对话引擎（分支 `phase5-trackB`）
+#### Track B：AI 对话 + Token 系统（分支 `phase5-trackB`）
 
 | 文件 | 操作 | 说明 |
 |------|------|------|
-| `frontend/src/pet/chatUI.js` | **新建** | 聊天面板 Alpine 组件: 消息列表 (用户+AI 气泡), 输入框, 发送按钮, 打字机动画。emit `pet:chat-open` / `pet:chat-close` 通知交互层暂停/恢复 |
-| `frontend/src/pet/chatService.js` | **新建** | `sendMessage(msg, history)` → fetch POST → SSE ReadableStream 解析 → 逐 token 回调。超时 30s, 重试 1 次 |
-| `frontend/src/pet/recommendEngine.js` | **新建** | 从 `/api/articles/meta/` 获取文章列表, 根据标签/分类匹配用户兴趣, 随机推荐 1 篇 |
-| `blog/views.py` | 编辑 | `PetChatView`: 构建 system prompt (含博客信息+时间+上下文) → 调用 LLM API → SSE 流返回 |
-| `blog/pet_utils.py` | **新建** | `build_system_prompt()`, `get_article_context()`, `faq_match()` — FAQ 关键词匹配快速回复 |
+| `frontend/src/pet/chatUI.js` | **新建** | 对话气泡面板 (含记忆开关+配件tab) |
+| `frontend/src/pet/chatService.js` | **新建** | SSE流式请求, 30s超时, 1次重试 |
+| `blog/pet_utils.py` | **新建** | build_system_prompt() + 记忆管理 + 日上限检查 |
+| `blog/views.py` | 编辑 | PetChatView + PetStateView + TokenStatusView |
+| `blog/admin.py` | 编辑 | PetStateAdmin + Token参数配置(基础/加成/上限) |
 
-#### Track C：养成 + 小游戏（分支 `phase5-trackC`）
+#### Track C：养成 + 小游戏 + 自动触发（分支 `phase5-trackC`）
 
 | 文件 | 操作 | 说明 |
 |------|------|------|
-| `frontend/src/pet/growthSystem.js` | **新建** | 经验规则: 对话+1exp/条, 游戏+5exp/局, 每日首次访问+3exp。等级公式: `level = floor(sqrt(exp/10)) + 1`。解锁: Lv3 解锁小游戏, Lv5 解锁自定义皮肤。emit `pet:levelup` |
-| `frontend/src/pet/emotionalTrigger.js` | **新建** | 定时检查: (1) 停留 > 5min → 随机闲聊 (2) 暗色模式切换 → 天黑了 (3) 特定时间段 (22:00-06:00) → 深夜模式 (4) 页面从隐藏恢复 → 欢迎回来 |
-| `frontend/src/pet/minigames.js` | **新建** | 猜拳游戏: 3 局 2 胜, 用户点石头/剪刀/布 → AI 随机 → 判定。赢+5exp, 输+1exp。猜数字: 1-100, AI 出题, 用户 7 次内猜中+5exp |
-| `blog/views.py` | 编辑 | `PetStateView` (GET 读取养成状态), `PetStateUpdateView` (POST 更新 exp/level/unlocked) |
-| `blog/models.py` | 编辑 | PetState 模型完善 (来自 Wave 0, 如有调整) |
+| `frontend/src/pet/autoTrigger.js` | **新建** | 82条触发引擎 (时间/页面/事件/概率) |
+| `frontend/src/pet/growthSystem.js` | **新建** | 经验/等级/日上限管理 + 升级事件 |
+| `frontend/src/pet/minigames.js` | **新建** | 猜拳+接金平糖+百科问答UI |
 
 ### Wave 2 — 合并 + 集成测试 (1个会话 · master 分支)
 
 - 依次 merge A → B → C
-- 模型加载测试: Canvas 渲染是否正常、FPS 是否稳定在 60
-- 交互测试: 点击/拖拽/双击/滚轮/长按全路径
-- 对话测试: LLM 请求→流式返回→气泡打字机→关闭
-- 养成测试: exp 累加→level up 事件→解锁触发
-- 移动端测试: touch 事件替代 mouse 事件
-- z-index 层级验证: 背景 < 特效 < 桌宠 < 导航 < 气泡
-- 提交: `[Phase5] Live2D 桌宠 AI 助手完成`
+- FPS/渲染测试 → 交互全路径 → 对话流式 → 养成exp→升级 → 自动触发不冲突 → z-index验证
 
 ### z-index 层级规范
 
 ```
-层级  | 元素
-------|--------------------
-0     | 背景层 (background.js)
-1     | 特效 Canvas (sakura/weather/meteor)
-2     | 呼吸灯 (breath-light)
-10    | 桌宠 Canvas (#l2d-canvas)   ← Phase 5 新增
-40    | 导航栏 (nav)
-50    | 内容区卡片 + 页面内容
-100   | 对话气泡 + 聊天面板
+0     ← 背景层
+1     ← 特效 Canvas
+2     ← 呼吸灯
+10    ← 桌宠 Canvas (#l2d-canvas)
+40    ← 导航栏
+50    ← 内容区卡片
+100   ← 对话气泡 + 聊天面板
 ```
 
 ---
@@ -595,8 +515,90 @@ LLM 调用方式:
 
 ## 当前状态
 
-- **Phase**: 3 — 音乐播放器 (Wave 2 合并完成)
-- **下一步**: 用户验证 + Phase 4 地图打卡
+- **Phase**: 5 — 桌宠 AI 助手
+- **Wave 0**: ✅ 完成
+- **Wave 1 Track A** (渲染+交互+表情): ✅ 完成 (`phase5-trackA` 分支)
+- **Wave 1 Track B** (AI对话+Token): ⬜ 待开始
+- **Wave 1 Track C** (养成+小游戏+自动触发): ✅ 完成 (`phase5-trackC` 分支)
+- **下一步**: 启动 Track B (AI 对话 + Token) → 全部 Track 完成后进入 Wave 2 合并
+
+---
+
+### 2026-07-12 — Phase 5 Wave 1 Track A (Live2D 渲染 + 交互 + 表情)
+**操作人**: Claude | **分支**: `phase5-trackA`
+**完成**:
+- **l2dManager.js** (~330 行): WebGL 2 渲染管线
+  - 双 Shader (标准/预乘Alpha) + 顶点/纹理/蒙版支持
+  - Live2DCubismCore 模型加载 (.moc3 → Model)
+  - rAF 渲染循环 (按 renderOrder 排序 drawable, 缓存 VAO)
+  - Public API: `init(canvas)` / `destroy()` / `setParam(id,v)` / `getParam(id)` / `setPartOpacity(id,v)` / `setScale/Translate()`
+- **expressionController.js** (~170 行): 表情 + 动画系统
+  - 7 组预设表情 (smile/happy/angry/sad/surprised/speechless/shy/neutral)
+  - 平滑参数插值 (lerp, 可调速度)
+  - 自动眨眼 (2-7s 随机间隔, 闭→开双阶段)
+  - 正弦呼吸 (`ParamBreath`, 1.2Hz)
+  - 鼠标头部追踪 (ParamAngleX/Y/Z, lerp 平滑)
+- **petInteraction.js** (~200 行): 交互事件
+  - 单击链 (1→2→3→4→5+ 次, 500ms 窗口, 递增反应)
+  - 双击 (300ms 检测) → `pet:interaction` dblclick
+  - 长按 (>1s) → 害羞表情
+  - 首次拖拽弹回, 再次拖拽停留
+  - 滚轮缩放 0.7× ~ 1.3×
+  - 触摸事件支持 (touchstart/move/end)
+  - 所有交互通过 eventBus 发送 `pet:interaction` 事件
+- **base.html**: Canvas 尺寸 260×350px (渲染 520×700), 右下角固定定位 z-index:10
+- **main.js**: PHASE5_PET_INIT 真实初始化 — 等待 Live2DCubismCore 加载后调用 init()
+
+**Vite 构建**: 通过 (28 modules, 4.11s)
+**Django check**: 0 issues
+**问题**: 无
+**下一步**: Track B (AI 对话 + Token) 并行 → 完成后进入 Wave 2 合并
+
+---
+
+### 2026-07-12 — Phase 4 地图打卡 (单人全栈)
+**操作人**: Claude | **分支**: `master`
+**完成**:
+- `MapMarker` 模型: name/lat/lng/description/image/visit_date/order/is_active
+- Migration `0013_backgroundimage_defaultcover_mapmarker` 已 apply
+- `MapMarkerAdmin`: Admin 列表/搜索/编辑坐标，注册到 `admin_site.py`
+- `MapView`:  `/map/` 地图打卡页 (Leaflet + CartoDB 瓦片, 暗色模式自动切换, 点击标记弹出信息)
+- `templates/blog/map.html`: 毛玻璃卡片容器 + 全高地图
+- 首页地图卡片: 静态迷你地图 (禁用交互, 紫色圆点标记, 链接到 /map/)
+- `nav_anime.html`: 桌面+移动端 地图导航链接
+- `IndexDisplayView` 传递 `map_markers` JSON + `map_marker_count`
+
+**技术选型**:
+- Leaflet 1.9.4 CDN (免费, 无需 API Key)
+- CartoDB light_all / dark_all 瓦片 (暗色模式自动切换)
+- 首页迷你地图: dragging/zoom/scrollWheel 全禁用, 紫色 circleMarker
+
+**Vite 构建**: 通过 (24 modules, 4.05s)
+**Django check**: 0 issues
+**问题**: 无
+**下一步**: 用户验证 → Phase 5 桌宠 AI
+
+---
+
+### 2026-07-12 — Phase 5 Wave 0 (桌宠基础设施)
+**操作人**: Claude | **分支**: `master`
+**完成**:
+- **模型资产复制**: 从 `洛茜桌宠/img/standard/cat_model/` 复制 5 个文件 → `static/pet/model/` (cat.moc3 / cat.model3.json / cat.physics3.json / cat.cdi3.json / texture_00.png)
+- **Live2D SDK**: npm 安装 `live2dcubismcore` + `live2dcubism`，复制 Core JS → `static/pet/lib/` (3 文件: index.min.js / live2d.min.js / live2dcubismcore.js)
+  - 社区包基于 PixiJS；生产环境建议从 https://www.live2d.com/download/cubism-sdk/ 下载官方 SDK
+- **PetState 模型**: user (1to1) / level / exp / daily_token_used+date / daily_exp_*+date / memory (JSON) / memory_enabled / accessories (JSON) / quiz_category / consecutive_days / last_visit_date / total_conversations + 辅助方法 (level_progress / daily_token_remaining)
+- **Migration `0014_add_pet_state`**: 已 apply
+- **eventBus.js**: `frontend/src/pet/eventBus.js` — 简单 pub/sub (on/off/emit/once/clear)
+- **5 个 API 路由桩**: `/api/pet/chat/` / `/api/pet/state/` / `/api/pet/state/update/` / `/api/pet/token-status/` / `/api/articles/meta/`
+- **5 个视图桩**: PetChatView / PetStateView / PetStateUpdateView / TokenStatusView / ArticleMetaView (全部 501)
+- **pet_utils.py** 骨架: `blog/pet_utils.py` (build_system_prompt / compress_memory / check_daily_token_limit 桩)
+- **base.html**: 插入 `[PHASE5_CANVAS]` Canvas (z-index:10) + `[PHASE5_CORE_SCRIPT]` Core script 加载
+- **main.js**: 插入 `[PHASE5_PET_INIT]` 注释桩
+
+**Vite 构建**: 通过 (24 modules, 4.05s)
+**Django check**: 0 issues
+**问题**: 无
+**下一步**: 启动 Wave 1 三轨并行 (从 master 创建 `phase5-trackA` / `phase5-trackB` / `phase5-trackC` 分支)
 
 ---
 
@@ -720,3 +722,99 @@ LLM 调用方式:
 **Django check**: 0 issues
 **问题**: 无
 **下一步**: 用户验证前端效果 → Phase 4 地图打卡
+
+---
+
+### 2026-07-11 会话 — 首页卡片群 Bug 修复
+
+**修复内容** (`templates/blog/index_display.html`):
+
+1. **Bug 5 - 个人信息卡滚动后不返回**: 重写 JS 逻辑，移除静态 `heroDX`/`heroDY` 变量，改为每次动画时动态计算 `transform` 偏移（从当前 `getBoundingClientRect()` 计算到视口中心）。添加 `_animating` 锁防止滚动期间重复触发。
+
+2. **Bug 1 - 滚动吸附**: `_animateToGrid()` 加入 `window.scrollTo({ behavior: 'smooth' })` 滚动到卡片群区域，`_animateToHero()` 加入 `window.scrollTo({ top: 0 })` 回到顶部。实现"书本翻页"效果。
+
+3. **Bug 2 - 音乐卡片缩小**: `lg:col-span-2` → `lg:col-span-1`，音乐卡片降为次要卡片。
+
+4. **Bug 3 - 每日箴言 / 歌词互换**: 每日箴言移入个人信息卡内（hero 模式可见），原箴言卡片改为歌词横幅，实时显示 `$store.music.currentLrc`。
+
+5. **Bug 4 - 地图卡片正方形**: 添加 `aspect-square` CSS class。
+
+6. **NCM 歌词 API 验证**: 确认 `ncm_api/lyric` 端点完全免费，返回完整 LRC 歌词 + 中文翻译。确认方案 A（保留 NCM 歌词接口 + 本地 mp3 音频）可行。
+
+**问题**: 无
+**下一步**: 音乐模块音源重构（方案 A：NCM API 仅做歌词，mp3 本地播放）
+
+---
+
+### 2026-07-12 — Admin 背景图片 + 文章默认封面管理
+**操作人**: Claude | **分支**: `master`
+**完成**:
+- **背景图片 Admin 管理**: 新建 `BackgroundImage` 模型 (image + mode(light/dark) + order + is_active)，管理员可上传/排序/启停背景图
+  - `blog/models.py` — BackgroundImage 模型
+  - `blog/admin.py` — BackgroundImageAdmin（缩略图预览 + 行内编辑）
+  - `blog/context_processors.py` — `background_image_processor` 独立上下文处理器（不使用 seo_processor 的 10h 缓存）
+  - `djangoblog/settings.py` — 注册上下文处理器
+  - `templates/share_layout/base.html` — `window.BACKGROUND_CONFIG` 从硬编码静态路径改为模板动态渲染 `BG_IMAGES_LIGHT`/`BG_IMAGES_DARK`
+- **文章默认封面管理**: 新建 `DefaultCover` 模型 (image + order + is_active)，文章无 markdown 图片时随机选取默认封面
+  - `blog/models.py` — DefaultCover 模型 + `Article.get_cover_url()` 方法（用 `random.Random(self.id)` 确定性随机）
+  - `blog/admin.py` — DefaultCoverAdmin
+  - `templates/blog/index_display.html` — 3 处 `get_first_image_url` → `get_cover_url`
+- **注册**: `djangoblog/admin_site.py` 注册 BackgroundImageAdmin + DefaultCoverAdmin
+- **迁移**: `blog/migrations/0013_backgroundimage_defaultcover_mapmarker.py` 已执行
+
+**Django check**: 0 issues
+**问题**: 无
+**下一步**: 用户在 admin 上传背景图和默认封面后验证前端效果
+
+---
+
+### 2026-07-12 — 首页 CSS Scroll Snap 两页布局重写
+**操作人**: Claude | **分支**: `master`
+**完成**:
+- **移除旧动画系统**: 删除 `homepageScroll` Alpine 组件（~200行 JS）及配套 CSS（~200行），包括 rAF 节流、FLIP 位移动画、滞后阈值等复杂逻辑
+- **CSS Scroll Snap 两页布局**:
+  - `html { scroll-snap-type: y mandatory; scroll-behavior: smooth; }`
+  - **Page 1** (`#page-1`, 100vh): 个人信息 Hero 卡居中显示（avatar + 站点名 + 描述 + 统计数据 + 座右铭 + 6平台社交图标）+ 底部滚动提示动画
+  - **Page 2** (`#page-2`, 100vh + overflow-y:auto 自滚动): 搜索框置于顶部 + 卡片群 grid
+- **卡片群重组**:
+  - Row 1: 个人信息正方卡 (col-span-1, aspect-square) + 音乐播放器 (col-span-3, 横向布局: 封面+歌名/歌手+上一首/播放/下一首+底部进度条点击跳转)
+  - Row 2: 歌词横幅 (col-span-4, 通栏)
+  - Row 3: 推荐文章 (col-span-3, 封面左+内容右) + 地图打卡 (col-span-1, aspect-square)
+  - Row 4: 3篇文章错落 (1+2+1 col-span)
+- **音乐卡片升级**: 从竖向紧凑布局改为横向 3 列布局，新增封面图、上一首/下一首按钮、底部进度条点击跳转 (`@click="music.seek(...)")`)
+- **社交图标**: 独立 Hero 卡片社交图标区，简化 class 命名 (bili/dy/xhs/zh/wb/gh)
+
+**Vite 构建**: 通过 (24 modules, 4.08s)
+**问题**: 无
+**下一步**: 用户验证滚动吸附效果 + 音乐播放器横向布局; 如需 dev mode 则删除 dist/ 目录
+
+---
+
+### 2026-07-12 — Phase 5 Wave 1 Track C (养成 + 小游戏 + 自动触发)
+**操作人**: Claude | **分支**: `phase5-trackC`
+**完成**:
+- `frontend/src/pet/growthSystem.js` — 经验/等级/日上限管理 + API 同步
+  - 等级公式: `level = floor(sqrt(exp / 10)) + 1`
+  - 8 类每日经验上限 (猜拳赢30/输15, 接糖40/奖励15, 问答对30/错10, 聊天20, 首访3)
+  - `calcLevel()` / `addExp()` / `getLevelProgress()` / `getState()` 导出
+  - 监听 `pet:add-exp` → 发射 `pet:exp-gain` / `pet:level-up` / `pet:state-ready`
+  - 每日自动重置 + 首访 +3 exp
+  - 服务器同步: GET `/api/pet/state/` 读取 + POST `/api/pet/state/update/` 回写 (best-effort)
+- `frontend/src/pet/autoTrigger.js` — 82 条自动触发引擎
+  - 12 大类: 时间(1-12), 暗/亮切换(13-16), 页面/内容(23-30), 交互行为(31-41), 音乐(42-46), 节日(47-53), 随机闲聊(54-64), 小游戏(65-69), 特殊事件(70-74), 养成(75-79), LLM错误(80-82)
+  - 天气类(17-22)预留给后续; 农历节日暂用近似日期
+  - 5 分钟周期检查 + 即时事件监听
+  - Konami Code 彩蛋 (上上下下左右左右BA)
+  - HTMX 导航后自动检测页面类型
+  - 发射 `pet:bubble` / `pet:expression` / `pet:part` / `pet:idle-deep` 事件
+  - 接金平糖/聊天面板打开时暂停气泡
+- `frontend/src/pet/minigames.js` — 3 款小游戏 (Alpine 组件)
+  - `petRPS()`: 猜拳 (石头剪刀布, 3局2胜, 回合制, 赢+3exp/输+1exp)
+  - `petCandyCatch()`: 接金平糖 (Canvas 星空背景, 30s限时, ←→/AD键操作, 接糖+2exp, 满10额外+5exp, 最多3次)
+  - `petQuiz()`: 百科问答 (6领域可选, LLM生成题目+本地备用题库, 对+5exp/错+1exp, 消耗Token)
+  - 游戏期间 `pet:game-active` 暂停自动触发
+
+**JS 语法检查**: 通过 (3/3 模块)
+**Django check**: 0 issues
+**问题**: 无
+**下一步**: Track B (AI 对话 + Token) 完成后进入 Wave 2 合并; Wave 2 时需要将 3 模块导入 main.js [PHASE5_PET_INIT] 区
