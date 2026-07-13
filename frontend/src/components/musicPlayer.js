@@ -8,6 +8,19 @@
  */
 import Alpine from 'alpinejs';
 
+/* ======== 默认音量 (0.0 ~ 1.0) — 不论系统音量多大, 默认 20% ======== */
+const DEFAULT_VOLUME = 0.2;
+const VOLUME_STORAGE_KEY = 'music-volume';
+
+function getSavedVolume() {
+  const saved = localStorage.getItem(VOLUME_STORAGE_KEY);
+  if (saved !== null) {
+    const v = parseFloat(saved);
+    if (!isNaN(v) && v >= 0 && v <= 1) return v;
+  }
+  return DEFAULT_VOLUME;
+}
+
 /* ======== LRC 解析工具 ======== */
 const LRC_LINE_RE = /^\[(\d{2}):(\d{2})\.(\d{2,3})\](.*)/;
 
@@ -38,6 +51,11 @@ document.addEventListener('alpine:init', () => {
     _audio: null,
     _initDone: false,
 
+    // 音量控制
+    volume: getSavedVolume(),
+    _audioContext: null,
+    _gainNode: null,
+
     get currentSong() {
       return this.playlist[this.currentIndex] || null;
     },
@@ -62,6 +80,21 @@ document.addEventListener('alpine:init', () => {
       const audio = document.getElementById('global-audio');
       if (!audio) return;
       this._audio = audio;
+
+      // 设置 Web Audio API 路由: audio → GainNode → destination
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          this._audioContext = new AudioCtx();
+          this._gainNode = this._audioContext.createGain();
+          this._gainNode.gain.value = this.volume;
+          const source = this._audioContext.createMediaElementSource(audio);
+          source.connect(this._gainNode);
+          this._gainNode.connect(this._audioContext.destination);
+        }
+      } catch (e) {
+        console.warn('Music: Web Audio API unavailable, volume control disabled', e);
+      }
 
       audio.addEventListener('timeupdate', () => {
         this.currentTime = audio.currentTime;
@@ -152,6 +185,15 @@ document.addEventListener('alpine:init', () => {
       this.currentIndex--;
       this._loadLrc(this.currentIndex);
       if (this.isPlaying) this.play();
+    },
+
+    /* ---- 音量控制 ---- */
+    setVolume(v) {
+      this.volume = Math.max(0, Math.min(1, parseFloat(v) || 0));
+      if (this._gainNode) {
+        this._gainNode.gain.value = this.volume;
+      }
+      localStorage.setItem(VOLUME_STORAGE_KEY, this.volume);
     },
 
     /* ---- 进度控制 ---- */
