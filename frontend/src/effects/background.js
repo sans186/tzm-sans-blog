@@ -120,6 +120,12 @@ export function init() {
       }
     }, 60000);
   }
+
+  // 监听主题切换事件
+  window.addEventListener('theme-change', function(e) {
+    setTheme(e.detail.theme);
+  });
+  window.__bgSetTheme = setTheme;
 }
 
 export function destroy() {

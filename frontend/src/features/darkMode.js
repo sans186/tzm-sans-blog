@@ -32,12 +32,18 @@ function getPreferredTheme() {
  * 应用主题
  */
 function applyTheme(theme) {
+    const root = document.documentElement;
+    const body = document.body;
     if (theme === 'dark') {
-        document.documentElement.setAttribute(THEME_ATTR, 'dark');
-        document.body.setAttribute(THEME_ATTR, 'dark');
+        root.setAttribute(THEME_ATTR, 'dark');
+        root.classList.add('dark');
+        body.setAttribute(THEME_ATTR, 'dark');
+        body.classList.add('dark');
     } else {
-        document.documentElement.removeAttribute(THEME_ATTR);
-        document.body.removeAttribute(THEME_ATTR);
+        root.removeAttribute(THEME_ATTR);
+        root.classList.remove('dark');
+        body.removeAttribute(THEME_ATTR);
+        body.classList.remove('dark');
     }
 }
 
@@ -72,6 +78,11 @@ function setTheme(theme) {
     });
     window.dispatchEvent(themeChangeEvent);
     // [TRACK_A_END]
+
+    // 通知背景管理器切换主题
+    if (window.__bgSetTheme) {
+        window.__bgSetTheme(validTheme);
+    }
 
     return validTheme;
 }
