@@ -2972,6 +2972,115 @@ img[loading="lazy"][src] {
   }
 }
 
+/* ==================== Cloud-shaped bubbles for pet UI ==================== */
+/* Fluffy cloud bubble (small, auto-trigger speech) */
+.cloud-bubble {
+  position: relative;
+  z-index: 1;
+  border-radius: 22px 30px 20px 28px;
+}
+.cloud-bubble::before {
+  content: '';
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  top: -9px;
+  left: 26px;
+  background: inherit;
+  z-index: -1;
+}
+.cloud-bubble::after {
+  content: '';
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  top: 8px;
+  right: -5px;
+  background: inherit;
+  z-index: -1;
+}
+
+/* Cloud tail (replaces triangle, points to pet) */
+.cloud-tail {
+  position: absolute;
+  bottom: -8px;
+  right: 28px;
+  width: 0;
+  height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-top: 10px solid;
+  border-top-color: inherit;
+}
+
+/* Fluffy cloud card — 云朵形状弹出框（聊天/设置/游戏面板） */
+.cloud-card {
+  position: relative;
+  z-index: 1;
+  border-radius: 24px 32px 20px 28px;
+  overflow: visible;
+}
+.cloud-card::before {
+  content: '';
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  top: -18px;
+  right: 16px;
+  background: inherit;
+  z-index: -1;
+}
+.cloud-card::after {
+  content: '';
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  top: -10px;
+  left: 20px;
+  background: inherit;
+  z-index: -1;
+}
+
+/* 小云朵（speech bubble 用） */
+.cloud-bubble {
+  border-radius: 18px 22px 14px 20px;
+}
+.cloud-bubble::before {
+  content: '';
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  top: -7px;
+  right: 20px;
+  background: inherit;
+  z-index: -1;
+}
+.cloud-bubble::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  top: -4px;
+  left: 14px;
+  background: inherit;
+  z-index: -1;
+}
+
+/* Subtle floating animation for speech bubble */
+@keyframes cloudFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.cloud-float {
+  animation: cloudFloat 4s ease-in-out infinite;
+}
+
 /* ==================== Alpine.js 支持 ==================== */
 /* x-cloak: 隐藏未初始化的Alpine组件 */
 [x-cloak] {

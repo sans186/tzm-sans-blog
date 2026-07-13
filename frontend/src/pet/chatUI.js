@@ -34,12 +34,16 @@ document.addEventListener('alpine:init', () => {
 
     get remainingTokens() {
       if (!this.petState) return '...';
-      return this.petState.daily_token_remaining || 0;
+      const val = this.petState.daily_token_remaining;
+      if (val === null || val === undefined) return '∞';
+      return val || 0;
     },
 
     get tokenLimit() {
       if (!this.petState) return '...';
-      return this.petState.daily_token_limit || 0;
+      const val = this.petState.daily_token_limit;
+      if (val === null || val === undefined) return '∞';
+      return val || 0;
     },
 
     async openPanel() {
@@ -171,6 +175,14 @@ document.addEventListener('alpine:init', () => {
 
     isAccessoryActive(partId) {
       return !!this.currentAccessories[partId];
+    },
+
+    launchGame(gameId) {
+      // setTimeout(0) 脱离 Alpine @click 的批量更新周期，
+      // 否则 openGame() 的响应式变更会被吞掉不渲染
+      setTimeout(() => {
+        eventBus.emit('pet:launch-game', { game: gameId });
+      }, 0);
     },
 
     destroy() {

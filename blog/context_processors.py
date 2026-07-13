@@ -55,17 +55,21 @@ def seo_processor(requests):
 
 def background_image_processor(requests):
     """背景图片上下文处理器 — 独立于 seo_processor (不使用 10h 缓存)"""
+    import json
     from django.templatetags.static import static
-    light = list(BackgroundImage.objects.filter(mode='light', is_active=True).order_by('order')
-                 .values_list('image', flat=True))
-    dark = list(BackgroundImage.objects.filter(mode='dark', is_active=True).order_by('order')
-                .values_list('image', flat=True))
-    # 如果 Admin 未配置背景图，fallback 到默认静态资源
+
+    light_qs = BackgroundImage.objects.filter(mode='light', is_active=True).order_by('order')
+    dark_qs = BackgroundImage.objects.filter(mode='dark', is_active=True).order_by('order')
+
+    light = [img.image.url for img in light_qs]
+    dark = [img.image.url for img in dark_qs]
+
     if not light:
         light = [static('backgrounds/light/l3.png')]
     if not dark:
         dark = [static('backgrounds/dark/d1.png'), static('backgrounds/dark/d2.png')]
+
     return {
-        'BG_IMAGES_LIGHT': light,
-        'BG_IMAGES_DARK': dark,
+        'BG_IMAGES_LIGHT': json.dumps(light),
+        'BG_IMAGES_DARK': json.dumps(dark),
     }

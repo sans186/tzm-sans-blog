@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth import logout
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.hashers import make_password
+from django.db import models
 from django.http import HttpResponseRedirect, HttpResponseForbidden
 from django.http.request import HttpRequest
 from django.http.response import HttpResponse
@@ -38,6 +39,14 @@ class RegisterView(SecureFormView):
 
     def form_valid(self, form):
         if form.is_valid():
+            # 清理同邮箱/用户名的未激活账号，允许用户重新注册
+            email = form.cleaned_data['email']
+            username = form.cleaned_data['username']
+            BlogUser.objects.filter(
+                models.Q(email=email) | models.Q(username=username),
+                is_active=False,
+            ).delete()
+
             user = form.save(False)
             user.is_active = False
             user.source = 'Register'

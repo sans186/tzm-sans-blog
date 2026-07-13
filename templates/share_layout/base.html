@@ -153,7 +153,7 @@
     <link rel="stylesheet" href="{% static 'pygments/default.css' %}" media="print" onload="this.media='all'; this.onload=null;">
     <noscript><link rel="stylesheet" href="{% static 'pygments/default.css' %}"></noscript>
 
-    <!-- [PHASE5] Live2D Cubism SDK — 必须在 Vite 之前加载 -->
+    <!-- [PHASE5] Live2D Cubism Core — 全局加载（npm pixi-live2d-display 依赖 window.Live2DCubismCore），PIXI 和 Live2DModel 由 Vite ESM 导入 -->
     <script src="{% static 'pet/lib/live2dcubismcore.js' %}" defer></script>
     <!-- [PHASE5_END] -->
 
@@ -181,6 +181,8 @@
       data-authenticated="{% if user.is_authenticated %}true{% else %}false{% endif %}"
       x-data="{ searchOpen: false }">
 
+{% csrf_token %}
+
 <!-- [TRACK_A] 背景层 + Canvas + 呼吸灯 -->
 <div id="anime-bg-layer" class="anime-bg-layer" data-bg-light="" data-bg-dark=""></div>
 <div id="anime-bg-overlay" class="anime-bg-overlay"></div>
@@ -194,14 +196,6 @@ window.BACKGROUND_CONFIG = {
 };
 </script>
 <!-- [TRACK_A_END] -->
-
-<!-- [PHASE5] Live2D 桌宠 Canvas (z-index: 10, 不受 HTMX swap 影响) -->
-<canvas id="l2d-canvas"
-        style="position: fixed; right: 16px; bottom: 80px; width: 200px; height: 280px;
-               z-index: 10; pointer-events: auto; cursor: pointer;
-               image-rendering: auto;"
-        aria-label="桌面宠物洛茜"></canvas>
-<!-- [PHASE5_END] -->
 
 <div id="page" class="hfeed site flex min-h-screen flex-col">
     {% load i18n %}
@@ -223,6 +217,41 @@ window.BACKGROUND_CONFIG = {
     {% include 'share_layout/footer.html' %}
 </div><!-- #page -->
 
+<!-- [PHASE5] Live2D 桌宠 Canvas (z-index: 60, 在 #page 之上确保接收事件, 不受 HTMX swap 影响) -->
+<canvas id="l2d-canvas"
+        style="position: fixed; width: 200px; height: 280px;
+               z-index: 60; pointer-events: auto; cursor: pointer;
+               image-rendering: auto;"
+        aria-label="桌面宠物洛茜"></canvas>
+<!-- [PHASE5_END] -->
+
+<!-- [PHASE5] 自动触发对话气泡 (z-index: 95, 非交互式, 自动消失) -->
+<div x-data="speechBubble"
+     x-show="visible"
+     x-transition:enter="transition ease-out duration-300"
+     x-transition:enter-start="opacity-0 translate-y-2"
+     x-transition:enter-end="opacity-100 translate-y-0"
+     x-transition:leave="transition ease-in duration-200"
+     x-transition:leave-start="opacity-100"
+     x-transition:leave-end="opacity-0"
+     x-cloak
+     class="fixed z-[95] pointer-events-none"
+     style="right: 100px; bottom: 370px; max-width: 240px;">
+  <div class="cloud-bubble cloud-float relative px-4 py-2.5 text-sm leading-relaxed"
+       style="background: rgb(var(--background) / 0.94); color: rgb(var(--foreground));
+              border: 1px solid rgb(var(--primary) / 0.25);
+              box-shadow: 0 4px 20px rgba(139, 92, 246, 0.15);">
+    <span x-text="text"></span>
+    {# 云朵尾巴 — 指向右下方的桌宠 #}
+    <div class="absolute"
+         style="bottom: -8px; right: 28px; width: 0; height: 0;
+                border-left: 8px solid transparent;
+                border-right: 8px solid transparent;
+                border-top: 8px solid rgb(var(--background) / 0.94);"></div>
+  </div>
+</div>
+<!-- [PHASE5_END] -->
+
 <!-- [PHASE5] 桌宠对话气泡面板 + 配件 Tab (z-index: 100, 受 Alpine petChat 组件管理) -->
 <div x-data="petChat"
      x-show="open"
@@ -231,8 +260,8 @@ window.BACKGROUND_CONFIG = {
      @keydown.escape.window="closePanel()"
      class="fixed z-[100] flex flex-col"
      style="right: 16px; bottom: 380px; width: 320px; max-height: 420px;">
-  <div class="glass-card rounded-2xl shadow-xl overflow-hidden flex flex-col"
-       style="background: rgb(var(--bg-light) / 0.92); border: 1px solid rgb(var(--primary) / 0.15);
+  <div class="cloud-card glass-card rounded-2xl shadow-xl overflow-visible flex flex-col"
+       style="background: rgb(var(--background) / 0.94); border: 1px solid rgb(var(--primary) / 0.2);
               max-height: 420px;">
 
     {# ---- 头部：标签切换 + 关闭 ---- #}
@@ -242,6 +271,10 @@ window.BACKGROUND_CONFIG = {
               :class="{ 'font-semibold': activeTab === 'chat' }"
               class="text-xs px-3 py-1 rounded-full transition-colors"
               style="color: rgb(var(--foreground));">对话</button>
+      <button @click="activeTab = 'games'"
+              :class="{ 'font-semibold': activeTab === 'games' }"
+              class="text-xs px-3 py-1 rounded-full transition-colors"
+              style="color: rgb(var(--foreground));">游戏</button>
       <button x-show="showAccessoriesTab"
               @click="activeTab = 'accessories'"
               :class="{ 'font-semibold': activeTab === 'accessories' }"
@@ -249,7 +282,7 @@ window.BACKGROUND_CONFIG = {
               style="color: rgb(var(--foreground));">配件</button>
       <span class="flex-1"></span>
       <span class="text-[10px] px-2 py-0.5 rounded-full"
-            style="color: rgb(var(--muted-foreground)); background: rgb(var(--foreground) / 0.06);">
+            style="color: rgb(var(--muted-foreground)); background: rgb(var(--foreground) / 0.1);">
         Token: <span x-text="remainingTokens"></span>/<span x-text="tokenLimit"></span>
       </span>
       <button @click="closePanel()"
@@ -283,7 +316,7 @@ window.BACKGROUND_CONFIG = {
         <div x-show="messages.length === 0 && !loading"
              class="text-center text-xs py-8"
              style="color: rgb(var(--muted-foreground));">
-          双击桌宠来和我聊天吧~
+          点击桌宠来和我聊天吧~
         </div>
       </div>
 
@@ -300,7 +333,7 @@ window.BACKGROUND_CONFIG = {
                :disabled="loading"
                placeholder="输入消息…"
                class="flex-1 text-xs px-3 py-1.5 rounded-full border outline-none transition-colors"
-               style="background: rgb(var(--bg-dark)); color: rgb(var(--foreground));
+               style="background: rgb(var(--foreground) / 0.08); color: rgb(var(--foreground));
                       border-color: rgb(var(--border));"
                :style="loading ? 'opacity: 0.5;' : ''">
         <button @click="sendMessage()"
@@ -315,6 +348,55 @@ window.BACKGROUND_CONFIG = {
       </div>
     </div>
 
+    {# ---- 游戏 Tab ---- #}
+    <div x-show="activeTab === 'games'" class="p-3 space-y-2 overflow-y-auto" style="max-height: 300px;">
+      <p class="text-xs text-center mb-3" style="color: rgb(var(--muted-foreground));">
+        选择一款小游戏来玩吧~
+      </p>
+
+      {# 猜拳 #}
+      <button @click="launchGame('rps')"
+              class="w-full flex items-center gap-3 p-3 rounded-xl text-left transition-all hover:scale-[1.02]"
+              style="background: rgb(var(--foreground) / 0.1); color: rgb(var(--foreground));">
+        <span class="text-2xl">✊</span>
+        <div class="flex-1 min-w-0">
+          <div class="text-sm font-medium">猜拳</div>
+          <div class="text-[10px]" style="color: rgb(var(--muted-foreground));">石头剪刀布 · 3局2胜</div>
+        </div>
+        <svg class="w-4 h-4 flex-shrink-0" style="color: rgb(var(--muted-foreground));" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+        </svg>
+      </button>
+
+      {# 接金平糖 #}
+      <button @click="launchGame('candy')"
+              class="w-full flex items-center gap-3 p-3 rounded-xl text-left transition-all hover:scale-[1.02]"
+              style="background: rgb(var(--foreground) / 0.1); color: rgb(var(--foreground));">
+        <span class="text-2xl">🍬</span>
+        <div class="flex-1 min-w-0">
+          <div class="text-sm font-medium">接金平糖</div>
+          <div class="text-[10px]" style="color: rgb(var(--muted-foreground));">← → 方向键操作 · 30秒限时</div>
+        </div>
+        <svg class="w-4 h-4 flex-shrink-0" style="color: rgb(var(--muted-foreground));" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+        </svg>
+      </button>
+
+      {# 百科问答 #}
+      <button @click="launchGame('quiz')"
+              class="w-full flex items-center gap-3 p-3 rounded-xl text-left transition-all hover:scale-[1.02]"
+              style="background: rgb(var(--foreground) / 0.1); color: rgb(var(--foreground));">
+        <span class="text-2xl">🧠</span>
+        <div class="flex-1 min-w-0">
+          <div class="text-sm font-medium">百科问答</div>
+          <div class="text-[10px]" style="color: rgb(var(--muted-foreground));">6领域可选 · 消耗Token</div>
+        </div>
+        <svg class="w-4 h-4 flex-shrink-0" style="color: rgb(var(--muted-foreground));" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+        </svg>
+      </button>
+    </div>
+
     {# ---- 配件 Tab ---- #}
     <div x-show="activeTab === 'accessories'" class="p-3 grid grid-cols-4 gap-2 overflow-y-auto"
          style="max-height: 300px;">
@@ -322,7 +404,7 @@ window.BACKGROUND_CONFIG = {
         <button @click="toggleAccessory(acc.id)"
                 :class="{ 'ring-2': isAccessoryActive(acc.id) }"
                 class="flex flex-col items-center gap-1 p-2 rounded-xl text-xs transition-all hover:scale-105"
-                style="background: rgb(var(--foreground) / 0.05); color: rgb(var(--foreground));"
+                style="background: rgb(var(--foreground) / 0.1); color: rgb(var(--foreground));"
                 :style="isAccessoryActive(acc.id)
                   ? 'outline: 2px solid rgb(var(--primary)); outline-offset: 1px;'
                   : ''">
@@ -338,6 +420,246 @@ window.BACKGROUND_CONFIG = {
 
   </div>
 </div>
+<!-- [PHASE5_END] -->
+
+<!-- [PHASE5] 桌宠设置面板 (z-index: 100, 右键打开, 受 Alpine petSettings 组件管理) -->
+<div x-data="petSettings"
+     x-show="open"
+     x-cloak
+     x-trap="open"
+     @keydown.escape.window="closePanel()"
+     class="fixed z-[100]"
+     style="right: 16px; bottom: 380px; width: 280px;">
+  <div class="cloud-card glass-card rounded-2xl shadow-xl overflow-visible"
+       style="background: rgb(var(--background) / 0.94); border: 1px solid rgb(var(--primary) / 0.2);">
+
+    {# ---- 头部 ---- #}
+    <div class="flex items-center border-b px-4 py-3 gap-2"
+         style="border-color: rgb(var(--border));">
+      <svg class="w-4 h-4" style="color: rgb(var(--primary));" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41L9.25 5.35c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+      </svg>
+      <span class="text-sm font-medium" style="color: rgb(var(--foreground));">桌宠设置</span>
+      <span class="flex-1"></span>
+      <button @click="closePanel()"
+              class="w-6 h-6 rounded-full flex items-center justify-center text-sm transition-colors hover:opacity-70"
+              style="color: rgb(var(--muted-foreground));">&times;</button>
+    </div>
+
+    {# ---- 设置项 ---- #}
+    <div class="px-4 py-4 space-y-5">
+
+      {# 大小滑块 #}
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <label class="text-xs" style="color: rgb(var(--foreground));">桌宠大小</label>
+          <span class="text-[10px] px-2 py-0.5 rounded-full"
+                style="color: rgb(var(--muted-foreground)); background: rgb(var(--foreground) / 0.1);"
+                x-text="Math.round(petSize * 100) + '%'"></span>
+        </div>
+        <input type="range" x-model="petSize" @input="onSizeChange()"
+               min="0.7" max="1.3" step="0.05"
+               class="w-full h-1.5 rounded-full appearance-none cursor-pointer"
+               style="accent-color: rgb(var(--primary)); background: rgb(var(--foreground) / 0.1);">
+      </div>
+
+      {# 记忆偏好开关 #}
+      <div class="flex items-center justify-between">
+        <label class="text-xs" style="color: rgb(var(--foreground));">记忆用户偏好</label>
+        <button @click="onMemoryToggle()"
+                :class="memoryEnabled ? 'opacity-100' : 'opacity-40'"
+                class="relative w-10 h-5 rounded-full transition-colors duration-200"
+                :style="memoryEnabled
+                  ? 'background: rgb(var(--primary));'
+                  : 'background: rgb(var(--foreground) / 0.15);'">
+          <span class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform duration-200"
+                :style="memoryEnabled ? 'transform: translateX(20px);' : ''"></span>
+        </button>
+      </div>
+
+      {# 关于 #}
+      <div class="border-t pt-4" style="border-color: rgb(var(--border));">
+        <div class="text-[10px] space-y-1" style="color: rgb(var(--muted-foreground));">
+          <div class="flex justify-between">
+            <span>洛茜桌宠</span>
+            <span x-text="'v' + version"></span>
+          </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- [PHASE5] 小游戏容器 (z-index: 110, 游戏模态框) -->
+
+{# ── 猜拳 (Rock-Paper-Scissors) ── #}
+<div x-data="petRPS"
+     x-show="open"
+     x-cloak
+     @keydown.escape.window="closeGame()"
+     class="fixed inset-0 z-[110] flex items-center justify-center"
+     style="background: rgba(0,0,0,0.4); backdrop-filter: blur(4px);">
+  <div class="cloud-card glass-card rounded-2xl shadow-xl p-5 text-center"
+       style="background: rgb(var(--background) / 0.94); border: 1px solid rgb(var(--primary) / 0.2);
+              min-width: 280px; max-width: 320px;">
+    {# Header #}
+    <div class="flex items-center justify-between mb-4">
+      <span class="text-sm font-medium" style="color: rgb(var(--foreground));">✊ 猜拳</span>
+      <span class="text-xs" style="color: rgb(var(--muted-foreground));">第 <span x-text="rounds.length + 1"></span> 局</span>
+      <button @click="closeGame()" class="w-6 h-6 rounded-full flex items-center justify-center hover:opacity-70"
+              style="color: rgb(var(--muted-foreground));">&times;</button>
+    </div>
+
+    {# Score #}
+    <div class="flex justify-center gap-4 mb-4 text-xs">
+      <span style="color: rgb(var(--primary));">你: <strong x-text="playerWins"></strong></span>
+      <span style="color: rgb(var(--muted-foreground));">|</span>
+      <span style="color: rgb(var(--muted-foreground));">洛茜: <strong x-text="aiWins"></strong></span>
+    </div>
+
+    {# Choices #}
+    <div x-show="phase === 'idle' && !gameOver" class="flex justify-center gap-4 mb-3">
+      <template x-for="c in [
+        {id:'rock',e:'✊'},{id:'scissors',e:'✌️'},{id:'paper',e:'✋'}
+      ]" :key="c.id">
+        <button @click="choose(c.id)"
+                class="w-16 h-16 rounded-2xl flex items-center justify-center text-2xl transition-all hover:scale-110 active:scale-95"
+                style="background: rgb(var(--foreground) / 0.1); border: 1px solid rgb(var(--primary) / 0.15);">
+          <span x-text="c.e"></span>
+        </button>
+      </template>
+    </div>
+
+    {# Result #}
+    <div x-show="phase === 'result' || phase === 'over'" class="mb-3">
+      <div x-show="phase === 'result'" class="flex justify-center gap-4 mb-2">
+        <span class="text-2xl" x-text="choiceEmoji(playerChoice)"></span>
+        <span class="text-xs self-center" style="color: rgb(var(--muted-foreground));">VS</span>
+        <span class="text-2xl" x-text="choiceEmoji(aiChoice)"></span>
+      </div>
+      <p class="text-sm font-medium mb-2" x-text="message" style="color: rgb(var(--foreground));"></p>
+      <button x-show="gameOver" @click="playAgain()"
+              class="text-xs px-4 py-1.5 rounded-full transition-all hover:scale-105"
+              style="background: rgb(var(--primary)); color: #fff;">再来一局</button>
+    </div>
+  </div>
+</div>
+
+{# ── 接金平糖 (Candy Catch) ── #}
+<div x-data="petCandyCatch"
+     x-show="open"
+     x-cloak
+     @keydown.escape.window="closeGame()"
+     class="fixed inset-0 z-[110] flex items-center justify-center"
+     style="background: rgba(0,0,0,0.4); backdrop-filter: blur(4px);">
+  <div class="cloud-card glass-card rounded-2xl shadow-xl p-4 text-center"
+       style="background: rgb(var(--background) / 0.94); border: 1px solid rgb(var(--primary) / 0.2);
+              min-width: 300px;">
+    {# Header #}
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-sm font-medium" style="color: rgb(var(--foreground));">🍬 接金平糖</span>
+      <span class="text-xs" style="color: rgb(var(--muted-foreground));">
+        得分: <strong x-text="score" style="color: rgb(var(--primary));"></strong>
+        &nbsp;|&nbsp;
+        时间: <strong x-text="timeLeft" style="color: rgb(var(--primary));"></strong>s
+      </span>
+      <button @click="closeGame()" class="w-6 h-6 rounded-full flex items-center justify-center hover:opacity-70"
+              style="color: rgb(var(--muted-foreground));">&times;</button>
+    </div>
+
+    {# Canvas #}
+    <canvas x-ref="candyCanvas" width="300" height="300"
+            class="rounded-xl mb-3"
+            style="background: rgb(var(--foreground) / 0.06); border: 1px solid rgb(var(--primary) / 0.15);"></canvas>
+
+    {# Controls #}
+    <div x-show="phase === 'idle'">
+      <button @click="startGame()"
+              class="text-sm px-5 py-2 rounded-full transition-all hover:scale-105"
+              style="background: rgb(var(--primary)); color: #fff;">开始游戏</button>
+      <p class="text-[10px] mt-2" style="color: rgb(var(--muted-foreground));">← → 方向键移动篮子</p>
+    </div>
+    <div x-show="phase === 'over'" class="space-y-2">
+      <p class="text-sm font-medium" x-text="message" style="color: rgb(var(--foreground));"></p>
+      <button @click="startGame()"
+              class="text-xs px-4 py-1.5 rounded-full transition-all hover:scale-105"
+              style="background: rgb(var(--primary)); color: #fff;">再来一次</button>
+    </div>
+  </div>
+</div>
+
+{# ── 百科问答 (Quiz) ── #}
+<div x-data="petQuiz"
+     x-show="open"
+     x-cloak
+     @keydown.escape.window="closeGame()"
+     class="fixed inset-0 z-[110] flex items-center justify-center"
+     style="background: rgba(0,0,0,0.4); backdrop-filter: blur(4px);">
+  <div class="cloud-card glass-card rounded-2xl shadow-xl p-5"
+       style="background: rgb(var(--background) / 0.94); border: 1px solid rgb(var(--primary) / 0.2);
+              min-width: 300px; max-width: 380px;">
+    {# Header #}
+    <div class="flex items-center justify-between mb-4">
+      <span class="text-sm font-medium" style="color: rgb(var(--foreground));">🧠 百科问答</span>
+      <span class="text-xs" style="color: rgb(var(--muted-foreground));">
+        答对: <strong x-text="score" style="color: rgb(var(--primary));"></strong>
+        &nbsp;|&nbsp;
+        共 <span x-text="totalQuestions"></span> 题
+      </span>
+      <button @click="closeGame()" class="w-6 h-6 rounded-full flex items-center justify-center hover:opacity-70"
+              style="color: rgb(var(--muted-foreground));">&times;</button>
+    </div>
+
+    {# Category selection #}
+    <div x-show="phase === 'idle'" class="space-y-2 mb-3">
+      <p class="text-xs mb-2" x-text="message" style="color: rgb(var(--muted-foreground));"></p>
+      <div class="grid grid-cols-3 gap-2">
+        <template x-for="cat in categories" :key="cat.id">
+          <button @click="chooseCategory(cat.id); startRound()"
+                  class="text-xs px-3 py-2 rounded-xl transition-all hover:scale-105"
+                  style="background: rgb(var(--foreground) / 0.1); color: rgb(var(--foreground));
+                         border: 1px solid rgb(var(--primary) / 0.1);">
+            <span x-text="cat.emoji"></span>
+            <span class="block text-[10px]" x-text="cat.name"></span>
+          </button>
+        </template>
+      </div>
+    </div>
+
+    {# Question #}
+    <div x-show="phase === 'question' || phase === 'feedback'" class="space-y-3">
+      <div x-show="loading" class="text-center py-4">
+        <span class="text-xs" style="color: rgb(var(--muted-foreground));">加载题目中…</span>
+      </div>
+      <div x-show="!loading">
+        <p class="text-sm font-medium mb-3" x-text="question"
+           style="color: rgb(var(--foreground));"></p>
+        <div class="space-y-2">
+          <template x-for="(opt, idx) in options" :key="idx">
+            <button @click="selectAnswer(idx)"
+                    :disabled="phase === 'feedback'"
+                    class="w-full text-left text-xs px-3 py-2 rounded-xl transition-all hover:scale-[1.01]"
+                    :style="phase === 'feedback'
+                      ? (idx === correctIdx
+                        ? 'background: rgba(34,197,94,0.15); color: rgb(34,197,94); border: 1px solid rgba(34,197,94,0.3);'
+                        : (idx === selectedIdx
+                          ? 'background: rgba(239,68,68,0.15); color: rgb(239,68,68); border: 1px solid rgba(239,68,68,0.3);'
+                          : 'background: rgb(var(--foreground) / 0.08); color: rgb(var(--muted-foreground));'))
+                      : 'background: rgb(var(--foreground) / 0.1); color: rgb(var(--foreground)); border: 1px solid rgb(var(--primary) / 0.1);'">
+              <span x-text="opt"></span>
+            </button>
+          </template>
+        </div>
+        <p x-show="phase === 'feedback'" class="text-xs pt-1" x-text="message"
+           style="color: rgb(var(--muted-foreground));"></p>
+      </div>
+    </div>
+
+    {# Game over — shown after answering #}
+    <div x-show="false" class="text-center space-y-3"></div>
+  </div>
+</div>
+
 <!-- [PHASE5_END] -->
 
 <!-- JS已在head中加载，无需重复 -->
@@ -441,7 +763,7 @@ window.BACKGROUND_CONFIG = {
        x-transition:leave-start="opacity-100"
        x-transition:leave-end="opacity-0 scale-90"
        class="glass-card flex items-center gap-3 px-3 py-2 rounded-2xl shadow-lg"
-       style="pointer-events: auto; min-width: 320px; background: rgb(var(--bg-light) / 0.85);">
+       style="pointer-events: auto; min-width: 320px; background: rgb(var(--background) / 0.92);">
     {# 封面 #}
     <div class="w-11 h-11 rounded-xl overflow-hidden flex-shrink-0"
          style="box-shadow: 0 4px 12px rgb(var(--primary) / 0.25);">

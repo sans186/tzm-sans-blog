@@ -13,6 +13,13 @@ import os
 import sys
 from pathlib import Path
 
+# Load .env
+try:
+    from dotenv import load_dotenv
+    load_dotenv(Path(__file__).resolve().parent.parent / '.env')
+except ImportError:
+    pass
+
 from django.utils.translation import gettext_lazy as _
 
 
@@ -38,7 +45,11 @@ TESTING = len(sys.argv) > 1 and sys.argv[1] == 'test'
 # ALLOWED_HOSTS = []
 ALLOWED_HOSTS = ['*', '127.0.0.1', 'example.com']
 # django 4.0新增配置
-CSRF_TRUSTED_ORIGINS = ['http://example.com']
+CSRF_TRUSTED_ORIGINS = [
+    'http://example.com',
+    'https://tazume-sans.cn',
+    'https://www.tazume-sans.cn',
+]
 # Application definition
 
 

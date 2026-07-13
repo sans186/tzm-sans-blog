@@ -146,17 +146,15 @@ if (petCanvas) {
   // Wire interaction events → panels
   eventBus.on('pet:interaction', (data) => {
     if (data.type === 'click_1') {
-      // Left click → open chat dialog
-      const chatEl = document.querySelector('[x-data="petChat"]');
-      if (chatEl && chatEl._x_dataStack && chatEl._x_dataStack[0]) {
-        chatEl._x_dataStack[0].openPanel();
-      }
+      const el = document.querySelector('[x-data="petChat"]');
+      if (!el) return;
+      const proxy = (el.__x && el.__x.$data) || (el._x_dataStack && el._x_dataStack[0]);
+      if (proxy && typeof proxy.openPanel === 'function') proxy.openPanel();
     } else if (data.type === 'rightclick') {
-      // Right click → open settings panel
-      const settingsEl = document.querySelector('[x-data="petSettings"]');
-      if (settingsEl && settingsEl._x_dataStack && settingsEl._x_dataStack[0]) {
-        settingsEl._x_dataStack[0].openPanel();
-      }
+      const el = document.querySelector('[x-data="petSettings"]');
+      if (!el) return;
+      const proxy = (el.__x && el.__x.$data) || (el._x_dataStack && el._x_dataStack[0]);
+      if (proxy && typeof proxy.openPanel === 'function') proxy.openPanel();
     }
   });
 
@@ -166,8 +164,11 @@ if (petCanvas) {
     const componentName = gameMap[data.game];
     if (!componentName) return;
     const el = document.querySelector(`[x-data="${componentName}"]`);
-    if (el && el._x_dataStack && el._x_dataStack[0]) {
-      el._x_dataStack[0].openGame();
+    if (!el) return;
+    // Alpine 3.15: __x.$data 是组件响应式数据，比 _x_dataStack 更可靠
+    const proxy = (el.__x && el.__x.$data) || (el._x_dataStack && el._x_dataStack[0]);
+    if (proxy && typeof proxy.openGame === 'function') {
+      proxy.openGame();
     }
   });
 

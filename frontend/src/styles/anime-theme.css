@@ -188,11 +188,11 @@
   transform: rotate(-0.3deg);
 }
 
-/* ==================== 背景层 ==================== */
+/* ==================== 背景层 (z-index: 0 匹配 spec) ==================== */
 .anime-bg-layer {
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: 0;
   overflow: hidden;
 }
 
@@ -206,7 +206,7 @@
 .anime-bg-overlay {
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: 0;
   pointer-events: none;
   backdrop-filter: blur(var(--bg-blur-amount));
   -webkit-backdrop-filter: blur(var(--bg-blur-amount));

@@ -15,10 +15,8 @@ export default defineConfig({
     terserOptions: {
       compress: {
         // 移除 console 和 debugger
-        drop_console: true,
+        drop_console: false,
         drop_debugger: true,
-        // 移除未使用的代码
-        pure_funcs: ['console.log', 'console.info', 'console.debug', 'console.warn'],
         // 移除死代码
         dead_code: true,
         // 使用更激进的优化

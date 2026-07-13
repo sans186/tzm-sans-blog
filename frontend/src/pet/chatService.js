@@ -73,7 +73,7 @@ export async function sendMessage(message, history = [], callbacks = {}) {
           try {
             const data = JSON.parse(dataStr);
             if (data.error) {
-              onError && onError(data.error);
+              onError && onError(data.text || data.error);
               return;
             }
             if (data.content && onChunk) {

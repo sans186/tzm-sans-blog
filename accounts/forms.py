@@ -32,9 +32,15 @@ class RegisterForm(UserCreationForm):
 
     def clean_email(self):
         email = self.cleaned_data['email']
-        if get_user_model().objects.filter(email=email).exists():
+        if get_user_model().objects.filter(email=email, is_active=True).exists():
             raise ValidationError(_("email already exists"))
         return email
+
+    def clean_username(self):
+        username = self.cleaned_data['username']
+        if get_user_model().objects.filter(username=username, is_active=True).exists():
+            raise ValidationError(_("username already exists"))
+        return username
 
     class Meta:
         model = get_user_model()
