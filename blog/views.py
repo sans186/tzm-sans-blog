@@ -842,7 +842,7 @@ class PetChatView(View):
                             continue
             except req.RequestException as e:
                 yield f'data: {json.dumps({"error":"api_error","text":str(e)})}\n\n'
-            _add_exp(ps, 1, 'chat')
+            _add_exp(ps, 3, 'chat')
             ps.daily_token_used += total_tokens
             ps.total_conversations += 1
             ps.save(update_fields=['daily_token_used', 'total_conversations'])
