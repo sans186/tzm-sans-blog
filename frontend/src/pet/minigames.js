@@ -156,11 +156,16 @@ export function petCandyCatch() {
     _basketW: 64,
     _basketH: 48,
     _candies: [],
+    _candyImg: null,
+    _candyLoaded: false,
     _rafId: null,
     _timerId: null,
     _spawnId: null,
     _keys: {},
     _lastSpawn: 0,
+
+    // 糖果颜色叠加（用同一张贴图 + 不同色相旋转模拟多种糖果）
+    _candyHues: [0, 30, 60, 180, 270, 330],
 
     get canvasWidth() { return Math.min(480, window.innerWidth - 32); },
     get canvasHeight() { return 360; },
@@ -207,6 +212,13 @@ export function petCandyCatch() {
       this._w = this.canvas.width;
       this._h = this.canvas.height;
       this._basketX = this._w / 2;
+      // 预加载糖果贴图
+      if (!this._candyLoaded) {
+        this._candyImg = new Image();
+        this._candyImg.onload = () => { this._candyLoaded = true; };
+        this._candyImg.onerror = () => { this._candyImg = null; };
+        this._candyImg.src = '/static/pet/candy.png';
+      }
     },
 
     _startLoop() {
@@ -230,12 +242,15 @@ export function petCandyCatch() {
 
     _spawnCandy() {
       if (this.phase !== 'playing') return;
+      const hueIdx = Math.floor(Math.random() * this._candyHues.length);
       this._candies.push({
         x: 20 + Math.random() * (this._w - 40),
         y: -20,
         r: 8 + Math.random() * 6,
         speed: 1.2 + Math.random() * 1.8,
-        color: ['#ff6b9d', '#ffa502', '#7bed9f', '#70a1ff', '#ff6348', '#eccc68'][Math.floor(Math.random() * 6)],
+        hueIdx: hueIdx,
+        rotation: Math.random() * 360,
+        rotSpeed: (Math.random() - 0.5) * 3,
       });
     },
 
@@ -250,6 +265,7 @@ export function petCandyCatch() {
       for (let i = this._candies.length - 1; i >= 0; i--) {
         const c = this._candies[i];
         c.y += c.speed;
+        c.rotation += c.rotSpeed;
 
         // Collision with basket
         const dx = Math.abs(c.x - this._basketX);
@@ -300,17 +316,35 @@ export function petCandyCatch() {
         ctx.fill();
       }
 
-      // Candies
+      // Candies — 优先使用贴图，回退到纯色圆形
       for (const c of this._candies) {
-        ctx.fillStyle = c.color;
-        ctx.beginPath();
-        ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
-        ctx.fill();
-        // Glow
-        ctx.fillStyle = c.color + '66';
-        ctx.beginPath();
-        ctx.arc(c.x, c.y, c.r + 3, 0, Math.PI * 2);
-        ctx.fill();
+        const size = c.r * 2.2;
+        if (this._candyLoaded && this._candyImg) {
+          ctx.save();
+          ctx.translate(c.x, c.y);
+          ctx.rotate((c.rotation * Math.PI) / 180);
+          // 叠加色相
+          const hue = this._candyHues[c.hueIdx] || 0;
+          ctx.filter = `hue-rotate(${hue}deg) saturate(1.3)`;
+          ctx.drawImage(this._candyImg, -size / 2, -size / 2, size, size);
+          ctx.filter = 'none';
+          // 柔光
+          ctx.globalAlpha = 0.35;
+          ctx.drawImage(this._candyImg, -size / 2 - 2, -size / 2 - 2, size + 4, size + 4);
+          ctx.globalAlpha = 1;
+          ctx.restore();
+        } else {
+          // 回退：纯色圆形
+          const colors = ['#ff6b9d', '#ffa502', '#7bed9f', '#70a1ff', '#ff6348', '#eccc68'];
+          ctx.fillStyle = colors[c.hueIdx] || '#ff6b9d';
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = (colors[c.hueIdx] || '#ff6b9d') + '66';
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, c.r + 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
       // Basket
