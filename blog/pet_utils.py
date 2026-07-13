@@ -59,7 +59,7 @@ def get_client_ip(request):
 
 def fetch_weather(ip):
     """通过和风天气 API 获取天气类型。返回 dict: {type, text, temp} 或 None"""
-    api_key = os.environ.get('QWEATHER_API_KEY', '2f2cae3c1b7d4f1f9cffdea2372ac54f')
+    api_key = os.environ.get('QWEATHER_API_KEY', '')
     if not api_key:
         return None
 
