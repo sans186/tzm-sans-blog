@@ -49,6 +49,7 @@
             {# Each top-level category as its own nav link #}
             {% query nav_category_list parent_category__isnull=True as nav_top_cats %}
             {% for category in nav_top_cats %}
+                {% if not category.is_private or user.is_staff %}
                 {% query nav_category_list parent_category=category as nav_children %}
                 {% if nav_children %}
                 {# Category with children — hover dropdown #}
@@ -91,7 +92,16 @@
                     {% if request.path == category.get_absolute_url %}<span class="absolute bottom-0 left-1/2 h-0.5 w-4 -translate-x-1/2 rounded-full bg-[rgb(var(--primary))]"></span>{% endif %}
                 </a>
                 {% endif %}
+                {% endif %}
             {% endfor %}
+
+            {# Draft link — staff only #}
+            {% if user.is_staff %}
+            <a href="{% url 'blog:drafts' %}"
+               class="relative rounded-lg px-3.5 py-2 text-sm font-medium transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] text-yellow-500 dark:text-yellow-400">
+                草稿
+            </a>
+            {% endif %}
 
             {# Divider #}
             <span class="mx-1 h-4 w-px bg-purple-200/60 dark:bg-purple-700/40"></span>
@@ -239,6 +249,7 @@
             {# Mobile Categories — flat, mirroring desktop nav #}
             {% query nav_category_list parent_category__isnull=True as mobile_top_cats %}
             {% for category in mobile_top_cats %}
+                {% if not category.is_private or user.is_staff %}
                 {% query nav_category_list parent_category=category as mobile_children %}
                 {% if mobile_children %}
                 {# Parent with children: link + expandable sub-items #}
@@ -279,7 +290,20 @@
                     {{ category.name }}
                 </a>
                 {% endif %}
+                {% endif %}
             {% endfor %}
+
+            {# Mobile Draft link — staff only #}
+            {% if user.is_staff %}
+            <a href="{% url 'blog:drafts' %}"
+               @click="$store.nav.mobileOpen = false"
+               class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-yellow-500 dark:text-yellow-400 transition-colors hover:bg-[rgb(var(--primary)/0.1)]">
+                <svg class="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                </svg>
+                草稿
+            </a>
+            {% endif %}
 
             {# 归档 #}
             <a href="{% url 'blog:archives' %}"

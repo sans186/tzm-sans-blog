@@ -61,9 +61,7 @@ urlpatterns = [
         name='tag_detail_page'),
     path(
         'archives.html',
-        cache_page(
-            60 * 60)(
-            views.ArchivesView.as_view()),
+        views.ArchivesView.as_view(),
         name='archives'),
     path(
         'links.html',
@@ -116,6 +114,11 @@ urlpatterns = [
         'map/',
         views.MapView.as_view(),
         name='map'),
+    # [PHASE6] 草稿列表
+    path(
+        'drafts/',
+        views.DraftListView.as_view(),
+        name='drafts'),
     # [PHASE5] 桌宠 AI API
     path(
         'api/pet/chat/',

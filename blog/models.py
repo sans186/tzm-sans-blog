@@ -211,6 +211,8 @@ class Category(BaseModel):
         on_delete=models.CASCADE)
     slug = models.SlugField(default='no-slug', max_length=60, blank=True)
     index = models.IntegerField(default=0, verbose_name=_('index'))
+    is_private = models.BooleanField(_('private'), default=False,
+        help_text='私密分类仅站长可见，不会出现在导航栏中')
 
     class Meta:
         ordering = ['-index']

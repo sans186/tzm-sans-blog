@@ -182,6 +182,7 @@ html {
 .grid-page {
   height: 100vh;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   padding-bottom: 2rem;
 }
 
@@ -358,6 +359,9 @@ html {
 }
 </style>
 
+<!-- ========================= Scroll + FLIP Controller ========================= -->
+<div x-data="homepageScroll" @scroll.window="onScroll()">
+
 <!-- ========================= Page 1: Hero ========================= -->
 <section class="snap-page hero-page" id="page-1">
   {# 个人信息卡 — 唯一实例，通过 FLIP 移动到 Page 2 #}
@@ -389,7 +393,7 @@ html {
         <span class="hero-stat-label" style="color: rgb(var(--muted-foreground))">标签</span>
       </div>
     </div>
-    <p class="hero-quote" style="color: rgb(var(--muted-foreground))">
+    <p id="daily-motto-hero" class="hero-quote" style="color: rgb(var(--muted-foreground))">
       &#8220;願わくば、その先に光があるように&#8221;
     </p>
     <div class="hero-socials" :class="{ 'socials-hidden': !heroMode }">
@@ -545,7 +549,7 @@ html {
            :class="{ 'card-visible': !heroMode }" style="transition-delay: 400ms;"
            x-data="{ get music() { return $store.music } }">
         <p class="text-base italic" style="color: rgb(var(--muted-foreground))"
-           x-text="music.currentSong ? (music.currentLrc || '♫ 暂无歌词') : '&#8220;願わくば、その先に光があるように&#8221;'"></p>
+           x-text="music.currentSong ? (music.currentLrc || '♫ 暂无歌词') : (window.DAILY_MOTTO_TEXT || '&#8220;願わくば、その先に光があるように&#8221;')"></p>
         <p class="text-xs mt-0.5" style="color: rgb(var(--primary))"
            x-show="music.currentSong"
            x-text="'♫ ' + (music.currentSong?.name || '') + ' — ' + (music.currentSong?.artist || '')"></p>
@@ -704,22 +708,48 @@ html {
 (function() {
   var container = document.getElementById('mini-map');
   if (!container) return;
-  var isDark = document.documentElement.classList.contains('dark');
-  var tileUrl = isDark
-    ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-    : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
+  var tileUrl = 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
   var map = L.map('mini-map', {
-    center: [35.86, 104.19], zoom: 4,
     scrollWheelZoom: false, dragging: false, doubleClickZoom: false,
     touchZoom: false, zoomControl: false, attributionControl: false
   });
   L.tileLayer(tileUrl, { subdomains: 'abcd', maxZoom: 19 }).addTo(map);
+  // 中国疆域边界框 + 内边距
+  map.fitBounds([[18.0, 73.5], [53.5, 135.0]], { padding: [4, 4] });
   var markers = {{ map_markers|safe|default:'[]' }};
   markers.forEach(function(m) {
     L.circleMarker([m.lat, m.lng], {
-      radius: 3, fillColor: '#a855f7', fillOpacity: 0.8, color: '#fff', weight: 1
+      radius: 2, fillColor: '#a855f7', fillOpacity: 0.7, color: '#fff', weight: 0.5
     }).addTo(map);
   });
+})();
+</script>
+
+</div>{# end homepageScroll wrapper #}
+
+{# Daily Motto loader #}
+<script>
+(function() {
+  var now = new Date();
+  var start = new Date(now.getFullYear(), 0, 0);
+  var diff = now - start;
+  var dayOfYear = Math.floor(diff / (1000 * 60 * 60 * 24));
+
+  var mottoEl = document.getElementById('daily-motto-hero');
+  var fallbackText = '“願わくば、その先に光があるように”';
+
+  fetch('/static/motto/mottos.json')
+    .then(function(r) { return r.json(); })
+    .then(function(mottos) {
+      var idx = dayOfYear % mottos.length;
+      var motto = mottos[idx];
+      var text = '“' + motto.text + '”';
+      window.DAILY_MOTTO_TEXT = text;
+      if (mottoEl) mottoEl.textContent = text;
+    })
+    .catch(function() {
+      window.DAILY_MOTTO_TEXT = fallbackText;
+    });
 })();
 </script>
 

@@ -98,7 +98,8 @@ class TagAdmin(admin.ModelAdmin):
 
 
 class CategoryAdmin(admin.ModelAdmin):
-    list_display = ('name', 'parent_category', 'index')
+    list_display = ('name', 'parent_category', 'index', 'is_private')
+    list_filter = ('is_private',)
     exclude = ('slug', 'last_mod_time', 'creation_time')
 
 

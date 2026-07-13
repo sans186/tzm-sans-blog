@@ -43,8 +43,10 @@ import './components/musicPlayer.js';  // [PHASE3] Alpine store + mini player
 // [PHASE5] 桌宠模块导入 (Track A/B/C)
 import eventBus from './pet/eventBus.js';
 import './pet/chatUI.js';              // [Track B] Alpine petChat 组件 (需在 Alpine.start() 前)
+import './pet/petSettings.js';         // [Track A] Alpine petSettings 组件 (右键设置面板)
+import './pet/speechBubble.js';        // [Track A] Alpine speechBubble 组件 (自动触发对话气泡)
 import { init as initMinigames } from './pet/minigames.js';     // [Track C] 小游戏 Alpine 组件
-import { init as initL2D, destroy as destroyL2D } from './pet/l2dManager.js';        // [Track A]
+import { init as initL2D, destroy as destroyL2D, setScale } from './pet/l2dManager.js';        // [Track A]
 import { init as initPetInteraction, destroy as destroyPetInteraction } from './pet/petInteraction.js';  // [Track A]
 import { init as initExpression, destroy as destroyExpression } from './pet/expressionController.js';    // [Track A]
 import { init as initAutoTrigger, destroy as destroyAutoTrigger } from './pet/autoTrigger.js';          // [Track C]
@@ -63,6 +65,9 @@ Alpine.data('galleryMasonry', galleryMasonry);
 // 全局工具函数
 window.Alpine = Alpine;
 window.htmx = htmx;
+
+// 注册桌宠小游戏组件（必须在 Alpine.start() 之前注册，否则 x-data 无法找到对应组件）
+initMinigames();
 
 // 启动Alpine
 Alpine.start();
@@ -137,7 +142,41 @@ if (petCanvas) {
   });
   initGrowth();
   initAutoTrigger();
-  initMinigames();
+
+  // Wire interaction events → panels
+  eventBus.on('pet:interaction', (data) => {
+    if (data.type === 'click_1') {
+      // Left click → open chat dialog
+      const chatEl = document.querySelector('[x-data="petChat"]');
+      if (chatEl && chatEl._x_dataStack && chatEl._x_dataStack[0]) {
+        chatEl._x_dataStack[0].openPanel();
+      }
+    } else if (data.type === 'rightclick') {
+      // Right click → open settings panel
+      const settingsEl = document.querySelector('[x-data="petSettings"]');
+      if (settingsEl && settingsEl._x_dataStack && settingsEl._x_dataStack[0]) {
+        settingsEl._x_dataStack[0].openPanel();
+      }
+    }
+  });
+
+  // Wire game launch → open game modal
+  eventBus.on('pet:launch-game', (data) => {
+    const gameMap = { rps: 'petRPS', candy: 'petCandyCatch', quiz: 'petQuiz' };
+    const componentName = gameMap[data.game];
+    if (!componentName) return;
+    const el = document.querySelector(`[x-data="${componentName}"]`);
+    if (el && el._x_dataStack && el._x_dataStack[0]) {
+      el._x_dataStack[0].openGame();
+    }
+  });
+
+  // Wire settings size change → model zoom
+  eventBus.on('pet:settings', (data) => {
+    if (data.petSize !== undefined) {
+      setScale(data.petSize);
+    }
+  });
 }
 // [PHASE5_PET_INIT_END]
 
@@ -201,5 +240,57 @@ document.body.addEventListener('htmx:beforeRequest', () => {
 document.body.addEventListener('htmx:afterRequest', () => {
   NProgress.done();
 });
+
+// [PHASE6] 标题连击彩蛋 — 点击站点标题 5 次触发
+(function() {
+  var clickCount = 0;
+  var clickTimer = null;
+  var RESET_MS = 2000;
+  var THRESHOLD = 5;
+
+  function resetClicks() {
+    clickCount = 0;
+  }
+
+  document.addEventListener('click', function(e) {
+    var logo = e.target.closest('a[href="/"]');
+    if (!logo) { resetClicks(); return; }
+
+    clickCount++;
+    clearTimeout(clickTimer);
+    clickTimer = setTimeout(resetClicks, RESET_MS);
+
+    if (clickCount >= THRESHOLD) {
+      resetClicks();
+
+      var floatEl = document.createElement('div');
+      floatEl.textContent = '🌸 你发现了秘密！🌸';
+      floatEl.style.cssText = [
+        'position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);',
+        'z-index: 9999; pointer-events: none;',
+        'font-size: 2rem; font-weight: 700;',
+        'color: #fb7299; text-shadow: 0 0 20px rgba(251,114,153,0.6);',
+        'animation: motto-float 3s ease-out forwards;'
+      ].join('');
+
+      var style = document.createElement('style');
+      style.textContent = [
+        '@keyframes motto-float {',
+        '  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.5); }',
+        '  20% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }',
+        '  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5) translateY(-60px); }',
+        '}'
+      ].join('\n');
+      document.head.appendChild(style);
+      document.body.appendChild(floatEl);
+
+      setTimeout(function() {
+        floatEl.remove();
+        style.remove();
+      }, 3100);
+    }
+  });
+})();
+// [PHASE6_END]
 
 console.log('✨ DjangoBlog Frontend Loaded (Alpine.js + HTMX + Tailwind CSS)');

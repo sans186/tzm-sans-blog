@@ -1,0 +1,87 @@
+{% extends 'share_layout/base.html' %}
+{% load blog_tags %}
+{% load i18n %}
+
+{% block header %}
+    <title>{{ seo_title|default:SITE_NAME }}</title>
+    <meta name="description" content="草稿列表 — 仅站长可见"/>
+    <meta name="keywords" content="草稿,draft"/>
+{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-6xl px-4 py-4 lg:px-6 lg:py-6">
+  <div class="mb-8">
+    <h1 class="text-2xl font-bold tracking-tight" style="color: rgb(var(--foreground))">
+      草稿箱
+    </h1>
+    <p class="mt-1 text-sm" style="color: rgb(var(--muted-foreground))">
+      共 {{ draft_count }} 篇草稿
+    </p>
+  </div>
+
+  {% if drafts %}
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    {% for article in drafts %}
+    <a href="{{ article.get_absolute_url }}"
+       class="glass-card rounded-xl p-4 transition-all duration-200 hover:scale-[1.02] hover:shadow-lg border border-yellow-400/40 dark:border-yellow-500/30">
+      {# Draft indicator #}
+      <div class="flex items-center gap-2 mb-2">
+        <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold"
+              style="background: rgba(234,179,8,0.15); color: rgb(234,179,8);">
+          <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M14.06 9.02l.92.92L5.92 19H5v-.92l9.06-9.06M17.66 3c-.25 0-.51.1-.7.29l-1.83 1.83 3.75 3.75 1.83-1.83a.996.996 0 000-1.41l-2.34-2.34c-.2-.2-.45-.29-.71-.29zm-3.6 3.19L3 17.25V21h3.75L17.81 9.94l-3.75-3.75z"/>
+          </svg>
+          草稿
+        </span>
+        <span class="text-[11px]" style="color: rgb(var(--muted-foreground))">
+          {{ article.pub_time|date:"Y-m-d" }}
+        </span>
+      </div>
+
+      <h3 class="font-semibold text-sm line-clamp-2 mb-1.5" style="color: rgb(var(--foreground))">
+        {{ article.title }}
+      </h3>
+
+      <p class="text-xs line-clamp-2 mb-2" style="color: rgb(var(--muted-foreground))">
+        {{ article.body|custom_markdown|striptags|truncatechars:100 }}
+      </p>
+
+      <div class="flex items-center gap-1">
+        <span class="text-[11px] px-1.5 py-0.5 rounded-full"
+              style="background: rgb(var(--primary)/0.12); color: rgb(var(--primary))">
+          {{ article.category.name|default:'未分类' }}
+        </span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+
+  {# Pagination #}
+  {% if is_paginated %}
+  <div class="mt-8 flex justify-center gap-2">
+    {% if page_obj.has_previous %}
+    <a href="?page={{ page_obj.previous_page_number }}"
+       class="glass-card px-4 py-2 text-sm rounded-lg transition-colors hover:bg-[rgb(var(--primary)/0.1)]"
+       style="color: rgb(var(--primary))">上一页</a>
+    {% endif %}
+    <span class="glass-card px-4 py-2 text-sm rounded-lg" style="color: rgb(var(--muted-foreground))">
+      {{ page_obj.number }} / {{ paginator.num_pages }}
+    </span>
+    {% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}"
+       class="glass-card px-4 py-2 text-sm rounded-lg transition-colors hover:bg-[rgb(var(--primary)/0.1)]"
+       style="color: rgb(var(--primary))">下一页</a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div class="glass-card rounded-xl p-12 text-center">
+    <svg class="w-12 h-12 mx-auto mb-3" style="color: rgb(var(--muted-foreground))" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+    </svg>
+    <p class="text-sm" style="color: rgb(var(--muted-foreground))">暂无草稿</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

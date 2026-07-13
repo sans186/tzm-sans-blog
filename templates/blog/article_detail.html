@@ -26,6 +26,17 @@
                             {% endcache %}
                         {% endif %}
 
+                        {# Draft badge #}
+                        {% if article.status == 'd' %}
+                        <div class="mb-3 inline-flex items-center gap-1.5 rounded-full border-2 border-yellow-400/60 dark:border-yellow-500/50 bg-yellow-400/10 px-3 py-1 text-xs font-bold"
+                             style="color: rgb(202,138,4);">
+                          <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M14.06 9.02l.92.92L5.92 19H5v-.92l9.06-9.06M17.66 3c-.25 0-.51.1-.7.29l-1.83 1.83 3.75 3.75 1.83-1.83a.996.996 0 000-1.41l-2.34-2.34c-.2-.2-.45-.29-.71-.29zm-3.6 3.19L3 17.25V21h3.75L17.81 9.94l-3.75-3.75z"/>
+                          </svg>
+                          草稿 — 未公开发布
+                        </div>
+                        {% endif %}
+
                         {# Title #}
                         <h1 class="mb-4 text-2xl font-bold leading-tight tracking-tight text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] md:text-3xl">
                             {{ article.title }}

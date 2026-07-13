@@ -1,3 +1,4 @@
+import json
 import logging
 import os
 import uuid
@@ -63,6 +64,15 @@ class IndexDisplayView(ListView):
         context['articles_count'] = Article.objects.filter(
             type='a', status='p'
         ).count()
+        # 地图标记点
+        from blog.models import MapMarker
+        markers = MapMarker.objects.filter(is_active=True).order_by('order')
+        context['map_markers'] = json.dumps(
+            [{'name': m.name, 'lat': m.lat, 'lng': m.lng,
+              'note': m.note, 'type': m.marker_type} for m in markers],
+            ensure_ascii=False
+        )
+        context['map_marker_count'] = len(markers)
         return context
 
 
@@ -243,6 +253,13 @@ class CategoryDetailView(SlugCachedMixin, OptimizedArticleQueryMixin, ArticleLis
     slug_url_kwarg = 'category_name'
     slug_model = Category
 
+    def get(self, request, *args, **kwargs):
+        cat = self.get_slug_object()
+        if cat.is_private and not request.user.is_staff:
+            from django.http import Http404
+            raise Http404
+        return super().get(request, *args, **kwargs)
+
     def get_queryset_data(self):
         # 使用 Mixin 缓存的对象，只查询一次
         category = self.get_slug_object()
@@ -363,7 +380,7 @@ class ArchivesView(OptimizedArticleQueryMixin, ArticleListView):
     template_name = 'blog/article_archives.html'
 
     def get_queryset_data(self):
-        return self.get_optimized_article_queryset().filter(status='p')
+        return self.get_optimized_article_queryset().filter(type='a', status='p')
 
     def get_queryset_cache_key(self):
         return 'archives'
@@ -375,6 +392,29 @@ class LinkListView(ListView):
 
     def get_queryset(self):
         return Links.objects.filter(is_enable=True)
+
+
+# [PHASE6] 草稿列表 — 仅站长可见
+class DraftListView(UserPassesTestMixin, ListView):
+    template_name = 'blog/draft_list.html'
+    context_object_name = 'drafts'
+    paginate_by = 20
+
+    def test_func(self):
+        return self.request.user.is_staff
+
+    def get_queryset(self):
+        return Article.objects.filter(type='a', status='d')\
+            .select_related('author', 'category')\
+            .order_by('-pub_time')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        blog_setting = get_blog_setting()
+        context['seo_title'] = f"草稿 | {blog_setting.site_name}"
+        context['draft_count'] = Article.objects.filter(type='a', status='d').count()
+        return context
+# [PHASE6_END]
 
 
 class EsSearchView(SearchView):
@@ -685,7 +725,6 @@ class MusicStreamView(View):
 # [PHASE3_END]
 
 # [PHASE4] 地图视图
-import json
 
 
 class MapView(ListView):
@@ -700,8 +739,10 @@ class MapView(ListView):
         context = super().get_context_data(**kwargs)
         from blog.models import MapMarker
         markers = MapMarker.objects.filter(is_active=True).order_by('order')
-        context['markers_json'] = json.dumps(
-            [{'name': m.name, 'lat': m.lat, 'lng': m.lng, 'note': m.note,
+        context['markers'] = json.dumps(
+            [{'name': m.name, 'lat': m.lat, 'lng': m.lng,
+              'description': m.note,
+              'visit_date': m.creation_time.strftime('%Y-%m-%d') if m.creation_time else '',
               'type': m.marker_type} for m in markers],
             ensure_ascii=False
         )
@@ -781,6 +822,9 @@ class PetChatView(View):
         ps = _get_or_create_pet_state(request.user)
         base, per_level, cap = _get_token_params()
         remaining, _, exhausted = check_daily_token_limit(ps, base, per_level, cap)
+        is_admin = request.user.is_staff or request.user.is_superuser
+        if is_admin:
+            exhausted = False
         if exhausted:
             def gen_exhausted():
                 yield 'data: {"error":"token_exhausted","text":"今日Token已用完，明天再来吧~"}\n\n'
@@ -818,14 +862,27 @@ class PetChatView(View):
         def stream():
             total_tokens = 0
             try:
+                # Zhipu GLM API — rotate among 5 keys
+                import random
+                keys = []
+                for i in range(1, 6):
+                    k = os.environ.get(f'ZHIPU_API_KEY_{i}', '')
+                    if k:
+                        keys.append(k)
+                api_key = random.choice(keys) if keys else ''
+                if not api_key:
+                    import logging
+                    logging.getLogger('djangoblog').error('[PetChat] No Zhipu API key found in environment!')
+                    yield f'data: {json.dumps({"error":"api_error","text":"API key not configured"})}\n\n'
+                    return
                 resp = req.post(
-                    'https://api.deepseek.com/v1/chat/completions',
+                    'https://open.bigmodel.cn/api/paas/v4/chat/completions',
                     headers={
-                        'Authorization': f'Bearer {os.environ.get("DEEPSEEK_API_KEY", "")}',
+                        'Authorization': f'Bearer {api_key}',
                         'Content-Type': 'application/json',
                     },
                     json={
-                        'model': 'deepseek-chat',
+                        'model': 'glm-4-flash',
                         'messages': messages,
                         'stream': True,
                         'temperature': 0.7,
@@ -848,13 +905,16 @@ class PetChatView(View):
                             content = delta.get('content', '')
                             if content:
                                 total_tokens += len(content)
-                                yield f'data: {json.dumps({"text": content})}\n\n'
+                                yield f'data: {json.dumps({"content": content})}\n\n'
                         except json.JSONDecodeError:
                             continue
             except req.RequestException as e:
+                import logging
+                logging.getLogger('djangoblog').error(f'[PetChat] Zhipu API error: {e}')
                 yield f'data: {json.dumps({"error":"api_error","text":str(e)})}\n\n'
             _add_exp(ps, 3, 'chat')
-            ps.daily_token_used += total_tokens
+            if not is_admin:
+                ps.daily_token_used += total_tokens
             ps.total_conversations += 1
             ps.save(update_fields=['daily_token_used', 'total_conversations'])
         return StreamingHttpResponse(stream(), content_type='text/event-stream')
@@ -866,19 +926,21 @@ class PetStateView(View):
         ps = _get_or_create_pet_state(request.user)
         base, per_level, cap = _get_token_params()
         remaining, limit, exhausted = check_daily_token_limit(ps, base, per_level, cap)
+        is_admin = request.user.is_staff or request.user.is_superuser
         return JsonResponse({
             'level': ps.level,
             'exp': ps.exp,
             'daily_token_used': ps.daily_token_used,
-            'daily_token_remaining': remaining,
-            'daily_token_limit': limit,
-            'daily_token_exhausted': exhausted,
+            'daily_token_remaining': None if is_admin else remaining,
+            'daily_token_limit': None if is_admin else limit,
+            'daily_token_exhausted': False if is_admin else exhausted,
             'memory_enabled': ps.memory_enabled,
             'memory': ps.memory,
             'accessories': ps.accessories,
             'quiz_category': ps.quiz_category,
             'consecutive_days': ps.consecutive_days,
             'total_conversations': ps.total_conversations,
+            'is_admin': is_admin,
             'daily_exp': {
                 'rock_paper_scissors': ps.daily_exp_rock_paper_scissors,
                 'candy_catch': ps.daily_exp_candy_catch,
@@ -918,10 +980,11 @@ class TokenStatusView(View):
         ps = _get_or_create_pet_state(request.user)
         base, per_level, cap = _get_token_params()
         remaining, limit, exhausted = check_daily_token_limit(ps, base, per_level, cap)
+        is_admin = request.user.is_staff or request.user.is_superuser
         return JsonResponse({
-            'remaining': remaining,
-            'limit': limit,
-            'exhausted': exhausted,
+            'remaining': None if is_admin else remaining,
+            'limit': None if is_admin else limit,
+            'exhausted': False if is_admin else exhausted,
             'level': ps.level,
         })
 

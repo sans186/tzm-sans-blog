@@ -515,12 +515,41 @@ Wave 2 (1个会话) → 合并 + 测试 + 收尾
 
 ## 当前状态
 
-- **Phase**: 5 — 桌宠 AI 助手
-- **Wave 0**: ✅ 完成
-- **Wave 1 Track A** (渲染+交互+表情): ✅ 完成 (`phase5-trackA` 分支)
-- **Wave 1 Track B** (AI对话+Token): ⬜ 待开始
-- **Wave 1 Track C** (养成+小游戏+自动触发): ✅ 完成 (`phase5-trackC` 分支)
-- **下一步**: 启动 Track B (AI 对话 + Token) → 全部 Track 完成后进入 Wave 2 合并
+- **Phase**: 6 — 功能增强
+- **Track A** (草稿系统): ✅ 完成
+- **Track B** (私密分类): ✅ 完成
+- **Track C** (每日箴言 + 彩蛋): ✅ 完成
+- **下一步**: 用户验证 → 项目收尾
+
+---
+
+### 2026-07-13 — Phase 6 功能增强（单人全栈）
+**操作人**: Claude | **分支**: `master`
+**完成**:
+
+**Track A：草稿系统**
+- `DraftListView` + `/drafts/` 路由 — 仅 staff 可见，分页列出 `status='d'` 文章
+- `templates/blog/draft_list.html` — 毛玻璃卡片 + 黄色草稿标签
+- `templates/blog/article_detail.html` — 草稿文章顶部显示醒目黄色"草稿"标签
+- `templates/share_layout/nav_anime.html` — staff 登录后在桌面/移动端导航栏看到"草稿"链接（黄色）
+
+**Track B：私密分类**
+- `Category.is_private` BooleanField — 默认 False
+- Migration `0017_category_is_private.py` 已应用
+- `CategoryDetailView.get()` — 非 staff 访问私密分类返回 404
+- `nav_anime.html` — 导航栏过滤私密分类（仅 staff 可见）
+- `CategoryAdmin` — list_display + list_filter 加 `is_private`
+
+**Track C：每日箴言 + 彩蛋**
+- `static/motto/mottos.json` — 100 条日系/编程/励志箴言
+- 首页 Page 1 Hero 区 — `#daily-motto-hero` 每日自动从 JSON 取一条（dayOfYear 取模）
+- 首页 Page 2 歌词横幅 — 无音乐时回退显示 `window.DAILY_MOTTO_TEXT`
+- 标题连击彩蛋 — 点击站点标题 Logo 5 次触发浮动文字"你发现了秘密！"（`main.js`）
+
+**Vite 构建**: 通过 (139 modules, 7.20s)
+**Django check**: 0 issues
+**问题**: 无
+**下一步**: 用户验证 → 项目完成
 
 ---
 
@@ -897,6 +926,36 @@ Wave 2 (1个会话) → 合并 + 测试 + 收尾
 
 ---
 
+### 2026-07-13 — 方案 A: Live2D 渲染切换到 Vite ESM 导入
+
+**操作人**: Claude | **分支**: `master`
+
+**问题**: 桌宠不显示。根因是 `pixi-live2d-display` v0.3.1 的 UMD 构建 (`index.min.js`) 有 bug（入口模块 165 不存在，bundle 只有 116 个模块）。同时 live2d.com 官网被墙无法下载官方 SDK。
+
+**解决方案**: 方案 A — 通过 Vite/npm 导入 `pixi-live2d-display`，绕过有 bug 的 UMD 脚本标签。
+
+**改动**:
+- `frontend/package.json` — 新增 `pixi.js@^6.0.0` 依赖 (实际安装 6.5.10)，同时保留已有的 `pixi-live2d-display@^0.4.0`
+- `frontend/src/pet/l2dManager.js` — 重写导入方式：
+  - 旧: `PIXI.live2d.Live2DModel.from()` (依赖全局 UMD 脚本)
+  - 新: `import * as PIXI from 'pixi.js'` + `import { Live2DModel } from 'pixi-live2d-display'`
+  - 公共 API 不变 (`init/destroy/setParam/getParam/setPartOpacity/...`)
+  - 参数/部件访问 (`_coreModel.parameters.values` 等) 通过 `_model.internalModel.coreModel` 桥接，与 Cubism 4 Core API 兼容
+- `templates/share_layout/base.html` — 移除 3 个 UMD script 标签 (`pixi.min.js` / `live2dcubismcore.js` 旧位置 / `index.min.js`)，**保留** `live2dcubismcore.js` (defer) 作为全局 Core 运行时（`pixi-live2d-display` 的 Cubism 4 代码通过全局变量引用 `Live2DCubismCore`）
+- 移除旧 UMD 诊断脚本和 `l2d-diag` div
+
+**技术要点**:
+- `pixi-live2d-display@0.4.0` 的 ESM dist (`dist/index.es.js`) 从 `@pixi/core`/`@pixi/display`/`@pixi/math`/`@pixi/utils` 导入 PIXI 模块 → Vite 自动解析到 `pixi.js@6` 的子包
+- Cubism 4 的 `live2dcubismcore.js` 必须作为 `<script defer>` 全局加载（`pixi-live2d-display` 内部代码访问裸全局变量 `Live2DCubismCore`，不通过 ESM import），且必须在 Vite 模块 bundle 之前执行（defer scripts 在 module scripts 之前执行）
+- `pixi-live2d-display` v0.4.0 peer dependencies (`@pixi/core@^6` 等) 由 `pixi.js@6.5.10` 满足
+
+**Vite 构建**: 通过 (137 modules, 8.14s, main-CNiC6ZOX.js 903KB / gzip 243KB)
+**Django check**: 0 issues
+
+**下一步**: 用户启动 Django 服务器，访问前端验证桌宠是否显示。打开浏览器 console 查看 `[l2d]` 日志。
+
+---
+
 ### 经验教训
 
 **关键流程问题**: 每次会话结束时必须 commit 变更。PROGRESS.md 要求"Git commit — 提交变更"，但 7月11-12日的会话未遵循此规则，导致代码丢失。
@@ -905,3 +964,86 @@ Wave 2 (1个会话) → 合并 + 测试 + 收尾
 - 任何涉及文件修改的会话，结束时必须 `git add` + `git commit`
 - linter 自动修改文件后，必须检查 git diff 确认未丢失内容
 - 可通过 `.git/hooks/pre-commit` 或 linter 配置避免自动覆盖
+
+---
+
+### 2026-07-13 (会话2) — Phase 5 Track A: 桌宠交互修复
+
+**问题**: 桌宠能渲染、能动画，但点击无反应。
+
+**根因分析**:
+1. **DOM 层级问题**: Canvas 在 `#page` 之前定义，`#page` 的 `min-h-screen flex-1` 子元素 `#main` 占据全视口高度，覆盖 Canvas 区域截获 pointer 事件
+2. **PIXI InteractionManager 冲突**: PIXI v6 的 InteractionManager 在 Canvas 上也用 `{ capture: true }` 监听 pointer 事件，与我们的 DOM handler 竞争
+
+**修复**:
+1. `templates/share_layout/base.html`: Canvas 从 `#page` 之前移到 `#page` 之后，z-index 从 10 提升到 60（> 内容区 50，< 对话气泡 100）
+2. `frontend/src/pet/l2dManager.js`: 创建 PIXI.Application 后销毁 `renderer.plugins.interaction`，禁用 PIXI 内置交互系统
+3. `frontend/src/pet/petInteraction.js`: pointer 事件 + `flashCanvas()` 可视化诊断（上次会话的改动）
+
+**构建**: 通过 (main-Bcj8BtIm.js, 890KB / gzip 240KB)
+
+**验证方法**: 刷新页面后点击桌宠 → Canvas 应闪现红色边框（确认事件到达），然后触发对应交互（表情变化/拖拽/缩放）
+
+**待解决**:
+- `/api/pet/state/update/` 403 Forbidden (CSRF/认证问题, 不影响交互功能)
+
+### 2026-07-13 (会话3) — Bug Fix: 背景图片不显示
+
+**问题**: Admin 上传了背景图（亮色+暗色各一张），但页面始终显示纯色背景，背景图完全不出现。
+
+**根因**: `blog/context_processors.py` 的 `background_image_processor` 使用 `values_list('image', flat=True)` 获取图片路径，返回的是原始字段值（如 `backgrounds/custom/img.png`），没有 `/media/` 前缀。浏览器拿到这个路径后尝试从域名根目录加载 → 404，img 元素无内容，用户看到的是 html 元素的纯色背景。
+
+**修复**:
+1. `blog/context_processors.py`: 改用 `img.image.url` 获取完整 URL（含 `/media/` 前缀），并用 `json.dumps()` 替代 Python `str()` 做 JSON 编码
+2. `frontend/src/styles/anime-theme.css`: `.anime-bg-layer` 和 `.anime-bg-overlay` 的 z-index 从 `-1` 改为 `0`，匹配 CLAUDE.md spec 中的 z-index 层级规范
+
+**验证**: context processor 输出 `["/media/backgrounds/custom/Screenshot_2026-04-27_124415.png"]` — URL 含正确前缀，JSON 格式合法
+**构建**: 通过 (main-BxkPPm-E.js, css/main-B6q_4Enl.css)
+
+### 2026-07-13 (会话4) — Bug Fix: Page 2 卡片消失 + 地图标记不显示
+
+**Bug 1: 往下滚时卡片逐渐消失**
+
+根因: `.grid-page` 有 `overflow-y: auto` 内部滚动，当用户在 Page 2 内滚动到顶部/底部边界时，scroll chaining 将滚动传播到 window，改变 `window.scrollY`。若 `scrollY` 降至 `vh * 0.25` 以下，`_doCheck()` 触发 `flipToHero()` → `heroMode=true` → 移除 `card-visible` class → 所有卡片 opacity 过渡到 0。
+
+修复: `.grid-page` 添加 `overscroll-behavior-y: contain` 阻止 scroll chaining，内部滚动不再影响 window.scrollY。
+
+**Bug 2: 首页迷你地图不显示标记点**
+
+根因: `IndexDisplayView.get_context_data()` 没有传递 `map_markers` 和 `map_marker_count` 到模板上下文，模板 `{{ map_markers|safe|default:'[]' }}` 始终返回空数组。
+
+修复: 在 `get_context_data()` 中查询 MapMarker 并传入 `map_markers` (JSON) 和 `map_marker_count`。
+
+**数据问题**: 数据库中唯一标记点"南京"坐标错误 (lat=320238, lng=1184643)，需在 Admin 重新录入（正确值约 lat=32.06, lng=118.79）。若坐标不变，即使代码修复后圆点也会偏离地图可视范围。
+
+---
+
+### 2026-07-13 (会话5) — 桌宠全屏拖拽 + 云朵气泡 + 游戏入口
+
+**操作人**: Claude | **分支**: `master`
+
+**1. 全屏拖拽** (petInteraction.js 重写):
+- 拖拽改为移动整个 Canvas 元素（CSS `left`/`top`），不再限制在框内
+- 位置保存到 localStorage (`pet-position`)
+- 首次拖拽弹回原位，再次拖拽停留新位置
+- Canvas inline style 移除 `right`/`bottom` → 由 JS 动态设置
+
+**2. 云朵气泡美化**:
+- `main.css` 新增 `.cloud-bubble`（小型气泡）和 `.cloud-card`（大型面板）CSS class
+- 使用 `border-radius` 不规则值 + `::before`/`::after` 伪元素圆形凸起模拟云朵轮廓
+- `.cloud-float` 浮动动画 (4s ease-in-out, ±4px)
+- 应用到: 自动触发对话气泡 + 聊天面板 + 设置面板
+
+**3. 游戏入口**:
+- 聊天面板新增"游戏"Tab（3 个游戏卡片：猜拳/接金平糖/百科问答）
+- `chatUI.js` 新增 `launchGame()` 方法 → 发射 `pet:launch-game` 事件
+- `main.js` 新增 `pet:launch-game` 事件处理 → 调用对应 Alpine 组件的 `openGame()`
+- 新增 3 个游戏模态框容器（petRPS/petCandyCatch/petQuiz），含完整 UI：
+  - 猜拳: 3 个 emoji 按钮 + 计分 + 结果展示
+  - 接金平糖: Canvas 画布 + 计时器 + 得分显示
+  - 百科问答: 6 领域选择 + 4 选项按钮 + 正确/错误反馈
+
+**Vite 构建**: 通过 (139 modules, 6.93s)
+**Django check**: 0 issues
+**问题**: 无
+**下一步**: 用户验证桌宠全屏拖拽 + 云朵气泡效果 + 游戏入口; dev mode 需删除 dist/ 目录
