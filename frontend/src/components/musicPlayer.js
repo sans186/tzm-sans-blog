@@ -53,8 +53,6 @@ document.addEventListener('alpine:init', () => {
 
     // 音量控制
     volume: getSavedVolume(),
-    _audioContext: null,
-    _gainNode: null,
 
     get currentSong() {
       return this.playlist[this.currentIndex] || null;
@@ -81,20 +79,8 @@ document.addEventListener('alpine:init', () => {
       if (!audio) return;
       this._audio = audio;
 
-      // 设置 Web Audio API 路由: audio → GainNode → destination
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtx) {
-          this._audioContext = new AudioCtx();
-          this._gainNode = this._audioContext.createGain();
-          this._gainNode.gain.value = this.volume;
-          const source = this._audioContext.createMediaElementSource(audio);
-          source.connect(this._gainNode);
-          this._gainNode.connect(this._audioContext.destination);
-        }
-      } catch (e) {
-        console.warn('Music: Web Audio API unavailable, volume control disabled', e);
-      }
+      // 应用保存的音量
+      audio.volume = this.volume;
 
       audio.addEventListener('timeupdate', () => {
         this.currentTime = audio.currentTime;
@@ -190,8 +176,8 @@ document.addEventListener('alpine:init', () => {
     /* ---- 音量控制 ---- */
     setVolume(v) {
       this.volume = Math.max(0, Math.min(1, parseFloat(v) || 0));
-      if (this._gainNode) {
-        this._gainNode.gain.value = this.volume;
+      if (this._audio) {
+        this._audio.volume = this.volume;
       }
       localStorage.setItem(VOLUME_STORAGE_KEY, this.volume);
     },

@@ -92,3 +92,25 @@ def get_lyric(ncm_id: int) -> dict:
     except requests.RequestException as e:
         logger.warning(f"NCM lyric fetch failed: {e}")
         return {"lrc": "", "tlyric": ""}
+
+
+def search_and_get_lyric(name: str, artist: str = "") -> dict:
+    """根据歌名+歌手搜索 NCM 并获取歌词 — 无需 ncm_id
+
+    Returns: {"lrc": str, "tlyric": str}  失败时返回空字符串
+    """
+    # 用歌名+歌手搜索
+    keyword = f"{name} {artist}".strip()
+    songs = search_songs(keyword, limit=3)
+    if not songs:
+        return {"lrc": "", "tlyric": ""}
+
+    # 尝试匹配最接近的结果
+    best = songs[0]
+    name_lower = name.lower()
+    for s in songs:
+        if s["name"].lower() == name_lower:
+            best = s
+            break
+
+    return get_lyric(best["ncm_id"])

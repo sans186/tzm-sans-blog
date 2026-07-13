@@ -428,7 +428,7 @@ class BlogSettings(models.Model):
 class Song(models.Model):
     """歌曲 — 本地 MP3 + NCM 元数据"""
     name = models.CharField('歌曲名', max_length=200)
-    artist = models.CharField('歌手', max_length=200)
+    artist = models.CharField('歌手', max_length=200, blank=True, default='')
     album = models.CharField('专辑', max_length=200, blank=True)
     cover_url = models.URLField('封面图URL', max_length=500, blank=True)
     mp3_file = models.FileField('MP3文件', upload_to='music/', blank=True, null=True)
