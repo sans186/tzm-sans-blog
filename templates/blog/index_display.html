@@ -494,11 +494,10 @@ html {
 
       {# ====== Row 3: 推荐文章 (3col) + 地图打卡 (1col, 正方) ====== #}
       {% if article_list.0 %}
-      <div class="glass-card overflow-hidden lg:col-span-3">
+      <div class="glass-card overflow-hidden lg:col-span-3 flex flex-col sm:flex-row">
         {% with article=article_list.0 %}
-        <div class="flex flex-col sm:flex-row">
           {% with cover=article.get_cover_url %}
-          <div class="sm:w-2/5 flex-shrink-0 min-h-[180px] overflow-hidden rounded-l-2xl relative
+          <div class="sm:w-2/5 flex-shrink-0 relative
                       bg-gradient-to-br from-purple-200 to-pink-200 dark:from-purple-800 dark:to-pink-800">
             {% if cover %}
             <img src="{{ cover }}" alt="{{ article.title }}"
@@ -537,7 +536,6 @@ html {
               阅读全文 &rarr;
             </a>
           </div>
-        </div>
         {% endwith %}
       </div>
       {% endif %}
