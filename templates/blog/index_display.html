@@ -7,7 +7,7 @@
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 
 <style>
-/* ======== Scroll Snap ======== */
+/* ==================== 全局 Snap 设置 ==================== */
 html {
   scroll-snap-type: y mandatory;
   scroll-behavior: smooth;
@@ -16,7 +16,7 @@ html {
   scroll-snap-align: start;
 }
 
-/* ======== Page 1: Hero ======== */
+/* ==================== Page 1: Hero（全屏居中） ==================== */
 .hero-page {
   height: 100vh;
   display: flex;
@@ -24,16 +24,28 @@ html {
   align-items: center;
   justify-content: center;
   position: relative;
+  overflow: hidden;
 }
+
 .hero-card {
-  width: 420px;
-  max-width: 90vw;
-  padding: 2rem;
+  width: 460px;
+  max-width: 92vw;
+  padding: 2rem 2.5rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
+  /* FLIP 动画由 JS 控制 transform */
+  will-change: transform;
 }
+/* hero → grid 移动动画 */
+.hero-card.animating-to-grid {
+  transition: transform 0.8s cubic-bezier(0.34, 1.2, 0.64, 1);
+}
+.hero-card.animating-to-hero {
+  transition: transform 0.8s cubic-bezier(0.34, 1.2, 0.64, 1);
+}
+
 .hero-avatar {
   width: 5rem;
   height: 5rem;
@@ -47,47 +59,62 @@ html {
   flex-shrink: 0;
   user-select: none;
 }
+
 .hero-name {
   margin-top: 0.85rem;
   font-size: 1.4rem;
   font-weight: 700;
 }
+
 .hero-desc {
   margin-top: 0.3rem;
   font-size: 0.9rem;
 }
+
 .hero-stats {
   display: flex;
   gap: 1.5rem;
   margin-top: 0.85rem;
 }
+
 .hero-stat {
   display: flex;
   flex-direction: column;
   align-items: center;
   line-height: 1.3;
 }
+
 .hero-stat-num {
   font-weight: 700;
   font-size: 1.15rem;
 }
+
 .hero-stat-label {
   font-size: 0.75rem;
 }
+
 .hero-quote {
   margin-top: 0.85rem;
   font-size: 0.85rem;
   font-style: italic;
 }
+
 .hero-socials {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.6rem;
   margin-top: 1.25rem;
+  transition: opacity 0.35s ease-out;
 }
 
-/* ======== Scroll Hint ======== */
+/* 卡片移走后社交图标也隐藏（由 JS 控制 opacity） */
+.hero-socials.socials-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ==================== 滚动指示器 ==================== */
 .scroll-hint {
   position: absolute;
   bottom: 2rem;
@@ -98,27 +125,29 @@ html {
   align-items: center;
   gap: 0.35rem;
   pointer-events: none;
-  animation: hint-pulse 2.4s ease-in-out infinite;
+  transition: opacity 0.4s ease-out;
 }
-@keyframes hint-pulse {
-  0%, 100% { opacity: 0.25; }
-  50% { opacity: 0.85; }
+.scroll-hint.hint-hidden {
+  opacity: 0;
 }
+
 .scroll-hint-chevron {
   width: 1.75rem;
   height: 1.75rem;
   animation: chevron-bob 2.2s ease-in-out infinite;
 }
+
 @keyframes chevron-bob {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(6px); }
 }
+
 .scroll-hint-label {
   font-size: 0.75rem;
   letter-spacing: 0.05em;
 }
 
-/* ======== Social Icon Buttons ======== */
+/* ==================== 社交图标按钮 ==================== */
 .soc-link {
   display: flex;
   align-items: center;
@@ -149,14 +178,32 @@ html {
 .soc-link.gh { background: rgba(110,84,148,0.12); color: rgb(var(--muted-foreground)); }
 .soc-link.gh:hover { box-shadow: 0 0 14px rgba(139,92,246,0.3); }
 
-/* ======== Page 2: Grid ======== */
+/* ==================== Page 2: Grid（可自滚动） ==================== */
 .grid-page {
   height: 100vh;
   overflow-y: auto;
   padding-bottom: 2rem;
 }
 
-/* ======== Intro Grid Card (Square) ======== */
+/* ==================== Grid 卡片浮现动画 ==================== */
+.grid-card {
+  opacity: 0;
+  transition: opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.grid-card.card-visible {
+  opacity: 1;
+}
+
+/* ==================== 搜索框 ==================== */
+.home-search {
+  opacity: 0;
+  transition: opacity 0.5s ease-out 0.1s;
+}
+.home-search.search-visible {
+  opacity: 1;
+}
+
+/* ==================== Page 2 个人信息卡（正方） ==================== */
 .intro-grid-card {
   display: flex;
   flex-direction: column;
@@ -166,6 +213,7 @@ html {
   gap: 0.35rem;
   padding: 0.75rem;
 }
+
 .intro-grid-avatar {
   width: 2.5rem;
   height: 2.5rem;
@@ -178,36 +226,41 @@ html {
   color: #fff;
   flex-shrink: 0;
 }
+
 .intro-grid-name {
   font-size: 0.9rem;
   font-weight: 700;
 }
+
 .intro-grid-stats {
   display: flex;
   gap: 0.65rem;
 }
+
 .intro-grid-stat {
   display: flex;
   flex-direction: column;
   align-items: center;
   line-height: 1.2;
 }
+
 .intro-grid-stat-num {
   font-weight: 700;
   font-size: 0.8rem;
 }
+
 .intro-grid-stat-label {
   font-size: 0.65rem;
 }
 
-/* ======== Music Card (Horizontal, col-span-3) ======== */
+/* ==================== 音乐卡片（横排, col-span-3） ==================== */
 .music-horiz {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 0.6rem 1.25rem;
-  position: relative;
+  gap: 0.75rem;
+  padding: 0.5rem 1.25rem;
 }
+
 .music-horiz-cover {
   width: 3.5rem;
   height: 3.5rem;
@@ -216,10 +269,12 @@ html {
   flex-shrink: 0;
   background: rgb(var(--primary) / 0.15);
 }
+
 .music-horiz-info {
   flex: 1;
   min-width: 0;
 }
+
 .music-horiz-name {
   font-size: 0.95rem;
   font-weight: 600;
@@ -227,6 +282,7 @@ html {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .music-horiz-artist {
   font-size: 0.75rem;
   margin-top: 0.1rem;
@@ -234,12 +290,14 @@ html {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .music-horiz-controls {
   display: flex;
   align-items: center;
   gap: 0.6rem;
   flex-shrink: 0;
 }
+
 .music-horiz-btn {
   width: 2.25rem;
   height: 2.25rem;
@@ -250,22 +308,64 @@ html {
   transition: transform 0.15s ease;
   cursor: pointer;
   border: none;
+  background: transparent;
 }
+
 .music-horiz-btn:hover {
   transform: scale(1.1);
 }
-.music-horiz-progress {
+
+.music-horiz-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.music-horiz-btn:disabled:hover {
+  transform: none;
+}
+
+/* 进度条 — 独立一行，在 music-horiz 下方 */
+.music-progress-bar {
   height: 5px;
   margin: 0 1rem 0.4rem 1rem;
   border-radius: 999px;
   cursor: pointer;
+  background: rgb(var(--foreground) / 0.08);
+}
+
+/* ==================== 歌词横幅 ==================== */
+.lyric-banner {
+  padding: 0.6rem 1.5rem;
+  text-align: center;
+}
+
+/* ==================== 推荐阅读卡片 ==================== */
+.featured-article .article-cover {
+  min-height: 120px;
+}
+
+/* ==================== 迷你地图 ==================== */
+.mini-map-card {
+  position: relative;
+}
+.mini-map-overlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 0.4rem;
+  text-align: center;
+  background: linear-gradient(transparent, rgb(var(--bg-light) / 0.9));
 }
 </style>
 
-<!-- ====== Page 1: Hero (全屏居中) ====== -->
+<!-- ========================= Page 1: Hero ========================= -->
 <section class="snap-page hero-page" id="page-1">
-  <div class="glass-card hero-card">
-    <div class="hero-avatar bg-gradient-to-br from-purple-300 to-pink-300 dark:from-purple-500 dark:to-pink-500"
+  {# 个人信息卡 — 唯一实例，通过 FLIP 移动到 Page 2 #}
+  <div id="hero-card" class="glass-card hero-card"
+       x-ref="heroCard"
+       :class="{ 'animating-to-grid': !heroMode, 'animating-to-hero': heroMode }">
+    <div class="hero-avatar bg-gradient-to-br from-purple-300 to-pink-300
+                dark:from-purple-500 dark:to-pink-500"
          aria-hidden="true">
       {{ SITE_NAME|first|default:'B' }}
     </div>
@@ -292,7 +392,7 @@ html {
     <p class="hero-quote" style="color: rgb(var(--muted-foreground))">
       &#8220;願わくば、その先に光があるように&#8221;
     </p>
-    <div class="hero-socials">
+    <div class="hero-socials" :class="{ 'socials-hidden': !heroMode }">
       <a href="https://space.bilibili.com/1095999316" target="_blank" rel="noopener noreferrer"
          class="soc-link bili" title="B站">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.5 3.5c.8 0 1.5.7 1.5 1.5v5.5c0 2.5-2 5-5.5 5S9 13 9 10.5V5c0-.8.7-1.5 1.5-1.5h8zM8 10c-1.7 0-3 1.3-3 3s1.3 3 3 3V10zm-3 3c0-2.2 1.3-4 3.2-4.7.3 2.7 1.5 5.2 3.3 7-.7.3-1.5.5-2.3.6-2.7.3-4.2-.7-4.2-2.9z"/></svg>
@@ -320,23 +420,25 @@ html {
     </div>
   </div>
 
-  <div class="scroll-hint" aria-hidden="true">
-    <svg class="scroll-hint-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-         style="color: rgb(var(--muted-foreground))">
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+  {# 滚动指示器 #}
+  <div class="scroll-hint" :class="{ 'hint-hidden': !heroMode }" aria-hidden="true">
+    <svg class="scroll-hint-chevron" fill="none" stroke="currentColor"
+         style="color: rgb(var(--muted-foreground))" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M19 9l-7 7-7-7"/>
     </svg>
     <span class="scroll-hint-label" style="color: rgb(var(--muted-foreground))">向下滚动探索</span>
   </div>
 </section>
 
-<!-- ====== Page 2: 搜索框 + 卡片群 ====== -->
+<!-- ========================= Page 2: Grid ========================= -->
 <section class="snap-page grid-page" id="page-2">
   <div class="container mx-auto px-4 max-w-site">
 
-    {# ---- 搜索框 (pt-16 清除 sticky 导航栏) ---- #}
-    <div class="flex justify-center mb-6 pt-16">
-      <form action="{% url 'search' %}" method="get"
-            class="w-full max-w-xl">
+    {# 搜索框 — 翻页后出现 #}
+    <div class="flex justify-center mb-6 pt-16 home-search"
+         :class="{ 'search-visible': !heroMode }">
+      <form action="{% url 'search' %}" method="get" class="w-full max-w-xl">
         <div class="glass-card flex items-center px-5 py-2.5 rounded-full
                     transition-shadow duration-300 hover:shadow-lg">
           <svg class="w-4 h-4 flex-shrink-0" style="color: rgb(var(--muted-foreground))"
@@ -346,21 +448,19 @@ html {
           </svg>
           <input type="search" name="q"
                  class="flex-1 ml-2.5 bg-transparent border-none outline-none text-sm"
-                 style="color: rgb(var(--foreground))"
-                 aria-label="搜索">
+                 style="color: rgb(var(--foreground))" aria-label="搜索">
         </div>
       </form>
     </div>
 
-    {# ---- CSS Grid 主布局 — 4列错落 ---- #}
+    {# Grid 卡片群 #}
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 
-      {# ====== Row 1: 个人信息 (正方, 1col) + 歌曲 (3col) ====== #}
-
-      {# 个人信息卡 — 桌面端 2:1 半高紧凑版 #}
-      <div class="glass-card intro-grid-card aspect-square lg:aspect-[2/1] lg:col-span-1">
-        <div class="intro-grid-avatar bg-gradient-to-br from-purple-300 to-pink-300 dark:from-purple-500 dark:to-pink-500"
-             aria-hidden="true">
+      {# ==== Row 1: 个人信息 (1col, 正方) + 音乐 (3col, 横向) ==== #}
+      <div class="glass-card intro-grid-card aspect-square lg:col-span-1 grid-card"
+           :class="{ 'card-visible': !heroMode }" style="transition-delay: 300ms;">
+        <div class="intro-grid-avatar bg-gradient-to-br from-purple-300 to-pink-300
+                    dark:from-purple-500 dark:to-pink-500" aria-hidden="true">
           {{ SITE_NAME|first|default:'B' }}
         </div>
         <h2 class="intro-grid-name" style="color: rgb(var(--foreground))">
@@ -382,98 +482,86 @@ html {
         </div>
       </div>
 
-      {# 音乐播放器 — 3 列横向布局 #}
-      <!-- PHASE3_MUSIC_CARD -->
-      <div class="glass-card overflow-hidden lg:col-span-3 relative"
+      {# 音乐播放器 — 横向 #}
+      <div class="glass-card overflow-hidden lg:col-span-3 grid-card"
+           :class="{ 'card-visible': !heroMode }" style="transition-delay: 350ms;"
            x-data="{ get music() { return $store.music } }">
         {# 无歌曲 #}
-        <div x-show="!music.playlist.length"
-             class="music-horiz min-h-[80px] justify-center">
+        <div x-show="!music.playlist.length" class="music-horiz justify-center min-h-[80px]">
           <svg class="w-5 h-5" style="color: rgb(var(--primary))" fill="currentColor" viewBox="0 0 24 24">
             <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
           </svg>
           <span class="text-sm font-semibold ml-2" style="color: rgb(var(--foreground))">音乐</span>
         </div>
-        {# 有歌曲: 横向布局 #}
-        <div x-show="music.playlist.length" class="music-horiz">
-          {# 封面 #}
-          <img class="music-horiz-cover"
-               :src="music.currentSong?.cover_url || ''"
-               :alt="music.currentSong?.name || ''"
-               @error="$el.style.display='none'">
-          {# 信息 #}
-          <div class="music-horiz-info">
-            <p class="music-horiz-name" style="color: rgb(var(--foreground))"
-               x-text="music.currentSong?.name || '—'"></p>
-            <p class="music-horiz-artist" style="color: rgb(var(--muted-foreground))"
-               x-text="music.currentSong?.artist || ''"></p>
+        {# 有歌曲 #}
+        <div x-show="music.playlist.length">
+          <div class="music-horiz">
+            <img class="music-horiz-cover"
+                 :src="music.currentSong?.cover_url || ''"
+                 :alt="music.currentSong?.name || ''"
+                 @error="$el.style.display='none'">
+            <div class="music-horiz-info">
+              <p class="music-horiz-name" style="color: rgb(var(--foreground))"
+                 x-text="music.currentSong?.name || '—'"></p>
+              <p class="music-horiz-artist" style="color: rgb(var(--muted-foreground))"
+                 x-text="music.currentSong?.artist || ''"></p>
+            </div>
+            <div class="music-horiz-controls">
+              <button @click="music.prev()" class="music-horiz-btn"
+                      style="color: rgb(var(--primary))" :disabled="!music.hasPrev">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>
+                </svg>
+              </button>
+              <button @click="music.toggle()" class="music-horiz-btn"
+                      style="background: rgb(var(--primary)); color: #fff;">
+                <svg x-show="!music.isPlaying" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M8 5v14l11-7z"/>
+                </svg>
+                <svg x-show="music.isPlaying" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                </svg>
+              </button>
+              <button @click="music.next()" class="music-horiz-btn"
+                      style="color: rgb(var(--primary))" :disabled="!music.hasNext">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
+                </svg>
+              </button>
+            </div>
           </div>
-          {# 控制 #}
-          <div class="music-horiz-controls">
-            {# 上一首 #}
-            <button @click="music.prev()" class="music-horiz-btn"
-                    style="background: rgb(var(--primary) / 0.1); color: rgb(var(--primary))"
-                    :disabled="!music.hasPrev">
-              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>
-              </svg>
-            </button>
-            {# 播放/暂停 #}
-            <button @click="music.toggle()"
-                    class="music-horiz-btn"
-                    style="background: rgb(var(--primary)); color: #fff;">
-              <svg x-show="!music.isPlaying" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M8 5v14l11-7z"/>
-              </svg>
-              <svg x-show="music.isPlaying" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
-              </svg>
-            </button>
-            {# 下一首 #}
-            <button @click="music.next()" class="music-horiz-btn"
-                    style="background: rgb(var(--primary) / 0.1); color: rgb(var(--primary))"
-                    :disabled="!music.hasNext">
-              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
-              </svg>
-            </button>
+          {# 进度条 — 在 music-horiz 外面，独立一行 #}
+          <div class="music-progress-bar"
+               @click="music.seek(($event.offsetX / $event.target.offsetWidth))">
+            <div class="h-full rounded-full transition-all duration-300"
+                 style="background: rgb(var(--primary));"
+                 :style="{ width: (music.progress * 100).toFixed(1) + '%' }"></div>
           </div>
-        </div>
-        {# 底部进度条 (点击跳转) #}
-        <div class="music-horiz-progress"
-             style="background: rgb(var(--foreground) / 0.08);"
-             @click="music.seek(($event.offsetX / $event.target.offsetWidth))">
-          <div class="h-full rounded-full transition-all duration-300"
-               style="background: rgb(var(--primary));"
-               :style="{ width: (music.progress * 100).toFixed(1) + '%' }"></div>
         </div>
       </div>
-      <!-- /PHASE3_MUSIC_CARD -->
 
-      {# ====== Row 2: 歌词横幅 (通栏) ====== #}
-      <div class="glass-card lg:col-span-4 py-2.5 px-6 text-center"
+      {# ==== Row 2: 歌词横幅（通栏） ==== #}
+      <div class="glass-card lg:col-span-4 lyric-banner grid-card"
+           :class="{ 'card-visible': !heroMode }" style="transition-delay: 400ms;"
            x-data="{ get music() { return $store.music } }">
-        <p class="text-lg italic" style="color: rgb(var(--muted-foreground))"
-           x-text="music.currentSong ? (music.currentLrc || '暂无歌词') : '&#8220;願わくば、その先に光があるように&#8221;'"></p>
-        <p class="text-xs mt-1" style="color: rgb(var(--primary))"
+        <p class="text-base italic" style="color: rgb(var(--muted-foreground))"
+           x-text="music.currentSong ? (music.currentLrc || '♫ 暂无歌词') : '&#8220;願わくば、その先に光があるように&#8221;'"></p>
+        <p class="text-xs mt-0.5" style="color: rgb(var(--primary))"
            x-show="music.currentSong"
            x-text="'♫ ' + (music.currentSong?.name || '') + ' — ' + (music.currentSong?.artist || '')"></p>
-        <p class="text-xs mt-1" style="color: rgb(var(--primary))"
-           x-show="!music.currentSong">
-          &mdash; 歌词同步 &middot; 播放音乐时显示 &mdash;
-        </p>
       </div>
 
-      {# ====== Row 3: 推荐文章 (3col) + 地图打卡 (1col, 正方) ====== #}
+      {# ==== Row 3: 推荐文章 (3col) + 地图 (1col, 正方) ==== #}
       {% if article_list.0 %}
-      <div class="glass-card overflow-hidden lg:col-span-3">
+      <div class="glass-card overflow-hidden lg:col-span-3 grid-card featured-article"
+           :class="{ 'card-visible': !heroMode }" style="transition-delay: 450ms;">
         {% with article=article_list.0 %}
-        <div class="flex">
+        <div class="flex flex-col sm:flex-row">
           {% with cover=article.get_cover_url %}
           {% if cover %}
-          <div class="w-1/3 flex-shrink-0">
+          <div class="sm:w-2/5 flex-shrink-0 article-cover">
             <img src="{{ cover }}" alt="{{ article.title }}"
-                 class="w-full h-full object-cover min-h-[120px]" loading="lazy">
+                 class="w-full h-full object-cover" loading="lazy">
           </div>
           {% endif %}
           {% endwith %}
@@ -507,12 +595,12 @@ html {
       </div>
       {% endif %}
 
-      {# 地图打卡 — 静态迷你地图 #}
-      <div class="glass-card overflow-hidden aspect-square lg:col-span-1">
+      {# 地图 — 正方形 #}
+      <div class="glass-card overflow-hidden aspect-square lg:col-span-1 grid-card mini-map-card"
+           :class="{ 'card-visible': !heroMode }" style="transition-delay: 500ms;">
         <a href="{% url 'blog:map' %}" class="block w-full h-full relative">
           <div id="mini-map" style="width:100%;height:100%;"></div>
-          <div class="absolute bottom-0 left-0 right-0 p-2 text-center"
-               style="background: linear-gradient(transparent, rgb(var(--bg-light) / 0.9));">
+          <div class="mini-map-overlay">
             <p class="font-semibold text-sm" style="color: rgb(var(--foreground))">地图打卡</p>
             <p class="text-xs" style="color: rgb(var(--muted-foreground))">
               {{ map_marker_count }} 个足迹
@@ -521,10 +609,11 @@ html {
         </a>
       </div>
 
-      {# ====== Row 4: 3 篇文章 — 错落宽度 ====== #}
+      {# ==== Row 4: 3 篇文章 错落 (1+2+1) ==== #}
       {% for article in article_list|slice:"1:4" %}
       {% if forloop.counter == 1 %}
-      <div class="glass-card p-3 lg:col-span-1">
+      <div class="glass-card p-3 lg:col-span-1 grid-card"
+           :class="{ 'card-visible': !heroMode }" style="transition-delay: 550ms;">
         {% with cover=article.get_cover_url %}
         {% if cover %}
         <div class="h-20 -mx-3 -mt-3 mb-2 rounded-t-2xl overflow-hidden">
@@ -539,13 +628,12 @@ html {
         </span>
         <h4 class="font-semibold text-sm mt-1 line-clamp-2">
           <a href="{{ article.get_absolute_url }}" class="hover:underline"
-             style="color: rgb(var(--foreground))">
-            {{ article.title }}
-          </a>
+             style="color: rgb(var(--foreground))">{{ article.title }}</a>
         </h4>
       </div>
       {% elif forloop.counter == 2 %}
-      <div class="glass-card p-3 lg:col-span-2">
+      <div class="glass-card p-3 lg:col-span-2 grid-card"
+           :class="{ 'card-visible': !heroMode }" style="transition-delay: 600ms;">
         {% with cover=article.get_cover_url %}
         {% if cover %}
         <div class="h-24 -mx-3 -mt-3 mb-2 rounded-t-2xl overflow-hidden">
@@ -565,16 +653,15 @@ html {
         </div>
         <h4 class="font-semibold line-clamp-1">
           <a href="{{ article.get_absolute_url }}" class="hover:underline"
-             style="color: rgb(var(--foreground))">
-            {{ article.title }}
-          </a>
+             style="color: rgb(var(--foreground))">{{ article.title }}</a>
         </h4>
         <p class="text-xs mt-1 line-clamp-2" style="color: rgb(var(--muted-foreground))">
           {{ article.body|custom_markdown|striptags|truncatechars:80 }}
         </p>
       </div>
       {% else %}
-      <div class="glass-card p-3 lg:col-span-1">
+      <div class="glass-card p-3 lg:col-span-1 grid-card"
+           :class="{ 'card-visible': !heroMode }" style="transition-delay: 650ms;">
         {% with cover=article.get_cover_url %}
         {% if cover %}
         <div class="h-20 -mx-3 -mt-3 mb-2 rounded-t-2xl overflow-hidden">
@@ -589,16 +676,15 @@ html {
         </span>
         <h4 class="font-semibold text-sm mt-1 line-clamp-2">
           <a href="{{ article.get_absolute_url }}" class="hover:underline"
-             style="color: rgb(var(--foreground))">
-            {{ article.title }}
-          </a>
+             style="color: rgb(var(--foreground))">{{ article.title }}</a>
         </h4>
       </div>
       {% endif %}
       {% endfor %}
 
-      {# 查看全部 #}
-      <div class="lg:col-span-4 flex items-center justify-center pt-1">
+      {# 查看全部文章 #}
+      <div class="lg:col-span-4 flex items-center justify-center pt-1 grid-card"
+           :class="{ 'card-visible': !heroMode }" style="transition-delay: 700ms;">
         <a href="{% url 'blog:articles' %}"
            class="inline-block glass-card px-6 py-2 text-sm font-medium
                   transition-all duration-300 hover:scale-105"
@@ -611,45 +697,130 @@ html {
   </div>{# end container #}
 </section>
 
-{# PHASE4: 迷你地图 #}
+{# 迷你地图 Leaflet #}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
 (function() {
   var container = document.getElementById('mini-map');
   if (!container) return;
-
   var isDark = document.documentElement.classList.contains('dark');
   var tileUrl = isDark
     ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
     : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
-
   var map = L.map('mini-map', {
-    center: [35.86, 104.19],
-    zoom: 4,
-    scrollWheelZoom: false,
-    dragging: false,
-    doubleClickZoom: false,
-    touchZoom: false,
-    zoomControl: false,
-    attributionControl: false
+    center: [35.86, 104.19], zoom: 4,
+    scrollWheelZoom: false, dragging: false, doubleClickZoom: false,
+    touchZoom: false, zoomControl: false, attributionControl: false
   });
-
-  L.tileLayer(tileUrl, {
-    subdomains: 'abcd',
-    maxZoom: 19
-  }).addTo(map);
-
+  L.tileLayer(tileUrl, { subdomains: 'abcd', maxZoom: 19 }).addTo(map);
   var markers = {{ map_markers|safe|default:'[]' }};
   markers.forEach(function(m) {
     L.circleMarker([m.lat, m.lng], {
-      radius: 5,
-      fillColor: '#a855f7',
-      fillOpacity: 0.8,
-      color: '#fff',
-      weight: 1.5
+      radius: 3, fillColor: '#a855f7', fillOpacity: 0.8, color: '#fff', weight: 1
     }).addTo(map);
   });
 })();
+</script>
+
+{# FLIP 动画 Alpine 组件 #}
+<script>
+document.addEventListener('alpine:init', () => {
+  Alpine.data('homepageScroll', () => ({
+    heroMode: true,
+    heroDX: 0,
+    heroDY: 0,
+    _measured: false,
+    _snapping: false,
+    _ticking: false,
+
+    init() {
+      this.$nextTick(() => this.measureAndSetup());
+      window.addEventListener('resize', () => this.measureAndSetup());
+    },
+
+    /* 测量 hero 位置 → grid 位置 → 计算偏移 */
+    measureAndSetup() {
+      const card = this.$refs.heroCard;
+      if (!card) return;
+
+      // 强制无 transform 状态读取 grid 自然位置
+      card.style.transition = 'none';
+      card.style.transform = 'none';
+      void card.offsetHeight;
+
+      // 获取 Page 1 居中位置
+      const vw = window.innerWidth, vh = window.innerHeight;
+      const heroRect = card.getBoundingClientRect();
+      const heroCX = heroRect.left + heroRect.width / 2;
+      const heroCY = heroRect.top + heroRect.height / 2;
+
+      // 获取 Page 2 grid 中个人信息卡的位置
+      const gridCard = document.querySelector('.intro-grid-card');
+      let gridCX = heroCX, gridCY = heroCY;
+      if (gridCard) {
+        const gRect = gridCard.getBoundingClientRect();
+        // grid 卡片在 Page 2，需要考虑到 scroll offset
+        gridCX = gRect.left + gRect.width / 2;
+        gridCY = gRect.top + gRect.height / 2 - vh; // 减去 Page 2 的偏移
+      }
+
+      this.heroDX = gridCX - heroCX;
+      this.heroDY = gridCY - heroCY;
+      this._measured = true;
+
+      // 恢复 transition 状态
+      card.style.transition = '';
+      void card.offsetHeight;
+    },
+
+    onScroll() {
+      if (!this._measured) return;
+      if (this._snapping) return;
+      if (!this._ticking) {
+        this._ticking = true;
+        requestAnimationFrame(() => {
+          this._doCheck();
+          this._ticking = false;
+        });
+      }
+    },
+
+    _doCheck() {
+      const sy = window.scrollY;
+      const vh = window.innerHeight;
+      const threshold = vh * 0.4;
+      const hysteresisDown = vh * 0.4;
+      const hysteresisUp = vh * 0.25;
+
+      // 如果用户正在 Page 2 内滚动（scrollY > vh 附近），不触发翻回
+      if (sy > vh * 0.8 && this.heroMode === false) return;
+      // 如果用户在 Page 1 顶部，不触发翻页
+      if (sy < vh * 0.1 && this.heroMode === true) return;
+
+      if (sy > hysteresisDown && this.heroMode) {
+        this.flipToGrid();
+      } else if (sy < hysteresisUp && !this.heroMode) {
+        this.flipToHero();
+      }
+    },
+
+    flipToGrid() {
+      this.heroMode = false;
+      this._snapping = true;
+      // 磁性翻页到 Page 2
+      window.scrollTo({ top: window.innerHeight, behavior: 'smooth' });
+      setTimeout(() => { this._snapping = false; }, 900);
+    },
+
+    flipToHero() {
+      this.heroMode = true;
+      this._snapping = true;
+      // 磁性翻回 Page 1
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setTimeout(() => { this._snapping = false; }, 900);
+    },
+  }));
+});
 </script>
 {% endblock %}
