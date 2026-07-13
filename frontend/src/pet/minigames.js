@@ -418,6 +418,19 @@ export function petQuiz() {
       return QUIZ_CATEGORIES.find(c => c.id === this.category)?.label || '历史';
     },
 
+    chooseCategory(id) {
+      this.category = id;
+      // 保存到服务器 PetState
+      import('./chatService.js').then(m => {
+        m.updatePetState({ quiz_category: id });
+      });
+      // 同步到本地 growthSystem state
+      import('./growthSystem.js').then(m => {
+        const state = m.getState();
+        if (state) state.quizCategory = id;
+      });
+    },
+
     openGame() {
       this.open = true;
       this.phase = 'idle';
