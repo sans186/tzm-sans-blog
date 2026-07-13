@@ -59,6 +59,8 @@ const S = {
   _hiddenTime: 0,
   // Konami
   _konamiIdx: 0,
+  // Theme handler ref (must be stable for removeEventListener)
+  _onThemeChange: null,
   // Cleanup refs
   _unsubs: [],
   _timers: [],
@@ -188,7 +190,13 @@ function onPageEnter(path) {
     S._onArticlePage = true;
     later(() => {
       if (S._onArticlePage && !S.isChatOpen) {
-        bubble('这篇文章很有意思呢！需要我给你总结一下要点吗？');
+        const titleEl = document.querySelector('h1.article-title, .article-header h1, h1[itemprop="headline"]');
+        const title = titleEl ? titleEl.textContent.trim() : '';
+        if (title && title.length < 60) {
+          bubble(`这篇文章讲的是关于《${title}》的，需要我给你总结一下要点吗？`);
+        } else {
+          bubble('这篇文章很有意思呢！需要我给你总结一下要点吗？');
+        }
       }
     }, 10000);
   } else if (path.includes('/gallery/') && !path.includes('/upload')) {
@@ -310,7 +318,23 @@ function checkHoliday() {
   } else if (map[`${m}-${d}`]) {
     bubble(map[`${m}-${d}`]);
   }
+  // #48 用户生日 — 需要 PetState 中记录用户生日，暂未实现
+  // #49 春节（农历正月初一）、#51 中秋节（农历八月十五）— 需要农历计算库，暂未实现
 }
+
+// #17-22 天气触发 — 需要接入天气API获取用户IP所在城市天气，暂未实现
+// 实现时需要:
+//   1. 后端 IP→城市 查询接口
+//   2. 天气 API (如 OpenWeatherMap / 和风天气)
+//   3. 前端调用后根据 weather.type 匹配以下文本:
+//
+//   天气映射表 (待接入后使用):
+//   下雨:     '外面好像下雨了…今天躲在房间里看博客很舒服吧！'
+//   下雪:     '下雪了呢！好浪漫～去窗边看看雪景怎么样？'
+//   晴天(夏): '今天外面好热！还是待在家里吹空调看博客最棒了～'
+//   晴天(冬): '今天阳光真好！不过别忘了出去晒晒太阳哦～'
+//   阴天:     '天阴沉沉的…不过没关系，我陪你一起看文章解闷！'
+//   台风/暴雨: '外面风好大！今天千万别出门，安全第一！'
 
 // #54-64 随机闲聊 (每5分钟 10%概率)
 function checkRandomChatter() {
@@ -326,7 +350,7 @@ function checkRandomChatter() {
   // #64: 15分钟无交互
   if (m >= 15 && S.idleChatterCount < 2) {
     bubble('你是不是把我忘了…（委屈）');
-    expression('委屈');
+    expression('sad');
     S.idleChatterCount++;
     return;
   }
@@ -460,7 +484,8 @@ export function init() {
 
   window.addEventListener('scroll', onScroll, { passive: true });
   document.addEventListener('visibilitychange', onVisibility);
-  window.addEventListener('theme-change', e => onThemeChange(e.detail?.theme));
+  S._onThemeChange = e => onThemeChange(e.detail?.theme);
+  window.addEventListener('theme-change', S._onThemeChange);
   document.addEventListener('keydown', onKonamiKey);
   window.addEventListener('online', onOnline);
   window.addEventListener('offline', onOffline);
@@ -514,7 +539,10 @@ export function destroy() {
   clearInterval(_intervalId);
   window.removeEventListener('scroll', onScroll);
   document.removeEventListener('visibilitychange', onVisibility);
-  window.removeEventListener('theme-change', e => onThemeChange(e.detail?.theme));
+  if (S._onThemeChange) {
+    window.removeEventListener('theme-change', S._onThemeChange);
+    S._onThemeChange = null;
+  }
   document.removeEventListener('keydown', onKonamiKey);
   window.removeEventListener('online', onOnline);
   window.removeEventListener('offline', onOffline);

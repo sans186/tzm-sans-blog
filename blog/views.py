@@ -782,10 +782,22 @@ class PetChatView(View):
         history = body.get('history', [])
         blog_setting = get_blog_setting()
         memory = ps.memory if ps.memory_enabled else None
+
+        from blog.models import Article, Category
+        article_count = Article.objects.filter(status='p', type='a').count()
+        categories = ', '.join(Category.objects.values_list('name', flat=True)[:10])
+        site_info = f"""【本站信息卡 — 仅在用户询问相关问题时参考】
+- 文章总数: {article_count}
+- 分类: {categories}
+- 站长: sans186
+- 技术栈: Django + Alpine.js + Tailwind CSS
+- 功能: 文章/相册/音乐/地图打卡/桌宠AI"""
+
         system_prompt = build_system_prompt(
             blog_setting.site_name,
             blog_setting.site_description or '',
             f"https://{request.get_host()}",
+            site_info,
             memory
         )
         messages = [{"role": "system", "content": system_prompt}]

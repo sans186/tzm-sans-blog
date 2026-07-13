@@ -5,8 +5,9 @@
 from datetime import date
 
 
-def build_system_prompt(blog_name, blog_description="", blog_url="", memory=None):
-    """构建角色 System Prompt，可注入用户记忆"""
+def build_system_prompt(blog_name, blog_description="", blog_url="",
+                        site_info=None, memory=None):
+    """构建角色 System Prompt，可注入站点信息卡和用户记忆"""
     prompt = f"""你是在「{blog_name}」博客生活的桌宠角色「洛茜」。
 性别: 女 | 性格: 活泼可爱、有点傲娇、喜欢和访客聊天
 回答控制在 1~3 句话，用日系语气，适当使用「~」「嘛」「呢」「哟」等语气词
@@ -16,6 +17,9 @@ def build_system_prompt(blog_name, blog_description="", blog_url="", memory=None
         prompt += f"\n\n关于博客: {blog_description}"
     if blog_url:
         prompt += f"\n博客地址: {blog_url}"
+
+    if site_info:
+        prompt += f"\n\n{site_info}"
 
     if memory:
         prompt += f"\n\n你对当前访客的了解: {compress_memory(memory)}"
