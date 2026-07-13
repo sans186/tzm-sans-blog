@@ -498,17 +498,18 @@ html {
         {% with article=article_list.0 %}
         <div class="flex flex-col sm:flex-row">
           {% with cover=article.get_cover_url %}
-          <div class="sm:w-2/5 flex-shrink-0 min-h-[140px] sm:min-h-0 relative overflow-hidden">
+          <div class="sm:w-2/5 flex-shrink-0 min-h-[180px] overflow-hidden rounded-l-2xl relative
+                      bg-gradient-to-br from-purple-200 to-pink-200 dark:from-purple-800 dark:to-pink-800">
             {% if cover %}
             <img src="{{ cover }}" alt="{{ article.title }}"
-                 class="absolute inset-0 w-full h-full object-cover" loading="lazy">
-            {% else %}
-            <div class="absolute inset-0 bg-gradient-to-br from-purple-200 to-pink-200 dark:from-purple-800 dark:to-pink-800 flex items-center justify-center">
-              <svg class="w-10 h-10" style="color: rgb(var(--primary) / 0.4)" fill="currentColor" viewBox="0 0 24 24">
+                 class="absolute inset-0 w-full h-full object-cover z-10" loading="lazy"
+                 @error="$el.remove()">
+            {% endif %}
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <svg class="w-10 h-10" style="color: rgb(var(--primary) / 0.35)" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
               </svg>
             </div>
-            {% endif %}
           </div>
           {% endwith %}
           <div class="flex-1 p-3 min-w-0">
