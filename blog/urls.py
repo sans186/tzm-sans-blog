@@ -134,6 +134,10 @@ urlpatterns = [
         views.TokenStatusView.as_view(),
         name='pet_token_status'),
     path(
+        'api/pet/weather/',
+        views.PetWeatherView.as_view(),
+        name='pet_weather'),
+    path(
         'api/articles/meta/',
         views.ArticleMetaView.as_view(),
         name='articles_meta'),

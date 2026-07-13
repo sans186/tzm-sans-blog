@@ -7,7 +7,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count
 from django.core.paginator import Paginator
-from django.http import HttpResponse, HttpResponseForbidden
+from django.http import FileResponse, HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.shortcuts import render
@@ -580,11 +580,10 @@ class PhotoUploadView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
 # [PHASE2_END]
 
 # [PHASE3] 音乐模块 API 视图
-from django.http import JsonResponse
 from django.contrib.admin.views.decorators import staff_member_required
 from django.utils.decorators import method_decorator
 from django.views import View
-from blog.music_service import search_songs, get_song_detail, get_lyric
+from blog.music_service import search_songs, get_song_detail, get_lyric, search_and_get_lyric
 
 
 class PlaylistView(View):
@@ -609,14 +608,25 @@ class PlaylistView(View):
 
 
 class LyricView(View):
-    """GET /api/music/lyric/<song_id>/ — 返回 LRC 歌词"""
+    """GET /api/music/lyric/<song_id>/ — 返回 LRC 歌词, DB 无缓存时自动从 NCM 抓取"""
 
     def get(self, request, song_id):
         song = get_object_or_404(Song, pk=song_id, is_active=True)
-        return JsonResponse({
-            "lrc": song.lrc_lyric,
-            "tlyric": song.tlyric,
-        })
+        lrc = song.lrc_lyric
+        tlyric = song.tlyric
+
+        # 数据库无缓存歌词 → 根据歌名+歌手去 NCM 搜索
+        if not lrc and not tlyric and song.name:
+            result = search_and_get_lyric(song.name, song.artist)
+            if result["lrc"] or result["tlyric"]:
+                lrc = result["lrc"]
+                tlyric = result["tlyric"]
+                # 缓存到数据库，下次直接命中
+                song.lrc_lyric = lrc
+                song.tlyric = tlyric
+                song.save(update_fields=['lrc_lyric', 'tlyric'])
+
+        return JsonResponse({"lrc": lrc, "tlyric": tlyric})
 
 
 @method_decorator(staff_member_required, name='dispatch')
@@ -662,14 +672,15 @@ class NcmFetchView(View):
 
 
 class MusicStreamView(View):
-    """GET /api/music/stream/<song_id>/ — 返回本地 MP3 文件流"""
+    """GET /api/music/stream/<song_id>/ — 直接返回本地 MP3 文件"""
 
     def get(self, request, song_id):
         song = get_object_or_404(Song, pk=song_id, is_active=True)
         if song.mp3_file:
-            return HttpResponse(
-                '', status=302,
-                headers={'Location': song.mp3_file.url, 'Cache-Control': 'no-cache'})
+            response = FileResponse(song.mp3_file.open('rb'), content_type='audio/mpeg')
+            response['Accept-Ranges'] = 'bytes'
+            response['Cache-Control'] = 'no-cache'
+            return response
         return JsonResponse({"error": "No audio file"}, status=503)
 # [PHASE3_END]
 
@@ -912,6 +923,25 @@ class TokenStatusView(View):
             'limit': limit,
             'exhausted': exhausted,
             'level': ps.level,
+        })
+
+
+class PetWeatherView(View):
+    """GET /api/pet/weather/ — 返回当前天气信息"""
+    def get(self, request):
+        from blog.pet_utils import fetch_weather, get_client_ip, get_weather_bubble
+        ip = get_client_ip(request)
+        weather = fetch_weather(ip)
+        if not weather:
+            return JsonResponse({'available': False})
+        bubble = get_weather_bubble(weather['type'], weather.get('temp', ''))
+        return JsonResponse({
+            'available': True,
+            'type': weather['type'],
+            'temp': weather['temp'],
+            'icon': weather['icon'],
+            'windDir': weather.get('windDir', ''),
+            'bubble': bubble,
         })
 
 

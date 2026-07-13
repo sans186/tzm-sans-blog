@@ -61,6 +61,8 @@ const S = {
   _konamiIdx: 0,
   // Theme handler ref (must be stable for removeEventListener)
   _onThemeChange: null,
+  // One-shot guards
+  _weatherChecked: false,
   // Cleanup refs
   _unsubs: [],
   _timers: [],
@@ -322,19 +324,19 @@ function checkHoliday() {
   // #49 春节（农历正月初一）、#51 中秋节（农历八月十五）— 需要农历计算库，暂未实现
 }
 
-// #17-22 天气触发 — 需要接入天气API获取用户IP所在城市天气，暂未实现
-// 实现时需要:
-//   1. 后端 IP→城市 查询接口
-//   2. 天气 API (如 OpenWeatherMap / 和风天气)
-//   3. 前端调用后根据 weather.type 匹配以下文本:
-//
-//   天气映射表 (待接入后使用):
-//   下雨:     '外面好像下雨了…今天躲在房间里看博客很舒服吧！'
-//   下雪:     '下雪了呢！好浪漫～去窗边看看雪景怎么样？'
-//   晴天(夏): '今天外面好热！还是待在家里吹空调看博客最棒了～'
-//   晴天(冬): '今天阳光真好！不过别忘了出去晒晒太阳哦～'
-//   阴天:     '天阴沉沉的…不过没关系，我陪你一起看文章解闷！'
-//   台风/暴雨: '外面风好大！今天千万别出门，安全第一！'
+// #17-22 天气触发 — 从后端获取天气数据后匹配预设文本
+function checkWeather() {
+  if (S._weatherChecked) return;
+  S._weatherChecked = true;
+  fetch('/api/pet/weather/')
+    .then(r => r.json())
+    .then(data => {
+      if (data.available && data.bubble) {
+        bubble(data.bubble);
+      }
+    })
+    .catch(() => {});
+}
 
 // #54-64 随机闲聊 (每5分钟 10%概率)
 function checkRandomChatter() {
@@ -514,6 +516,7 @@ export function init() {
   later(checkReferrer, 2000);
   later(() => checkHoliday(), 1000);
   later(() => onPageEnter(S.currentPath), 1200);
+  later(() => checkWeather(), 3000);  // 天气 API 稍晚调用，避免阻塞首屏
 
   // 文章点击监听 (首页)
   document.body.addEventListener('click', e => {
