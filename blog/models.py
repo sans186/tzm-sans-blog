@@ -180,13 +180,11 @@ class Article(BaseModel):
         return Article.objects.filter(id__lt=self.id, status='p').first()
 
     def get_first_image_url(self):
-        """
-        Get the first image url from article.body.
-        :return:
-        """
-        match = re.search(r'!\[.*?\]\((.+?)\)', self.body)
+        """从文章 body (Markdown) 中提取第一张图片的 URL, 不含 title 属性"""
+        match = re.search(r'!\[.*?\]\((.+?)(?:\s+"[^"]*")?\)', self.body)
         if match:
-            return match.group(1)
+            url = match.group(1).replace('\\', '/')
+            return url
         return ""
 
     def get_cover_url(self):
