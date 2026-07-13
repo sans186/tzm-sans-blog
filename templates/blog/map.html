@@ -1,0 +1,69 @@
+{% extends 'share_layout/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-6 max-w-site relative">
+  {# 关闭按钮 — 返回首页 #}
+  <a href="/"
+     class="absolute top-4 right-4 z-[1000] w-9 h-9 rounded-full flex items-center justify-center
+            bg-[rgb(var(--bg-light)/0.85)] dark:bg-[rgb(var(--bg-dark)/0.85)]
+            backdrop-blur-md border border-[rgb(var(--foreground)/0.15)]
+            hover:bg-[rgb(var(--primary)/0.15)] hover:border-[rgb(var(--primary))]
+            transition-all duration-200 shadow-lg"
+     title="返回首页">
+    <svg class="w-4 h-4" style="color: rgb(var(--foreground))" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+    </svg>
+  </a>
+
+  <div class="glass-card p-0 overflow-hidden" style="height: calc(100vh - 200px); min-height: 500px;">
+    <div id="map" style="width: 100%; height: 100%;"></div>
+  </div>
+</div>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+<script>
+(function() {
+  var isDark = document.documentElement.classList.contains('dark');
+  // Voyager: 柔和暖色调，亮色模式下清晰 – 暗色模式下同等使用
+  var tileUrl = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+
+  var map = L.map('map', {
+    center: [35.86, 104.19],
+    zoom: 5,
+    scrollWheelZoom: true,
+    zoomControl: true
+  });
+
+  L.tileLayer(tileUrl, {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> contributors &copy; <a href="https://carto.com/">CARTO</a>',
+    subdomains: 'abcd',
+    maxZoom: 19
+  }).addTo(map);
+
+  var markers = {{ markers|safe|default:'[]' }};
+  markers.forEach(function(m) {
+    var marker = L.marker([m.lat, m.lng]).addTo(map);
+    var popupHtml = '<div style="min-width:180px;font-family:inherit;">' +
+      '<h3 style="margin:0 0 4px;font-size:15px;font-weight:600;">' + m.name + '</h3>';
+    if (m.visit_date) {
+      popupHtml += '<p style="margin:0 0 2px;font-size:12px;color:var(--muted-foreground,#888);">' + m.visit_date + '</p>';
+    }
+    if (m.description) {
+      popupHtml += '<p style="margin:4px 0 0;font-size:13px;line-height:1.5;">' + m.description + '</p>';
+    }
+    popupHtml += '</div>';
+    marker.bindPopup(popupHtml);
+  });
+
+  // 监听暗色模式切换 → 无需换瓦片, Voyager 通用
+  window.addEventListener('theme-change', function(e) {
+    // Voyager 亮暗通用，无需切换
+  });
+})();
+</script>
+{% endblock %}

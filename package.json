@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "live2dcubism": "^1.0.0",
+    "live2dcubismcore": "^1.0.2"
+  }
+}

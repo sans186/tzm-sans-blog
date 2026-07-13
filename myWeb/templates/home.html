@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block body_class %}page-home{% endblock %}
+
+{% block content %}
+<div class="home-container">
+    <div class="hero">
+        <div class="nav-card">
+            <div class="nav-card-inner">
+                <a href="{{ url_for('anime.anime_page') }}" class="nav-btn anime-btn">动画</a>
+                <a href="{{ url_for('main.game') }}" class="nav-btn game-btn">游戏</a>
+                <a href="{{ url_for('about.about') }}" class="nav-btn about-btn">关于我</a>
+            </div>
+        </div>
+        <div class="social-links">
+            <a href="https://space.bilibili.com/1095999316" target="_blank" class="social-icon" title="B站">
+                <img src="{{ url_for('static', filename='images/bilibili.png') }}" alt="B站">
+            </a>
+            <a href="https://www.douyin.com/user/self" target="_blank" class="social-icon" title="抖音">
+                <img src="{{ url_for('static', filename='images/douyin.png') }}" alt="抖音">
+            </a>
+            <a href="https://www.xiaohongshu.com/user/profile/63fb5a34000000001400f921" target="_blank" class="social-icon" title="小红书">
+                <img src="{{ url_for('static', filename='images/xiaohongshu.png') }}" alt="小红书">
+            </a>
+            <a href="https://www.zhihu.com/people/sans-51-55" target="_blank" class="social-icon" title="知乎">
+                <img src="{{ url_for('static', filename='images/zhihu.png') }}" alt="知乎">
+            </a>
+             <a href="https://weibo.com/u/7091908544" target="_blank" class="social-icon" title="微博">
+                <img src="{{ url_for('static', filename='images/weibo.png') }}" alt="微博">
+            </a>
+        </div>
+    </div>
+
+    <div class="log-section">
+        <div class="home-categories">
+            <a href="{{ url_for('log.log_list_by_category', category='生活') }}" class="category-card life-card">
+                <img src="{{ url_for('static', filename='images/live_cover.png') }}" alt="生活" class="category-cover">
+                <div class="category-label">生活</div>
+            </a>
+            <a href="{{ url_for('log.log_list_by_category', category='学习') }}" class="category-card study-card">
+                <img src="{{ url_for('static', filename='images/study_cover.png') }}" alt="学习" class="category-cover">
+                <div class="category-label">学习</div>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

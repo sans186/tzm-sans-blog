@@ -1,0 +1,39 @@
+{% extends "admin/admin_base.html" %}
+{% block title %}日志管理{% endblock %}
+{% block page_title %}日志管理{% endblock %}
+{% block admin_content %}
+<div class="admin-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+        <h2 style="margin-bottom:0; border-left:none; padding-left:0;">日志列表 ({{ logs|length }})</h2>
+        <a href="{{ url_for('log.new_log') }}" class="admin-btn admin-btn-primary">+ 新建日志</a>
+    </div>
+    <table class="admin-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>标题</th>
+                <th>分区</th>
+                <th>创建时间</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in logs %}
+            <tr>
+                <td>{{ log.id }}</td>
+                <td>{{ log.title }}</td>
+                <td>{{ log.category }}</td>
+                <td>{{ log.created_time }}</td>
+                <td class="actions-cell">
+                    <a href="{{ url_for('log.edit_log', log_id=log.id) }}" class="admin-btn admin-btn-primary admin-btn-sm">编辑</a>
+                    <form method="POST" action="{{ url_for('log.delete_log', log_id=log.id) }}" style="display:inline;" onsubmit="return confirm('确定删除？');">
+                        <button type="submit" class="admin-btn admin-btn-danger admin-btn-sm">删除</button>
+                    </form>
+                    <a href="{{ url_for('admin.manage_comments', log_id=log.id) }}" class="admin-btn admin-btn-sm" style="background:rgba(199,168,141,0.15); color:#5c4b3c; border:none;">评论</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

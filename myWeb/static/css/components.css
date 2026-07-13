@@ -1,0 +1,212 @@
+/*
+ * Component Styles
+ * 组件样式（图片、表格、代码块等）
+ */
+
+/* ========== 图片样式 ========== */
+.detail-content img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 14px;
+    margin: 15px 0;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+/* ========== 内联代码 ========== */
+.detail-content :not(pre) > code {
+    background-color: rgba(175,184,193,0.12);
+    color: #24292f;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: 'Consolas', 'Monaco', 'SFMono-Regular', 'Liberation Mono', 'Courier New', monospace;
+    font-size: 0.875em;
+    border: none;
+}
+
+/* ========== 代码块容器（新式 Pygments 风格） ========== */
+.detail-content .codehilite {
+    position: relative;
+    margin: 1.5em 0;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.detail-content .codehilite pre {
+    background-color: #0d1117;
+    padding: 16px;
+    overflow-x: auto;
+    margin: 0;
+    font-family: 'Consolas', 'Monaco', 'SFMono-Regular', 'Liberation Mono', 'Courier New', monospace;
+    font-size: 13.6px;
+    line-height: 1.5;
+    border-radius: 6px;
+    border: 1px solid #30363d;
+    white-space: pre;
+    word-wrap: normal;
+}
+
+.detail-content .codehilite pre code {
+    background: transparent;
+    padding: 0;
+    color: #e6edf3;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    white-space: pre;
+    word-wrap: normal;
+    border: none;
+}
+
+/* ========== 传统代码块（无 Pygments，兼容旧内容） ========== */
+.detail-content pre:not(.codehilite pre) {
+    background-color: #0d1117;
+    padding: 16px;
+    border-radius: 6px;
+    overflow-x: auto;
+    margin: 1.5em 0;
+    border: 1px solid #30363d;
+    position: relative;
+    white-space: pre;
+    word-wrap: normal;
+    box-shadow: none;
+}
+
+.detail-content pre:not(.codehilite pre) code {
+    background: transparent;
+    padding: 0;
+    color: #e6edf3;
+    font-family: 'Consolas', 'Monaco', 'SFMono-Regular', 'Liberation Mono', 'Courier New', monospace;
+    font-size: 13.6px;
+    line-height: 1.5;
+    white-space: pre;
+    word-wrap: normal;
+    border: none;
+}
+
+/* 代码块语言标签 */
+.detail-content .codehilite pre[data-language]::before {
+    content: attr(data-language);
+    position: absolute;
+    top: 0;
+    right: 12px;
+    color: #8b949e;
+    font-size: 12px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    line-height: 28px;
+}
+
+/* 传统代码块语言标签 */
+.detail-content > pre[data-language]::before {
+    content: attr(data-language);
+    position: absolute;
+    top: 0;
+    right: 12px;
+    color: #8b949e;
+    font-size: 12px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    line-height: 28px;
+}
+
+/* 代码块复制按钮 */
+.code-block-header {
+    display: flex;
+    justify-content: flex-end;
+    background: #151b23;
+    border: 1px solid #30363d;
+    border-bottom: none;
+    padding: 4px 12px;
+    border-radius: 6px 6px 0 0;
+}
+
+.copy-btn {
+    background: transparent;
+    border: none;
+    color: #8b949e;
+    cursor: pointer;
+    font-size: 12px;
+    padding: 2px 10px;
+    border-radius: 4px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    transition: color 0.2s;
+}
+
+.copy-btn:hover {
+    color: #e6edf3;
+}
+
+/* 代码块滚动条 */
+.detail-content pre::-webkit-scrollbar {
+    height: 8px;
+}
+
+.detail-content pre::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.detail-content pre::-webkit-scrollbar-thumb {
+    background: #30363d;
+    border-radius: 4px;
+}
+
+.detail-content pre::-webkit-scrollbar-thumb:hover {
+    background: #8b949e;
+}
+
+/* ========== 引用块 ========== */
+.detail-content blockquote {
+    border-left: 4px solid #c7a88d;
+    padding: 1em 1.5em;
+    margin: 1.5em 0;
+    background-color: rgba(199, 168, 141, 0.05);
+    border-radius: 0 8px 8px 0;
+    color: #5c4b3c;
+}
+
+.detail-content blockquote p {
+    text-indent: 0;
+    margin: 0;
+}
+
+/* ========== 表格 ========== */
+.detail-content table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 1.2em 0;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+.detail-content th,
+.detail-content td {
+    border: 1px solid #e0d3c5;
+    padding: 10px 14px;
+    text-align: left;
+}
+
+.detail-content th {
+    background-color: rgba(199,168,141,0.15);
+    font-weight: bold;
+    color: #5c4b3c;
+}
+
+.detail-content tr:nth-child(even) td {
+    background-color: rgba(199,168,141,0.04);
+}
+
+/* ========== 段落间距（紧凑，无首行缩进） ========== */
+.detail-content p {
+    margin: 0 0 0.75em;
+    text-indent: 0;
+}
+
+.detail-content p:last-child {
+    margin-bottom: 0;
+}
+
+/* ========== 水平分割线 ========== */
+.detail-content hr {
+    border: none;
+    border-top: 1px solid rgba(199,168,141,0.3);
+    margin: 2em 0;
+}
