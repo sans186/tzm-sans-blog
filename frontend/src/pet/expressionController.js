@@ -84,6 +84,7 @@ function applyCssEffect(name) {
   const effect = CSS_EFFECTS[name] || CSS_EFFECTS.neutral;
   _currentCssEffect = name;
 
+  // Apply transform/filter to canvas via style
   if (effect.transform !== undefined) canvas.style.transform = effect.transform;
   if (effect.filter !== undefined) canvas.style.filter = effect.filter;
   if (effect.transition) canvas.style.transition = effect.transition;
@@ -124,6 +125,7 @@ export const EXPRESSIONS = {
     },
     parts: { Part6: 1.0 },  // 星星眼
     css: 'happy',
+    // 开心: 触发快速眨眼
     triggerBlink: true,
   },
   angry: {
@@ -197,6 +199,7 @@ function loop(now) {
   _blinkElapsed += dt;
 
   if (_blinkPhase === 0) {
+    // Idle — wait for next blink
     if (_blinkElapsed >= _nextBlinkTime) {
       _blinkPhase = 1;
       _blinkElapsed = 0;
@@ -216,7 +219,7 @@ function loop(now) {
     if (p >= 1) {
       _blinkPhase = 0;
       _blinkElapsed = 0;
-      _nextBlinkTime = 2.0 + Math.random() * 5.0;
+      _nextBlinkTime = 2.0 + Math.random() * 5.0;  // 2-7 seconds
     }
   }
 
@@ -244,7 +247,7 @@ function loop(now) {
     }
   }
 
-  // Expression part — direct apply
+  // Expression part — direct apply (parts snap for quick visual feedback)
   for (const [id, tgt] of Object.entries(_targetParts)) {
     setPartOpacity(id, tgt.opacity);
     delete _targetParts[id];
@@ -267,9 +270,11 @@ export function init() {
   _targetParts = {};
   _animId = requestAnimationFrame(loop);
 
+  // Listen for mouse move for head tracking
   window.addEventListener('mousemove', _onMouseMove);
   eventBus.on('pet:expression', setExpression);
 
+  // Init CSS effects neutral
   later(() => applyCssEffect('neutral'), 500);
 
   return true;
@@ -290,8 +295,8 @@ export function destroy() {
 function _onMouseMove(e) {
   const cx = window.innerWidth / 2;
   const cy = window.innerHeight / 2;
-  _mouseX = ((e.clientX - cx) / cx);
-  _mouseY = ((e.clientY - cy) / cy) * 0.5;
+  _mouseX = ((e.clientX - cx) / cx);       // -1..1
+  _mouseY = ((e.clientY - cy) / cy) * 0.5; // -0.5..0.5
 }
 
 /** 设置预设表情（平滑过渡 + CSS 辅助效果）
@@ -300,9 +305,12 @@ export function setExpression(name) {
   const expr = EXPRESSIONS[name];
   if (!expr) return;
 
+  // Reset to neutral param targets first
   for (const [id, value] of Object.entries(EXPRESSIONS.neutral.params)) {
     _targetParams[id] = { value, speed: LERP_SPEED_DEFAULT };
   }
+
+  // Override with expression params
   for (const [id, value] of Object.entries(expr.params)) {
     _targetParams[id] = { value, speed: LERP_SPEED_DEFAULT };
   }
@@ -310,14 +318,17 @@ export function setExpression(name) {
     _targetParts[id] = { opacity, speed: 4.0 };
   }
 
+  // CSS auxiliary effect
   if (expr.css) {
     applyCssEffect(expr.css);
   }
 
+  // Quick blink for happy/shy
   if (expr.triggerBlink) {
     triggerBlink();
   }
 
+  // Auto-clear CSS effect after duration (default 3s)
   if (_cssEffectTimer) clearTimeout(_cssEffectTimer);
   if (name !== 'neutral') {
     _cssEffectTimer = setTimeout(() => {
