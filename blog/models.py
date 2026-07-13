@@ -428,12 +428,12 @@ class BlogSettings(models.Model):
 
 # [PHASE3] 音乐模块 — Song 模型
 class Song(models.Model):
-    """歌曲 — NCM API 缓存"""
+    """歌曲 — 本地 MP3 + NCM 元数据"""
     name = models.CharField('歌曲名', max_length=200)
     artist = models.CharField('歌手', max_length=200)
     album = models.CharField('专辑', max_length=200, blank=True)
     cover_url = models.URLField('封面图URL', max_length=500, blank=True)
-    ncm_id = models.BigIntegerField('网易云歌曲ID', unique=True)
+    mp3_file = models.FileField('MP3文件', upload_to='music/', blank=True, null=True)
     lrc_lyric = models.TextField('原文歌词(LRC)', blank=True)
     tlyric = models.TextField('翻译歌词(LRC)', blank=True)
     duration = models.PositiveIntegerField('时长(秒)', default=0)
