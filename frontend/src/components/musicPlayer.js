@@ -6,6 +6,7 @@
  *   miniPlayer      ← base.html 悬浮迷你播放器组件
  *   首页音乐卡片     ← 直接读取 $store.music
  */
+import eventBus from '../pet/eventBus.js';
 import Alpine from 'alpinejs';
 
 /* ======== 默认音量 (0.0 ~ 1.0) — 不论系统音量多大, 默认 20% ======== */
@@ -142,7 +143,14 @@ document.addEventListener('alpine:init', () => {
 
       // 构建音频 URL — 如果有本地缓存则用本地，否则通过 NCM API 代理播放
       this._audio.src = `/api/music/stream/${song.id}/`;
-      this._audio.play().catch(e => {
+      this._audio.play().then(() => {
+        const song = this.currentSong;
+        eventBus.emit('pet:music-event', {
+          type: 'play',
+          songId: song.id,
+          songName: song.name || song.title || ''
+        });
+      }).catch(e => {
         console.warn('Music: play failed', e);
       });
     },

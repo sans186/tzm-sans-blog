@@ -63,6 +63,7 @@ const S = {
   _onThemeChange: null,
   // One-shot guards
   _weatherChecked: false,
+  _lastRemindedSongId: null,
   // Cleanup refs
   _unsubs: [],
   _timers: [],
@@ -282,8 +283,11 @@ function onComment() {
 function onMusicEvent(type, data) {
   switch (type) {
     case 'play':
-      bubble('这首歌我也喜欢！不过音量别太大哦，系统音20%左右刚刚好～');
       S.musicPlaying = true;
+      if (data?.songId && data.songId !== S._lastRemindedSongId) {
+        S._lastRemindedSongId = data.songId;
+        bubble('开始播放啦~ 系统音量调到 20% 左右就够了哦！');
+      }
       break;
     case 'volume':
       if (data?.volume > 0.5) bubble('音量有点大诶…要不要调小一点？像咖啡馆那种感觉最舒服了～');
