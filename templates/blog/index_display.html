@@ -27,24 +27,15 @@ html {
   overflow: hidden;
 }
 
-/* 箴言逐字出现 */
+/* 箴言逐字出现 — JS 逐字揭示，自然换行 */
 #daily-motto {
   font-size: 1.8rem;
   line-height: 1.5;
 }
 
-.typewriter-active {
-  overflow: hidden;
-  white-space: nowrap;
+#daily-motto .typewriter-cursor {
   border-right: 2px solid rgb(var(--primary));
-  animation: typing 3s steps(30, end), blink 0.75s step-end infinite;
-  display: inline-block;
-  max-width: fit-content;
-}
-
-@keyframes typing {
-  from { width: 0; }
-  to { width: 100%; }
+  animation: blink 0.75s step-end infinite;
 }
 
 @keyframes blink {
@@ -715,14 +706,35 @@ html {
 
   var mottoEl = document.getElementById('daily-motto');
   var fallbackText = '长风破浪会有时，直挂云帆济沧海。';
+  var _typingTimer = null;
 
-  // 监听 Page 1 重新可见，重置动画
+  function typeText(el, text, callback) {
+    if (_typingTimer) clearTimeout(_typingTimer);
+    el.textContent = '';
+    el.innerHTML = '';  // clear cursor span too
+    var i = 0;
+    function next() {
+      if (i < text.length) {
+        el.textContent += text.charAt(i);
+        i++;
+        _typingTimer = setTimeout(next, 100);
+      } else {
+        // Add blinking cursor at end
+        var cursor = document.createElement('span');
+        cursor.className = 'typewriter-cursor';
+        cursor.textContent = ' ';
+        el.appendChild(cursor);
+        if (callback) callback();
+      }
+    }
+    next();
+  }
+
+  // Listen for Page 1 re-visible, re-type
   var observer = new IntersectionObserver(function(entries) {
     entries.forEach(function(entry) {
-      if (entry.isIntersecting) {
-        mottoEl.classList.remove('typewriter-active');
-        void mottoEl.offsetWidth;
-        mottoEl.classList.add('typewriter-active');
+      if (entry.isIntersecting && window.DAILY_MOTTO_TEXT) {
+        typeText(mottoEl, window.DAILY_MOTTO_TEXT);
       }
     });
   }, { threshold: 0.5 });
@@ -735,22 +747,11 @@ html {
       var motto = mottos[idx];
       var text = '“' + motto.text + '”';
       window.DAILY_MOTTO_TEXT = text;
-      if (mottoEl) {
-        mottoEl.textContent = text;
-        // 动态计算动画 steps 匹配字数
-        var steps = text.length;
-        mottoEl.style.animation = 'typing ' + (steps * 0.1) + 's steps(' + steps + ', end), blink 0.75s step-end infinite';
-        mottoEl.classList.add('typewriter-active');
-      }
+      if (mottoEl) typeText(mottoEl, text);
     })
     .catch(function() {
       window.DAILY_MOTTO_TEXT = fallbackText;
-      if (mottoEl) {
-        mottoEl.textContent = fallbackText;
-        var fallbackSteps = fallbackText.length;
-        mottoEl.style.animation = 'typing ' + (fallbackSteps * 0.1) + 's steps(' + fallbackSteps + ', end), blink 0.75s step-end infinite';
-        mottoEl.classList.add('typewriter-active');
-      }
+      if (mottoEl) typeText(mottoEl, fallbackText);
     });
 })();
 </script>

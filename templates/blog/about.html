@@ -3,16 +3,12 @@
 
 {% block content %}
 <style>
-.typewriter-about {
-  overflow: hidden;
-  white-space: nowrap;
-  border-right: 2px solid rgb(var(--primary));
-  display: inline-block;
-  max-width: fit-content;
+.about-signature {
+  line-height: 1.6;
 }
-@keyframes typing-about {
-  from { width: 0; }
-  to { width: 100%; }
+.about-signature .typewriter-cursor {
+  border-right: 2px solid rgb(var(--primary));
+  animation: blink-about 0.75s step-end infinite;
 }
 @keyframes blink-about {
   0%, 100% { border-color: rgb(var(--primary)); }
@@ -31,7 +27,7 @@
 
   {# ---- 站长签名 — 大字逐字出现，无卡片 ---- #}
   <div class="text-center mb-12 pt-8">
-    <p id="about-signature-text" class="text-2xl md:text-3xl font-bold inline-block mx-auto"
+    <p id="about-signature-text" class="about-signature text-2xl md:text-3xl font-bold inline-block mx-auto"
        style="color: rgb(var(--foreground))">
     </p>
   </div>
@@ -96,12 +92,22 @@
     sigText = '温柔地写代码，认真地生活。';
   }
 
-  sigEl.textContent = sigText;
-  sigEl.classList.add('typewriter-about');
-
-  // 触发逐字动画
-  var steps = sigText.length;
-  sigEl.style.animation = 'typing-about ' + (steps * 0.1) + 's steps(' + steps + ', end), blink-about 0.75s step-end infinite';
+  // 逐字揭示 — 自然换行，不截断
+  sigEl.textContent = '';
+  var i = 0;
+  function next() {
+    if (i < sigText.length) {
+      sigEl.textContent += sigText.charAt(i);
+      i++;
+      setTimeout(next, 100);
+    } else {
+      var cursor = document.createElement('span');
+      cursor.className = 'typewriter-cursor';
+      cursor.textContent = ' ';
+      sigEl.appendChild(cursor);
+    }
+  }
+  next();
 })();
 </script>
 {% endblock %}
