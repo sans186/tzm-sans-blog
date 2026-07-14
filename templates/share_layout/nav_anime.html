@@ -219,16 +219,19 @@
                  class="absolute right-0 top-full z-50 mt-1 min-w-36 overflow-hidden rounded-xl border border-purple-200/40 dark:border-purple-700/30 bg-[rgb(var(--bg-light)/0.95)] dark:bg-[rgb(var(--bg-dark)/0.95)] backdrop-blur-xl p-1.5 shadow-xl shadow-purple-900/10"
                  role="menu"
                  x-cloak>
+                {# django-allauth does not register account_profile as a named URL, so hardcode the path #}
                 <a href="/accounts/profile/"
                    @click="userOpen = false"
                    class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
                     个人中心
                 </a>
-                <a href="{% url 'account_logout' %}"
-                   @click="userOpen = false"
-                   class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
-                    退出
-                </a>
+                <form method="post" action="{% url 'account_logout' %}" class="w-full">
+                    {% csrf_token %}
+                    <button type="submit" @click="userOpen = false"
+                            class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
+                        退出
+                    </button>
+                </form>
             </div>
             {% else %}
             <a href="{% url 'account_login' %}"
@@ -304,6 +307,7 @@
 
             {# Mobile login #}
             {% if user.is_authenticated %}
+            {# django-allauth does not register account_profile as a named URL, so hardcode the path #}
             <a href="/accounts/profile/"
                @click="$store.nav.mobileOpen = false"
                class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
@@ -312,11 +316,13 @@
                 </span>
                 个人中心
             </a>
-            <a href="{% url 'account_logout' %}"
-               @click="$store.nav.mobileOpen = false"
-               class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-400 dark:text-red-300 transition-colors hover:bg-[rgb(var(--primary)/0.1)]">
-                退出
-            </a>
+            <form method="post" action="{% url 'account_logout' %}" class="w-full">
+                {% csrf_token %}
+                <button type="submit" @click="$store.nav.mobileOpen = false"
+                        class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-400 dark:text-red-300 transition-colors hover:bg-[rgb(var(--primary)/0.1)]">
+                    退出
+                </button>
+            </form>
             {% else %}
             <a href="{% url 'account_login' %}"
                @click="$store.nav.mobileOpen = false"
