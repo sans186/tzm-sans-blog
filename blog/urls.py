@@ -14,6 +14,11 @@ urlpatterns = [
         r'about.html',
         views.AboutView.as_view(),
         name='about'),
+    # 2.0 收藏页面
+    path('anime/', views.AnimeListView.as_view(), name='anime_list'),
+    path('movies/', views.MovieListView.as_view(), name='movie_list'),
+    path('games/', views.GamePlaceholderView.as_view(), name='game_list'),
+    path('novels/', views.NovelPlaceholderView.as_view(), name='novel_list'),
     path(
         r'articles.html',
         views.IndexView.as_view(),

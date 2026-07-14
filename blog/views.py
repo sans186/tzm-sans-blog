@@ -18,6 +18,7 @@ from django.utils.translation import gettext_lazy as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.generic.detail import DetailView
 from django.views.generic.edit import CreateView
+from django.views.generic.base import TemplateView
 from django.views.generic.list import ListView
 from haystack.views import SearchView
 
@@ -93,6 +94,22 @@ class AboutView(ListView):
         context['blog_settings'] = blog_setting
         return context
 # [TRACK_C_END]
+
+
+class AnimeListView(TemplateView):
+    template_name = 'blog/anime_list.html'
+
+
+class MovieListView(TemplateView):
+    template_name = 'blog/movie_list.html'
+
+
+class GamePlaceholderView(TemplateView):
+    template_name = 'blog/game_list.html'
+
+
+class NovelPlaceholderView(TemplateView):
+    template_name = 'blog/novel_list.html'
 
 
 class ArticleListView(CachedListViewMixin, PageNumberMixin, ListView):
