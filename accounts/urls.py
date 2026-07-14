@@ -25,4 +25,7 @@ urlpatterns = [re_path(r'^login/$',
                re_path(r'^forget_password_code/$',
                        views.ForgetPasswordEmailCode.as_view(),
                        name='forget_password_code'),
+               re_path(r'^resend-verification/$',
+                       views.ResendVerificationView.as_view(),
+                       name='resend_verification'),
                ]

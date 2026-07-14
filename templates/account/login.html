@@ -162,6 +162,12 @@
                     {% trans 'Create Account' %}
                 </a>
                 <span class="text-border">&middot;</span>
+                <a href="{% url 'account:resend_verification' %}"
+                   hx-boost="false"
+                   class="transition-colors hover:text-foreground">
+                    {% trans 'Resend Verification' %}
+                </a>
+                <span class="text-border">&middot;</span>
                 <a href="/"
                    class="transition-colors hover:text-foreground">
                     {% trans 'Home Page' %}

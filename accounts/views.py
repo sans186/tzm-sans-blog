@@ -56,9 +56,12 @@ class RegisterView(SecureFormView):
 
             if settings.DEBUG:
                 site = '127.0.0.1:8000'
+                protocol = 'http'
+            else:
+                protocol = 'https'
             path = reverse('account:result')
-            url = "http://{site}{path}?type=validation&id={id}&sign={sign}".format(
-                site=site, path=path, id=user.id, sign=sign)
+            url = "{protocol}://{site}{path}?type=validation&id={id}&sign={sign}".format(
+                protocol=protocol, site=site, path=path, id=user.id, sign=sign)
 
             content = """
                             <p>请点击下面链接验证您的邮箱</p>
@@ -233,3 +236,63 @@ class ForgetPasswordEmailCode(View):
         utils.set_code(to_email, code)
 
         return HttpResponse("ok")
+
+
+class ResendVerificationView(View):
+    """
+    重新发送验证邮件视图
+
+    用户注册后若未收到验证邮件，可通过此视图请求重发。
+    只允许对未激活的账号重发，已激活账号直接提示登录。
+    """
+
+    def get(self, request: HttpRequest):
+        return render(request, 'account/resend_verification.html')
+
+    def post(self, request: HttpRequest):
+        email = request.POST.get('email', '').strip()
+        if not email:
+            return render(request, 'account/resend_verification.html', {
+                'error': '请输入邮箱地址'
+            })
+
+        try:
+            user = BlogUser.objects.get(email=email)
+        except BlogUser.DoesNotExist:
+            return render(request, 'account/resend_verification.html', {
+                'error': '该邮箱未注册，请先注册账号'
+            })
+
+        if user.is_active:
+            return render(request, 'account/resend_verification.html', {
+                'success': '该账号已激活，请直接登录',
+            })
+
+        # 重新生成签名并发送邮件
+        site = get_current_site().domain
+        sign = get_sha256(get_sha256(settings.SECRET_KEY + str(user.id)))
+        protocol = 'http' if settings.DEBUG else 'https'
+        if settings.DEBUG:
+            site = '127.0.0.1:8000'
+        path = reverse('account:result')
+        url = "{protocol}://{site}{path}?type=validation&id={id}&sign={sign}".format(
+            protocol=protocol, site=site, path=path, id=user.id, sign=sign)
+
+        content = """
+                        <p>请点击下面链接验证您的邮箱</p>
+
+                        <a href="{url}" rel="bookmark">{url}</a>
+
+                        再次感谢您！
+                        <br />
+                        如果上面链接无法打开，请将此链接复制至浏览器。
+                        {url}
+                        """.format(url=url)
+        send_email(
+            emailto=[user.email],
+            title='验证您的电子邮箱',
+            content=content)
+
+        return render(request, 'account/resend_verification.html', {
+            'success': '验证邮件已重新发送，请检查您的邮箱（包括垃圾邮件箱）',
+        })

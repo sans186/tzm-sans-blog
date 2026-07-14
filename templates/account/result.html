@@ -24,6 +24,11 @@
                         {% trans 'login' %}
                     </a>
                     <span class="text-border">|</span>
+                    <a href="{% url 'account:resend_verification' %}" hx-boost="false"
+                       class="inline-flex items-center gap-1.5 font-medium text-amber-500 transition-colors hover:text-amber-600">
+                        {% trans 'Resend Verification Email' %}
+                    </a>
+                    <span class="text-border">|</span>
                     <a href="/"
                        class="inline-flex items-center gap-1.5 font-medium text-primary transition-colors hover:text-primary/80">
                         <svg class="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
