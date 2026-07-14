@@ -64,6 +64,9 @@
   /* ---- 流星 (仅暗色) ---- */
   --meteor-density: 2;
   --meteor-interval: 10; /* 秒 */
+
+  /* ---- 字体 ---- */
+  --font-body: 'LXGW WenKai', 'Noto Serif SC', 'STSong', 'SimSun', serif;
 }
 
 /* ==================== 亮色模式覆盖语义变量 ==================== */
