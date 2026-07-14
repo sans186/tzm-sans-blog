@@ -104,7 +104,15 @@ class CategoryAdmin(admin.ModelAdmin):
 
 
 class LinksAdmin(admin.ModelAdmin):
+    list_display = ('name', 'sequence', 'is_enable', 'image_preview')
+    fields = ('name', 'link', 'image', 'sequence', 'show_type', 'is_enable')
     exclude = ('last_mod_time', 'creation_time')
+
+    def image_preview(self, obj):
+        if obj.image:
+            return format_html('<img src="{}" style="max-height:40px; border-radius:4px;">', obj.image.url)
+        return '-'
+    image_preview.short_description = '图片'
 
 
 class SideBarAdmin(admin.ModelAdmin):
@@ -151,6 +159,29 @@ class SongAdmin(admin.ModelAdmin):
 
 class BlogSettingsAdmin(admin.ModelAdmin):
     """单例配置Admin - 直接跳转到编辑页面"""
+
+    fieldsets = (
+        ('站点信息', {
+            'fields': ('site_name', 'site_description', 'about_signature')
+        }),
+        ('SEO', {
+            'fields': ('site_seo_description', 'site_keywords', 'article_sub_length')
+        }),
+        ('外观与布局', {
+            'fields': ('color_scheme', 'global_header', 'global_footer',
+                       'sidebar_article_count', 'sidebar_comment_count', 'article_comment_count')
+        }),
+        ('备案与统计', {
+            'fields': ('beian_code', 'show_gongan_code', 'gongan_beiancode', 'analytics_code')
+        }),
+        ('广告与评论', {
+            'fields': ('show_google_adsense', 'google_adsense_codes',
+                       'open_site_comment', 'comment_need_review')
+        }),
+        ('Token 配置', {
+            'fields': ('daily_token_base', 'daily_token_per_level', 'daily_token_cap')
+        }),
+    )
 
     def has_add_permission(self, request):
         """如果已经存在配置，则禁止添加"""

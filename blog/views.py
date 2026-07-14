@@ -95,6 +95,7 @@ class AboutView(ListView):
         ).count()
         context['categories_count'] = Category.objects.count()
         context['tags_count'] = Tag.objects.count()
+        context['blog_settings'] = blog_setting
         return context
 # [TRACK_C_END]
 

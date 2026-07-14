@@ -291,6 +291,13 @@ class Links(models.Model):
 
     name = models.CharField(_('link name'), max_length=30, unique=True)
     link = models.URLField(_('link'))
+    image = models.ImageField(
+        _('link image'),
+        upload_to='links/',
+        blank=True,
+        null=True,
+        help_text='友链卡片图片，不传则显示首字母头像'
+    )
     sequence = models.IntegerField(_('order'), unique=True)
     is_enable = models.BooleanField(
         _('is show'), default=True, blank=False, null=False)
@@ -355,6 +362,13 @@ class BlogSettings(models.Model):
         null=False,
         blank=False,
         default='')
+    about_signature = models.CharField(
+        _('about signature'),
+        max_length=200,
+        default='',
+        blank=True,
+        help_text='关于页个性签名，一行大字展示'
+    )
     site_seo_description = models.TextField(
         _('site seo description'), max_length=1000, null=False, blank=False, default='')
     site_keywords = models.TextField(
