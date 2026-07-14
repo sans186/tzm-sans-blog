@@ -85,7 +85,7 @@ deploy/docker-compose/bin/datas
 static/avatar
 img/
 .specify/
-specs/
+/specs/
 .interface-design/
 NeteaseCloudMusicApi/
 
