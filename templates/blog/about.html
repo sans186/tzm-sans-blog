@@ -10,9 +10,6 @@
   display: inline-block;
   max-width: fit-content;
 }
-.typewriter-about.active {
-  animation: typing-about 2s steps(20, end), blink-about 0.75s step-end infinite;
-}
 @keyframes typing-about {
   from { width: 0; }
   to { width: 100%; }
@@ -60,8 +57,8 @@
         <div class="p-4 flex items-center gap-3 {% if link.image %}pt-3{% endif %}">
           {% if not link.image %}
           <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0
-                      bg-gradient-to-br from-indigo-400 to-indigo-300
-                      dark:from-indigo-600 dark:to-indigo-500
+                      bg-gradient-to-br from-indigo-600 to-indigo-500
+                      dark:from-indigo-400 dark:to-indigo-300
                       text-white">
             {{ link.name|first|upper }}
           </div>

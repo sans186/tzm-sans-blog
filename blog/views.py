@@ -90,11 +90,6 @@ class AboutView(ListView):
         context['seo_title'] = f"关于 | {blog_setting.site_name}"
         context['seo_description'] = blog_setting.site_seo_description
         context['seo_keywords'] = blog_setting.site_keywords
-        context['articles_count'] = Article.objects.filter(
-            type='a', status='p'
-        ).count()
-        context['categories_count'] = Category.objects.count()
-        context['tags_count'] = Tag.objects.count()
         context['blog_settings'] = blog_setting
         return context
 # [TRACK_C_END]
