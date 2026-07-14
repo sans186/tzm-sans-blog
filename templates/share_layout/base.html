@@ -162,6 +162,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
 
     <!-- 新前端：Tailwind CSS + Alpine.js - 完整样式系统（通过JS加载） -->
+    <script>window.USER_IS_AUTHENTICATED = {% if user.is_authenticated %}true{% else %}false{% endif %};</script>
     {% vite_js 'src/main.js' %}
 
     <!-- 插件CSS文件 -->
@@ -324,7 +325,7 @@ window.BACKGROUND_CONFIG = {
         </div>
       </div>
 
-      <div class="border-t px-3 py-2 flex items-center gap-2"
+      <div x-show="isLoggedIn" class="border-t px-3 py-2 flex items-center gap-2"
            style="border-color: rgb(var(--border));">
         <label class="flex items-center gap-1 text-[10px] cursor-pointer select-none"
                style="color: rgb(var(--muted-foreground));">
@@ -349,6 +350,16 @@ window.BACKGROUND_CONFIG = {
             <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
           </svg>
         </button>
+      </div>
+
+      {# ---- 未登录提示 ---- #}
+      <div x-show="!isLoggedIn" class="border-t px-3 py-3 text-center"
+           style="border-color: rgb(var(--border));">
+        <a href="{% url 'account_login' %}"
+           class="text-xs transition-colors hover:underline"
+           style="color: rgb(var(--primary));">
+          请先登录再和洛茜聊天哦~
+        </a>
       </div>
     </div>
 

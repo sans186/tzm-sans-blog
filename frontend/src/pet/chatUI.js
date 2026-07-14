@@ -32,6 +32,10 @@ document.addEventListener('alpine:init', () => {
       return this.petState && this.petState.level >= 5;
     },
 
+    get isLoggedIn() {
+      return window.USER_IS_AUTHENTICATED || false;
+    },
+
     get remainingTokens() {
       if (!this.petState) return '...';
       const val = this.petState.daily_token_remaining;
@@ -50,6 +54,18 @@ document.addEventListener('alpine:init', () => {
       if (this.open) return;
       this.open = true;
       this.activeTab = 'chat';
+
+      // 检查登录状态：未登录用户仅显示登录提示
+      if (!this.isLoggedIn) {
+        this.messages = [{
+          role: 'assistant',
+          content: '请先登录再和洛茜聊天哦~',
+          typing: false
+        }];
+        this.petState = { level: 1, daily_token_remaining: 0, daily_token_limit: 0 };
+        eventBus.emit('chat:opened');
+        return;
+      }
 
       // 加载状态
       try {
