@@ -255,6 +255,10 @@ export function init() {
 
   startFadeIn();
   notifySakura(true);
+  // Notify pet of weather change
+  window.dispatchEvent(new CustomEvent('pet:weather-start', {
+    detail: { type: weatherType }  // 'rain' or 'snow'
+  }));
   animId = requestAnimationFrame(animate);
 }
 

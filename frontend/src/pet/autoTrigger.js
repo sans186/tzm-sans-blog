@@ -67,6 +67,8 @@ const S = {
   // Cleanup refs
   _unsubs: [],
   _timers: [],
+  _weatherBubbleShown: false,
+  _onWeatherStart: null,
 };
 
 const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
@@ -515,6 +517,22 @@ export function init() {
     eventBus.on('pet:comment', onComment),
   ];
 
+  // Weather effect notification
+  S._onWeatherStart = (e) => {
+    const messages = {
+      rain: '外面下雨了呢，听雨声写代码是不是很惬意~',
+      snow: '下雪了！好浪漫啊，注意保暖哦~',
+      meteor: '快看！流星！快许愿！'
+    };
+    const msg = messages[e.detail?.type];
+    if (msg && !S._weatherBubbleShown) {
+      S._weatherBubbleShown = true;
+      bubble(msg);
+      later(() => { S._weatherBubbleShown = false; }, 600000); // 10 minutes cooldown
+    }
+  };
+  window.addEventListener('pet:weather-start', S._onWeatherStart);
+
   // 初始检查
   later(checkFirstVisit, 800);
   later(checkReferrer, 2000);
@@ -555,6 +573,10 @@ export function destroy() {
   window.removeEventListener('offline', onOffline);
   window.removeEventListener('resize', onResize);
   S._unsubs.forEach(fn => { if (typeof fn === 'function') fn(); });
+  if (S._onWeatherStart) {
+    window.removeEventListener('pet:weather-start', S._onWeatherStart);
+    S._onWeatherStart = null;
+  }
   S._timers.forEach(clearTimeout);
   S._unsubs = [];
   S._timers = [];

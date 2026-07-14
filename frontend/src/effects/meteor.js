@@ -196,6 +196,11 @@ export function init() {
 
   injectStyles();
 
+  // Notify pet of meteor shower
+  window.dispatchEvent(new CustomEvent('pet:weather-start', {
+    detail: { type: 'meteor' }
+  }));
+
   // Initial burst
   const burstCount = 3;
   for (let i = 0; i < burstCount; i++) {
