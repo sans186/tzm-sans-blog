@@ -147,8 +147,10 @@ document.addEventListener('alpine:init', () => {
         const song = this.currentSong;
         eventBus.emit('pet:music-event', {
           type: 'play',
-          songId: song.id,
-          songName: song.name || song.title || ''
+          data: {
+            songId: song.id,
+            songName: song.name || song.title || ''
+          }
         });
       }).catch(e => {
         console.warn('Music: play failed', e);
