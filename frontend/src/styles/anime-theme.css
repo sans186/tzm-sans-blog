@@ -21,13 +21,13 @@
   /* ---- 亮色模式 ---- */
   --bg-light: 245 242 255;
   --fg-light: 40 30 55;
-  --primary-light: 168 130 220;
+  --primary-light: 79 70 229;      /* #4f46e5 */
   --accent-light: 240 171 252;
 
   /* ---- 暗色模式 ---- */
   --bg-dark: 45 31 58;
   --fg-dark: 230 220 240;
-  --primary-dark: 180 160 220;
+  --primary-dark: 129 140 248;     /* #818cf8 */
   --accent-dark: 240 171 252;
 
   /* ---- 毛玻璃 ---- */
@@ -55,8 +55,8 @@
   --weather-duration-max: 30;
 
   /* ---- 呼吸灯 ---- */
-  --breath-color-top: 168 130 220;
-  --breath-color-bottom: 240 171 252;
+  --breath-color-top: 79 70 229;
+  --breath-color-bottom: 99 102 241;
   --breath-duration: 4;   /* 秒 */
   --breath-opacity: 0.15;
   --breath-height: 2px;
@@ -88,9 +88,9 @@
   --destructive: 239 68 68;
   --destructive-foreground: 255 255 255;
   --radius: 0.5rem;
-  --shadow-card: 0 1px 3px 0 rgb(168 130 220 / 0.12), 0 1px 2px -1px rgb(168 130 220 / 0.12);
-  --shadow-card-hover: 0 10px 15px -3px rgb(168 130 220 / 0.15), 0 4px 6px -4px rgb(168 130 220 / 0.15);
-  --shadow-elevated: 0 20px 25px -5px rgb(168 130 220 / 0.15), 0 8px 10px -6px rgb(168 130 220 / 0.15);
+  --shadow-card: 0 1px 3px 0 rgb(79 70 229 / 0.12), 0 1px 2px -1px rgb(79 70 229 / 0.12);
+  --shadow-card-hover: 0 10px 15px -3px rgb(79 70 229 / 0.15), 0 4px 6px -4px rgb(79 70 229 / 0.15);
+  --shadow-elevated: 0 20px 25px -5px rgb(79 70 229 / 0.15), 0 8px 10px -6px rgb(79 70 229 / 0.15);
 }
 
 /* ==================== 暗色模式覆盖语义变量 ==================== */
