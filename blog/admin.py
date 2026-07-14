@@ -6,8 +6,9 @@ from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
 # Register your models here.
-from .models import (Album, Article, BackgroundImage, Category, DefaultCover,
-                        Links, MapMarker, PetState, Photo, SideBar, Song, Tag, BlogSettings)
+from .models import (Album, Article, Anime, AnimeCharacter, BackgroundImage,
+                        Category, DefaultCover, Links, MapMarker, Movie,
+                        PetState, Photo, SideBar, Song, Tag, BlogSettings)
 
 
 class ArticleForm(forms.ModelForm):
@@ -264,3 +265,236 @@ class PetStateAdmin(admin.ModelAdmin):
         ('统计', {'fields': ('consecutive_days', 'last_visit_date', 'total_conversations',
                              'created_at', 'updated_at')}),
     )
+
+
+# [2.0 Batch 3] 动画角色 Inline
+class AnimeCharacterInline(admin.StackedInline):
+    model = AnimeCharacter
+    extra = 0
+    fields = ('name', 'cv_info', 'image', 'order')
+
+
+# [2.0 Batch 3] 动画 Admin（含 Zip 导入）
+class AnimeAdmin(admin.ModelAdmin):
+    list_display = ('name', 'eps', 'air_date', 'is_active', 'created_at')
+    list_filter = ('is_active',)
+    search_fields = ('name', 'description')
+    inlines = [AnimeCharacterInline]
+    fields = ('name', 'eps', 'air_date', 'description', 'cover', 'source_dir', 'is_active')
+
+    def get_urls(self):
+        from django.urls import path
+        urls = super().get_urls()
+        custom_urls = [
+            path('import-zip/', self.admin_site.admin_view(self.import_zip_view),
+                 name='anime_import_zip'),
+        ]
+        return custom_urls + urls
+
+    def import_zip_view(self, request):
+        import json
+        import os
+        import shutil
+        import tempfile
+        import zipfile
+
+        from django.core.files import File
+        from django.contrib import messages
+        from django.shortcuts import redirect, render
+
+        context = dict(
+            self.admin_site.each_context(request),
+            title='导入动漫 ZIP',
+        )
+        if request.method == 'POST':
+            zip_file = request.FILES.get('zip_file')
+            if not zip_file:
+                messages.error(request, '请选择 ZIP 文件')
+                return render(request, 'admin/anime/import_zip.html', context)
+
+            tmpdir = None
+            try:
+                tmpdir = tempfile.mkdtemp()
+                with zipfile.ZipFile(zip_file, 'r') as zf:
+                    zf.extractall(tmpdir)
+
+                info_path = os.path.join(tmpdir, 'info.json')
+                if not os.path.exists(info_path):
+                    for root, dirs, files in os.walk(tmpdir):
+                        if 'info.json' in files:
+                            info_path = os.path.join(root, 'info.json')
+                            tmpdir = root
+                            break
+
+                if not os.path.exists(info_path):
+                    messages.error(request, 'ZIP 中未找到 info.json')
+                    return render(request, 'admin/anime/import_zip.html', context)
+
+                with open(info_path, 'r', encoding='utf-8') as f:
+                    info = json.load(f)
+
+                name = info.get('name', '')
+                source_dir_name = os.path.basename(zip_file.name).replace('.zip', '')
+
+                if Anime.objects.filter(source_dir=source_dir_name).exists():
+                    messages.warning(request, f'动漫 "{name}" 已存在于数据库中，跳过')
+                    return redirect('admin:blog_anime_changelist')
+
+                anime = Anime(
+                    name=name,
+                    eps=info.get('num', ''),
+                    air_date=info.get('time', ''),
+                    description=info.get('description', ''),
+                    source_dir=source_dir_name,
+                )
+
+                for ext in ['.jpg', '.jpeg', '.png', '.webp']:
+                    cover_path = os.path.join(tmpdir, f'cover{ext}')
+                    if os.path.exists(cover_path):
+                        safe_name = name.replace('/', '_').replace('\\', '_')
+                        with open(cover_path, 'rb') as cf:
+                            anime.cover.save(f'{safe_name}_cover{ext}', File(cf), save=False)
+                        break
+
+                anime.save()
+
+                characters = info.get('characters', {})
+                char_order = 0
+                for key in sorted(characters.keys(),
+                                  key=lambda k: int(k) if k.isdigit() else float('inf')):
+                    char_data = characters[key]
+                    char_name = char_data.get('name', '')
+                    char = AnimeCharacter(
+                        anime=anime,
+                        name=char_name,
+                        cv_info=char_data.get('cv_info', ''),
+                        order=char_order,
+                    )
+                    for ext in ['.jpg', '.jpeg', '.png', '.webp']:
+                        char_img = os.path.join(tmpdir, f'{char_name}{ext}')
+                        if os.path.exists(char_img):
+                            safe_char = char_name.replace('/', '_').replace('\\', '_')
+                            with open(char_img, 'rb') as cf:
+                                char.image.save(f'{name}_{safe_char}{ext}', File(cf), save=False)
+                            break
+                    char.save()
+                    char_order += 1
+
+                messages.success(request, f'成功导入: {name} ({char_order} 个角色)')
+                return redirect('admin:blog_anime_changelist')
+
+            except Exception as e:
+                messages.error(request, f'导入失败: {str(e)}')
+                return render(request, 'admin/anime/import_zip.html', context)
+            finally:
+                if tmpdir and os.path.isdir(tmpdir):
+                    shutil.rmtree(tmpdir, ignore_errors=True)
+
+        return render(request, 'admin/anime/import_zip.html', context)
+
+
+# [2.0 Batch 3] 电影 Admin（含 TMDB 搜索）
+class MovieAdmin(admin.ModelAdmin):
+    list_display = ('title', 'original_title', 'tmdb_id', 'release_date', 'added_at')
+    search_fields = ('title', 'original_title')
+    fields = ('tmdb_id', 'title', 'original_title', 'poster_url',
+              'overview', 'cast', 'release_date', 'runtime')
+
+    def get_urls(self):
+        from django.urls import path
+        urls = super().get_urls()
+        custom_urls = [
+            path('tmdb-search/', self.admin_site.admin_view(self.tmdb_search_view),
+                 name='movie_tmdb_search'),
+            path('tmdb-fetch/', self.admin_site.admin_view(self.tmdb_fetch_view),
+                 name='movie_tmdb_fetch'),
+        ]
+        return custom_urls + urls
+
+    def tmdb_search_view(self, request):
+        from django.contrib import messages
+        from django.shortcuts import render
+
+        context = dict(
+            self.admin_site.each_context(request),
+            title='TMDB 搜索电影',
+            results=[],
+            query='',
+        )
+        query = (request.POST.get('q') or request.GET.get('q', '')).strip()
+        context['query'] = query
+        if query:
+            import requests
+            api_key = os.environ.get('TMDB_API_KEY', '')
+            if not api_key:
+                messages.error(request, '未配置 TMDB_API_KEY 环境变量')
+            else:
+                try:
+                    resp = requests.get(
+                        'https://api.themoviedb.org/3/search/movie',
+                        params={'api_key': api_key, 'query': query, 'language': 'zh-CN', 'page': 1},
+                        timeout=10,
+                    )
+                    data = resp.json()
+                    context['results'] = data.get('results', [])[:20]
+                except Exception as e:
+                    messages.error(request, f'TMDB API 请求失败: {str(e)}')
+        return render(request, 'admin/movie/tmdb_search.html', context)
+
+    def tmdb_fetch_view(self, request):
+        import requests
+        from django.contrib import messages
+        from django.shortcuts import redirect
+
+        tmdb_id = request.GET.get('tmdb_id')
+        if not tmdb_id:
+            messages.error(request, '缺少 TMDB ID')
+            return redirect('admin:movie_tmdb_search')
+
+        api_key = os.environ.get('TMDB_API_KEY', '')
+        if not api_key:
+            messages.error(request, '未配置 TMDB_API_KEY')
+            return redirect('admin:movie_tmdb_search')
+
+        try:
+            resp = requests.get(
+                f'https://api.themoviedb.org/3/movie/{tmdb_id}',
+                params={'api_key': api_key, 'language': 'zh-CN'},
+                timeout=10,
+            )
+            data = resp.json()
+
+            credits_resp = requests.get(
+                f'https://api.themoviedb.org/3/movie/{tmdb_id}/credits',
+                params={'api_key': api_key, 'language': 'zh-CN'},
+                timeout=10,
+            )
+            credits = credits_resp.json()
+            cast_list = [
+                {'name': c['name'], 'character': c.get('character', '')}
+                for c in credits.get('cast', [])[:10]
+            ]
+
+            poster_url = ''
+            if data.get('poster_path'):
+                poster_url = f'https://image.tmdb.org/t/p/w500{data["poster_path"]}'
+
+            movie, created = Movie.objects.update_or_create(
+                tmdb_id=tmdb_id,
+                defaults={
+                    'title': data.get('title', ''),
+                    'original_title': data.get('original_title', ''),
+                    'poster_url': poster_url,
+                    'overview': data.get('overview', ''),
+                    'cast': cast_list,
+                    'release_date': data.get('release_date') or None,
+                    'runtime': data.get('runtime'),
+                },
+            )
+
+            messages.success(request, f'已保存: {movie.title}')
+            return redirect('admin:blog_movie_changelist')
+
+        except Exception as e:
+            messages.error(request, f'获取电影信息失败: {str(e)}')
+            return redirect('admin:movie_tmdb_search')

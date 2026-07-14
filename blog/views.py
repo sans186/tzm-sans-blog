@@ -23,7 +23,7 @@ from django.views.generic.list import ListView
 from haystack.views import SearchView
 
 from blog.forms import PhotoUploadForm
-from blog.models import Album, AlbumPermissionType, Article, Category, LinkShowType, Links, Photo, Song, Tag
+from blog.models import Album, AlbumPermissionType, Anime, Article, Category, LinkShowType, Links, Movie, Photo, Song, Tag
 from comments.forms import CommentForm
 from djangoblog.plugin_manage import hooks
 from djangoblog.plugin_manage.hook_constants import ARTICLE_CONTENT_HOOK_NAME
@@ -96,12 +96,60 @@ class AboutView(ListView):
 # [TRACK_C_END]
 
 
-class AnimeListView(TemplateView):
+class AnimeListView(ListView):
+    model = Anime
     template_name = 'blog/anime_list.html'
+    context_object_name = 'anime_list'
+    paginate_by = 12
+
+    def get_queryset(self):
+        return Anime.objects.filter(is_active=True).order_by('-created_at')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        blog_setting = get_blog_setting()
+        context['seo_title'] = f'动画收藏 | {blog_setting.site_name}'
+        return context
 
 
-class MovieListView(TemplateView):
+class AnimeDetailView(DetailView):
+    model = Anime
+    template_name = 'blog/anime_detail.html'
+    context_object_name = 'anime'
+
+    def get_queryset(self):
+        return Anime.objects.filter(is_active=True).prefetch_related('characters')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        blog_setting = get_blog_setting()
+        context['seo_title'] = f'{self.object.name} | 动画 | {blog_setting.site_name}'
+        return context
+
+
+class MovieListView(ListView):
+    model = Movie
     template_name = 'blog/movie_list.html'
+    context_object_name = 'movie_list'
+    paginate_by = 12
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        blog_setting = get_blog_setting()
+        context['seo_title'] = f'电影收藏 | {blog_setting.site_name}'
+        return context
+
+
+class MovieDetailView(DetailView):
+    model = Movie
+    template_name = 'blog/movie_detail.html'
+    context_object_name = 'movie'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        blog_setting = get_blog_setting()
+        context['seo_title'] = f'{self.object.title} | 电影 | {blog_setting.site_name}'
+        return context
 
 
 class GamePlaceholderView(TemplateView):

@@ -74,3 +74,7 @@ admin_site.register(MapMarker, MapMarkerAdmin)
 
 # [PHASE5] 桌宠状态
 admin_site.register(PetState, PetStateAdmin)
+
+# [2.0 Batch 3] 动画 + 电影
+admin_site.register(Anime, AnimeAdmin)
+admin_site.register(Movie, MovieAdmin)

@@ -1,9 +1,69 @@
 {% extends 'share_layout/base.html' %}
+{% load static %}
+
 {% block content %}
-<div class="container mx-auto px-4 py-12 max-w-site">
-  <div class="glass-card p-12 text-center">
-    <p class="text-xl font-bold mb-2" style="color: rgb(var(--foreground))">电影收藏</p>
-    <p style="color: rgb(var(--muted-foreground))">即将上线，敬请期待</p>
+<div class="container mx-auto px-4 py-8 max-w-6xl">
+
+  <h1 class="text-2xl font-bold mb-8 text-center"
+      style="color: rgb(var(--foreground))">
+    电影收藏
+  </h1>
+
+  {% if movie_list %}
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
+    {% for movie in movie_list %}
+    <a href="{% url 'blog:movie_detail' movie.pk %}"
+       class="group glass-card overflow-hidden transition-all duration-300 hover:scale-[1.04] hover:shadow-lg">
+      <div class="relative overflow-hidden" style="aspect-ratio: 2/3;">
+        {% if movie.poster_url %}
+        <img src="{{ movie.poster_url }}" alt="{{ movie.title }}"
+             class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+             loading="lazy" referrerpolicy="no-referrer">
+        {% else %}
+        <div class="w-full h-full flex items-center justify-center"
+             style="background: linear-gradient(135deg, rgb(var(--primary)/0.2), rgb(var(--primary)/0.05));">
+          <span class="text-4xl font-bold" style="color: rgb(var(--primary)/0.3);">
+            {{ movie.title|first }}
+          </span>
+        </div>
+        {% endif %}
+        <div class="absolute inset-0 flex flex-col justify-end p-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+             style="background: linear-gradient(transparent 40%, rgba(0,0,0,0.8));">
+          <h3 class="text-white font-bold text-sm line-clamp-2">{{ movie.title }}</h3>
+          {% if movie.release_date %}
+          <p class="text-white/70 text-xs mt-1">{{ movie.release_date|date:"Y" }}</p>
+          {% endif %}
+        </div>
+      </div>
+    </a>
+    {% endfor %}
   </div>
+
+  {% if is_paginated %}
+  <div class="flex justify-center gap-3 mt-10">
+    {% if page_obj.has_previous %}
+    <a href="?page={{ page_obj.previous_page_number }}"
+       class="glass-card px-4 py-2 text-sm hover:bg-[rgb(var(--primary)/0.1)] transition-colors"
+       style="color: rgb(var(--foreground))">上一页</a>
+    {% endif %}
+    <span class="px-4 py-2 text-sm" style="color: rgb(var(--muted-foreground))">
+      {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+    </span>
+    {% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}"
+       class="glass-card px-4 py-2 text-sm hover:bg-[rgb(var(--primary)/0.1)] transition-colors"
+       style="color: rgb(var(--foreground))">下一页</a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div class="glass-card p-12 text-center">
+    <p style="color: rgb(var(--muted-foreground))">
+      还没有电影收藏。去 <a href="{% url 'admin:blog_movie_changelist' %}" style="color: rgb(var(--primary)); text-decoration: underline;">Admin TMDB 搜索</a> 添加。
+    </p>
+  </div>
+  {% endif %}
+
 </div>
 {% endblock %}

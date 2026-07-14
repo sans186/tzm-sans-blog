@@ -1,0 +1,101 @@
+{% extends 'share_layout/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8 max-w-5xl">
+
+  <a href="{% url 'blog:anime_list' %}"
+     class="inline-flex items-center gap-1 text-sm mb-6 hover:underline"
+     style="color: rgb(var(--muted-foreground))">
+    <svg class="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+    </svg>
+    返回动画收藏
+  </a>
+
+  <div class="flex flex-col md:flex-row gap-8 mb-12">
+    <div class="flex-shrink-0 mx-auto md:mx-0">
+      {% if anime.cover %}
+      <img src="{{ anime.cover.url }}" alt="{{ anime.name }}"
+           class="rounded-xl shadow-lg object-cover"
+           style="width: 280px; max-height: 400px;">
+      {% else %}
+      <div class="rounded-xl flex items-center justify-center"
+           style="width: 280px; height: 380px;
+                  background: linear-gradient(135deg, rgb(var(--primary)/0.2), rgb(var(--primary)/0.05));">
+        <span class="text-6xl font-bold" style="color: rgb(var(--primary)/0.3);">
+          {{ anime.name|first }}
+        </span>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="flex flex-col justify-center">
+      <h1 class="text-3xl md:text-4xl font-bold mb-4"
+          style="color: rgb(var(--foreground))">
+        {{ anime.name }}
+      </h1>
+      <div class="flex flex-wrap gap-3 mb-4">
+        <span class="inline-block px-3 py-1 rounded-full text-sm font-medium"
+              style="background: rgb(var(--primary)/0.12); color: rgb(var(--primary))">
+          {{ anime.eps }}集
+        </span>
+        <span class="inline-block px-3 py-1 rounded-full text-sm"
+              style="background: rgb(var(--muted)/0.5); color: rgb(var(--muted-foreground))">
+          {{ anime.air_date }}
+        </span>
+      </div>
+      {% if anime.description %}
+      <p class="leading-relaxed text-sm md:text-base"
+         style="color: rgb(var(--muted-foreground))">
+        {{ anime.description }}
+      </p>
+      {% endif %}
+    </div>
+  </div>
+
+  {% with characters=anime.characters.all %}
+  {% if characters %}
+  <div class="mt-10">
+    <h2 class="text-xl font-bold mb-6"
+        style="color: rgb(var(--foreground))">
+      角色
+      <span class="text-sm font-normal ml-2" style="color: rgb(var(--muted-foreground))">
+        {{ characters|length }}人
+      </span>
+    </h2>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
+      {% for char in characters %}
+      <div class="glass-card overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-lg text-center">
+        {% if char.image %}
+        <img src="{{ char.image.url }}" alt="{{ char.name }}"
+             class="w-full object-cover" style="height: 220px;">
+        {% else %}
+        <div class="w-full flex items-center justify-center"
+             style="height: 220px; background: linear-gradient(135deg, rgb(var(--primary)/0.15), rgb(var(--primary)/0.05));">
+          <span class="text-5xl font-bold" style="color: rgb(var(--primary)/0.25);">
+            {{ char.name|first }}
+          </span>
+        </div>
+        {% endif %}
+        <div class="p-3">
+          <div class="font-medium text-sm truncate"
+               style="color: rgb(var(--foreground))">
+            {{ char.name }}
+          </div>
+          {% if char.cv_info %}
+          <div class="text-xs mt-1 truncate"
+               style="color: rgb(var(--muted-foreground))">
+            {{ char.cv_info }}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  {% endwith %}
+
+</div>
+{% endblock %}

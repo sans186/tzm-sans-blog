@@ -1,0 +1,46 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block content %}
+<div id="content-main">
+  <h1>{{ title }}</h1>
+  <form method="post" style="margin-bottom:20px;">
+    {% csrf_token %}
+    <input type="text" name="q" value="{{ query }}" placeholder="输入电影名..."
+           style="padding:8px 12px; border:1px solid #ccc; border-radius:4px; width:400px; font-size:14px;">
+    <button type="submit" style="padding:8px 20px; background:#4f46e5; color:#fff; border:none; border-radius:4px; font-size:14px; cursor:pointer;">
+      {% trans 'Search' %}
+    </button>
+  </form>
+
+  {% if results %}
+  <table style="width:100%; border-collapse:collapse;">
+    <thead>
+      <tr style="background:#f5f5f5;">
+        <th style="padding:8px; text-align:left;">TMDB ID</th>
+        <th style="padding:8px; text-align:left;">标题</th>
+        <th style="padding:8px; text-align:left;">原名</th>
+        <th style="padding:8px; text-align:left;">年份</th>
+        <th style="padding:8px; text-align:left;">操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for movie in results %}
+      <tr style="border-bottom:1px solid #eee;">
+        <td style="padding:8px;">{{ movie.id }}</td>
+        <td style="padding:8px;">{{ movie.title }}</td>
+        <td style="padding:8px; color:#888;">{{ movie.original_title }}</td>
+        <td style="padding:8px;">{{ movie.release_date|slice:":4"|default:"-" }}</td>
+        <td style="padding:8px;">
+          <a href="{% url 'admin:movie_tmdb_fetch' %}?tmdb_id={{ movie.id }}"
+             style="color:#4f46e5; font-weight:500;">导入</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% elif query %}
+  <p style="color:#888;">无搜索结果</p>
+  {% endif %}
+</div>
+{% endblock %}

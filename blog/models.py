@@ -637,3 +637,65 @@ class PetState(models.Model):
     def daily_token_remaining(self):
         from blog.pet_utils import check_daily_token_limit
         return check_daily_token_limit(self)[0]
+
+
+# [2.0 Batch 3] 动画收藏
+class Anime(models.Model):
+    name = models.CharField(_('name'), max_length=200)
+    eps = models.CharField(_('episodes'), max_length=20, default='',
+                           help_text='集数，如 "23"')
+    air_date = models.CharField(_('air date'), max_length=50, default='',
+                                help_text='如 "2007年10月"')
+    description = models.TextField(_('description'), default='')
+    cover = models.ImageField(_('cover'), upload_to='anime/covers/')
+    source_dir = models.CharField(_('source dir'), max_length=300, unique=True,
+                                  help_text='来源目录名，用于去重')
+    is_active = models.BooleanField(_('is active'), default=True)
+    created_at = models.DateTimeField(_('created at'), auto_now_add=True)
+
+    class Meta:
+        verbose_name = _('anime')
+        verbose_name_plural = _('anime')
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return self.name
+
+
+class AnimeCharacter(models.Model):
+    anime = models.ForeignKey(Anime, on_delete=models.CASCADE,
+                              related_name='characters',
+                              verbose_name=_('anime'))
+    name = models.CharField(_('name'), max_length=100)
+    cv_info = models.CharField(_('CV info'), max_length=100, blank=True, default='')
+    image = models.ImageField(_('image'), upload_to='anime/characters/', blank=True, null=True)
+    order = models.IntegerField(_('order'), default=0)
+
+    class Meta:
+        verbose_name = _('anime character')
+        verbose_name_plural = _('anime characters')
+        ordering = ['order']
+
+    def __str__(self):
+        return f'{self.name} ({self.anime.name})'
+
+
+# [2.0 Batch 3] 电影收藏
+class Movie(models.Model):
+    tmdb_id = models.IntegerField(_('TMDB ID'), unique=True)
+    title = models.CharField(_('title'), max_length=200)
+    original_title = models.CharField(_('original title'), max_length=200, blank=True, default='')
+    poster_url = models.URLField(_('poster URL'), blank=True, default='')
+    overview = models.TextField(_('overview'), default='')
+    cast = models.JSONField(_('cast'), default=list)
+    release_date = models.DateField(_('release date'), null=True, blank=True)
+    runtime = models.IntegerField(_('runtime (min)'), null=True, blank=True)
+    added_at = models.DateTimeField(_('added at'), auto_now_add=True)
+
+    class Meta:
+        verbose_name = _('movie')
+        verbose_name_plural = _('movies')
+        ordering = ['-added_at']
+
+    def __str__(self):
+        return self.title

@@ -16,7 +16,9 @@ urlpatterns = [
         name='about'),
     # 2.0 收藏页面
     path('anime/', views.AnimeListView.as_view(), name='anime_list'),
+    path('anime/<int:pk>/', views.AnimeDetailView.as_view(), name='anime_detail'),
     path('movies/', views.MovieListView.as_view(), name='movie_list'),
+    path('movies/<int:pk>/', views.MovieDetailView.as_view(), name='movie_detail'),
     path('games/', views.GamePlaceholderView.as_view(), name='game_list'),
     path('novels/', views.NovelPlaceholderView.as_view(), name='novel_list'),
     path(
