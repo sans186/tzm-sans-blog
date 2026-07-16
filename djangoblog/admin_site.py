@@ -78,3 +78,7 @@ admin_site.register(PetState, PetStateAdmin)
 # [2.0 Batch 3] 动画 + 电影
 admin_site.register(Anime, AnimeAdmin)
 admin_site.register(Movie, MovieAdmin)
+
+# [2.0 Batch 4] 人物 + 艺术画
+admin_site.register(Person, PersonAdmin)
+admin_site.register(Art, ArtAdmin)

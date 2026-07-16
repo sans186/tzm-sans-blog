@@ -1047,3 +1047,24 @@ Wave 2 (1个会话) → 合并 + 测试 + 收尾
 **Django check**: 0 issues
 **问题**: 无
 **下一步**: 用户验证桌宠全屏拖拽 + 云朵气泡效果 + 游戏入口; dev mode 需删除 dist/ 目录
+
+---
+
+### 2026-07-14 — 2.0 批次 1：视觉优化（E 全局样式 + A 首页 + B 关于页）
+
+**操作人**: Claude | **分支**: `master`
+**Spec**: `docs/superpowers/specs/2026-07-14-2.0-improvement-design.md` Sections A, B, E
+**Plan**: `docs/superpowers/plans/2026-07-14-2.0-batch1-visual.md`
+
+**完成**:
+- **Task 1** (`56b21fd`): 主色调紫色→靛蓝 — CSS 变量 `--primary-light: 79 70 229`, shadows/breath 全部更新
+- **Task 2** (`3b99b0e`): 全局字体切换为霞鹜文楷 LXGW WenKai — CDN + `--font-body` CSS 变量
+- **Task 3** (无代码变更): 暗色模式 Bug 调查 — CSS 变量体系正确，根因可能是部署缓存
+- **Task 4** (`8b4a295`): 每日箴言替换为 167 条中文内容（50 动漫/41 诗词/42 文学歌词/34 编程励志）
+- **Task 5** (`d836bde`): 首页重设计 — Hero 去卡片+箴言逐字动画+音乐按钮毛玻璃圆形美化
+- **Task 6** (`8323a3a`): 关于页重做 — 签名逐字动画+友链图片支持+Links.image/BlogSettings.about_signature 字段
+- **Task 7**: 全面验证 — Django check ✅ + Vite build ✅ (139 modules, 8.98s)
+
+**Migration**: `0018_v2_batch1_links_image_and_signature.py` 已应用
+**问题**: 无
+**下一步**: 批次 2（导航栏改造 + 桌宠增强）

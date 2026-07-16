@@ -6,7 +6,7 @@ import uuid
 from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import PermissionDenied
-from django.db.models import Count
+from django.db.models import Count, Sum
 from django.core.paginator import Paginator
 from django.http import FileResponse, HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404
@@ -23,7 +23,7 @@ from django.views.generic.list import ListView
 from haystack.views import SearchView
 
 from blog.forms import PhotoUploadForm
-from blog.models import Album, AlbumPermissionType, Anime, Article, Category, LinkShowType, Links, Movie, Photo, Song, Tag
+from blog.models import Album, AlbumPermissionType, Anime, Art, Article, Category, LinkShowType, Links, Movie, Person, Photo, Song, Tag
 from comments.forms import CommentForm
 from djangoblog.plugin_manage import hooks
 from djangoblog.plugin_manage.hook_constants import ARTICLE_CONTENT_HOOK_NAME
@@ -92,6 +92,38 @@ class AboutView(ListView):
         context['seo_description'] = blog_setting.site_seo_description
         context['seo_keywords'] = blog_setting.site_keywords
         context['blog_settings'] = blog_setting
+
+        # 社交链接 + 技术栈
+        context['social_links'] = blog_setting.social_links.filter(
+            is_enable=True).order_by('order')
+        context['tech_stacks'] = blog_setting.tech_stacks.filter(
+            is_enable=True).order_by('order')
+
+        # 站点统计
+        from blog.models import Article, Category, Tag
+        from comments.models import Comment
+        context['article_count'] = Article.objects.filter(
+            type='a', status='p').count()
+        context['category_count'] = Category.objects.count()
+        context['tag_count'] = Tag.objects.count()
+        context['comment_count'] = Comment.objects.filter(
+            is_enable=True).count()
+        context['total_views'] = Article.objects.filter(
+            type='a', status='p').aggregate(
+            total=Sum('views'))['total'] or 0
+
+        # 运行天数
+        start_date = blog_setting.site_start_date
+        if not start_date:
+            first_article = Article.objects.filter(
+                type='a', status='p').order_by('pub_time').first()
+            if first_article:
+                start_date = first_article.pub_time.date()
+        if start_date:
+            context['running_days'] = (date.today() - start_date).days
+        else:
+            context['running_days'] = None
+
         return context
 # [TRACK_C_END]
 
@@ -100,7 +132,6 @@ class AnimeListView(ListView):
     model = Anime
     template_name = 'blog/anime_list.html'
     context_object_name = 'anime_list'
-    paginate_by = 12
 
     def get_queryset(self):
         return Anime.objects.filter(is_active=True).order_by('-created_at')
@@ -131,7 +162,6 @@ class MovieListView(ListView):
     model = Movie
     template_name = 'blog/movie_list.html'
     context_object_name = 'movie_list'
-    paginate_by = 12
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -152,8 +182,141 @@ class MovieDetailView(DetailView):
         return context
 
 
-class GamePlaceholderView(TemplateView):
+# [2.0 Batch 4] 人物收藏
+class PersonListView(ListView):
+    model = Person
+    template_name = 'blog/person_list.html'
+    context_object_name = 'person_list'
+    paginate_by = 12
+
+    def get_queryset(self):
+        return Person.objects.filter(is_active=True).order_by('-created_at')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        blog_setting = get_blog_setting()
+        context['seo_title'] = f'人物收藏 | {blog_setting.site_name}'
+        return context
+
+
+class PersonDetailView(DetailView):
+    model = Person
+    template_name = 'blog/person_detail.html'
+    context_object_name = 'person'
+
+    def get_queryset(self):
+        return Person.objects.filter(is_active=True)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        blog_setting = get_blog_setting()
+        context['seo_title'] = f'{self.object.name} | 人物 | {blog_setting.site_name}'
+        return context
+
+
+# [2.0 Batch 4] 艺术画收藏
+class ArtListView(ListView):
+    model = Art
+    template_name = 'blog/art_list.html'
+    context_object_name = 'art_list'
+
+    def get_queryset(self):
+        return Art.objects.filter(is_active=True).order_by('?')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        blog_setting = get_blog_setting()
+        context['seo_title'] = f'艺术画收藏 | {blog_setting.site_name}'
+        import json as _json
+        art_list = context['art_list']
+        art_data = [
+            {
+                'id': art.pk,
+                'title': art.title,
+                'image_url': art.image.url if art.image else '',
+            }
+            for art in art_list
+        ]
+        context['art_data_json'] = _json.dumps(art_data, ensure_ascii=False)
+        return context
+
+
+class ArtDetailView(DetailView):
+    model = Art
+    template_name = 'blog/art_detail.html'
+    context_object_name = 'art'
+
+    def get_queryset(self):
+        return Art.objects.filter(is_active=True)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        blog_setting = get_blog_setting()
+        context['seo_title'] = f'{self.object.title} | 艺术画 | {blog_setting.site_name}'
+        return context
+
+
+class SteamGameListView(TemplateView):
+    """Steam 游戏收藏 — 从 Steam API 获取游戏库"""
     template_name = 'blog/game_list.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        blog_setting = get_blog_setting()
+        context['seo_title'] = f'游戏收藏 | {blog_setting.site_name}'
+        context['games'] = self._fetch_steam_games()
+        context['steam_id'] = settings.STEAM_ID
+        return context
+
+    def _fetch_steam_games(self):
+        import requests as req
+        api_key = settings.STEAM_API_KEY
+        steam_id = settings.STEAM_ID
+        if not api_key or not steam_id:
+            return []
+
+        cache_key = f'steam_games_{steam_id}'
+        games = cache.get(cache_key)
+        if games is not None:
+            return games
+
+        try:
+            resp = req.get(
+                'http://api.steampowered.com/IPlayerService/GetOwnedGames/v1/',
+                params={
+                    'key': api_key,
+                    'steamid': steam_id,
+                    'include_appinfo': True,
+                    'include_played_free_games': True,
+                },
+                timeout=10,
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            raw_games = data.get('response', {}).get('games', [])
+        except Exception:
+            logger.exception('Failed to fetch Steam games')
+            return []
+
+        games = []
+        for g in raw_games:
+            appid = g.get('appid')
+            playtime = g.get('playtime_forever', 0)
+            hours = playtime // 60
+            mins = playtime % 60
+            games.append({
+                'appid': appid,
+                'name': g.get('name', f'Game {appid}'),
+                'playtime_hours': hours,
+                'playtime_mins': mins,
+                'playtime_forever': playtime,
+                'cover_url': f'https://steamcdn-a.akamaihd.net/steam/apps/{appid}/library_600x900.jpg',
+                'store_url': f'https://store.steampowered.com/app/{appid}/',
+            })
+
+        games.sort(key=lambda g: g['playtime_forever'], reverse=True)
+        cache.set(cache_key, games, 3600)
+        return games
 
 
 class NovelPlaceholderView(TemplateView):

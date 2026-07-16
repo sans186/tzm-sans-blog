@@ -4,10 +4,7 @@
  * 等级公式: level = floor(sqrt(exp / 10)) + 1
  *
  * 日经验上限:
- *   猜拳赢 30 (10次×3) | 猜拳输 15 (15次×1)
- *   接金平糖 40 (20颗×2) | 满10奖励 15 (3次×5)
- *   百科对 30 (6题×5) | 百科错 10 (10题×1)
- *   聊天 20 (20条×1) | 每日首访 3 (1次×3)
+ *   聊天 50 (10条×5) | 每日首访 20 (1次×20)
  *
  * 期望事件:
  *   监听: pet:add-exp → { amount, category }
@@ -20,14 +17,8 @@ import eventBus from './eventBus.js';
 const API_BASE = '/api/pet';
 
 const DAILY_CAPS = {
-  rock_paper_scissors_win: 30,
-  rock_paper_scissors_lose: 15,
-  candy_catch: 40,
-  candy_catch_bonus: 15,
-  quiz_correct: 30,
-  quiz_wrong: 10,
-  chat: 20,
-  daily_visit: 3,
+  chat: 50,
+  daily_visit: 20,
 };
 
 function calcLevel(exp) {
@@ -41,9 +32,6 @@ function todayStr() {
 const state = {
   level: 1,
   exp: 0,
-  dailyExpRPS: 0,
-  dailyExpCandy: 0,
-  dailyExpQuiz: 0,
   dailyExpChat: 0,
   dailyExpDate: null,
   dailyVisitDone: false,
@@ -89,9 +77,6 @@ function getCSRF() {
 function resetDailyIfNeeded() {
   const today = todayStr();
   if (state.dailyExpDate !== today) {
-    state.dailyExpRPS = 0;
-    state.dailyExpCandy = 0;
-    state.dailyExpQuiz = 0;
     state.dailyExpChat = 0;
     state.dailyExpDate = today;
     state.dailyVisitDone = false;
@@ -100,19 +85,13 @@ function resetDailyIfNeeded() {
 
 /**
  * @param {number} amount
- * @param {string} category — rps_win|rps_lose|candy|candy_bonus|quiz_correct|quiz_wrong|chat|daily_visit
+ * @param {string} category — chat|daily_visit
  * @returns {{ capped: boolean, levelUp?: boolean, newLevel?: number, oldLevel?: number }}
  */
 async function addExp(amount, category) {
   resetDailyIfNeeded();
 
   const capMap = {
-    rps_win: ['rock_paper_scissors_win', 'dailyExpRPS'],
-    rps_lose: ['rock_paper_scissors_lose', 'dailyExpRPS'],
-    candy: ['candy_catch', 'dailyExpCandy'],
-    candy_bonus: ['candy_catch_bonus', 'dailyExpCandy'],
-    quiz_correct: ['quiz_correct', 'dailyExpQuiz'],
-    quiz_wrong: ['quiz_wrong', 'dailyExpQuiz'],
     chat: ['chat', 'dailyExpChat'],
     daily_visit: ['daily_visit', null],
   };
@@ -142,15 +121,8 @@ async function addExp(amount, category) {
 
   // Best-effort server sync
   const updates = { exp: state.exp, level: state.level, daily_exp_date: state.dailyExpDate };
-  switch (category) {
-    case 'rps_win': case 'rps_lose':
-      updates.daily_exp_rock_paper_scissors = state.dailyExpRPS; break;
-    case 'candy': case 'candy_bonus':
-      updates.daily_exp_candy_catch = state.dailyExpCandy; break;
-    case 'quiz_correct': case 'quiz_wrong':
-      updates.daily_exp_quiz = state.dailyExpQuiz; break;
-    case 'chat':
-      updates.daily_exp_chat = state.dailyExpChat; break;
+  if (category === 'chat') {
+    updates.daily_exp_chat = state.dailyExpChat;
   }
   syncToServer(updates);
 
@@ -162,9 +134,6 @@ export function init() {
     if (data && Object.keys(data).length > 0) {
       state.level = data.level ?? 1;
       state.exp = data.exp ?? 0;
-      state.dailyExpRPS = data.daily_exp_rock_paper_scissors ?? 0;
-      state.dailyExpCandy = data.daily_exp_candy_catch ?? 0;
-      state.dailyExpQuiz = data.daily_exp_quiz ?? 0;
       state.dailyExpChat = data.daily_exp_chat ?? 0;
       state.dailyExpDate = data.daily_exp_date ?? null;
       state.consecutiveDays = data.consecutive_days ?? 0;
@@ -178,7 +147,7 @@ export function init() {
   // Daily visit bonus (only once per real day)
   if (!state.dailyVisitDone) {
     state.dailyVisitDone = true;
-    addExp(3, 'daily_visit');
+    addExp(20, 'daily_visit');
   }
 
   eventBus.on('pet:add-exp', ({ amount, category }) => {

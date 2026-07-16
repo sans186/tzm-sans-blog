@@ -276,10 +276,7 @@ window.BACKGROUND_CONFIG = {
               :class="{ 'font-semibold': activeTab === 'chat' }"
               class="text-xs px-3 py-1 rounded-full transition-colors"
               style="color: rgb(var(--foreground));">对话</button>
-      <button @click="activeTab = 'games'"
-              :class="{ 'font-semibold': activeTab === 'games' }"
-              class="text-xs px-3 py-1 rounded-full transition-colors"
-              style="color: rgb(var(--foreground));">游戏</button>
+
       <button x-show="showAccessoriesTab"
               @click="activeTab = 'accessories'"
               :class="{ 'font-semibold': activeTab === 'accessories' }"
@@ -355,61 +352,12 @@ window.BACKGROUND_CONFIG = {
       {# ---- 未登录提示 ---- #}
       <div x-show="!isLoggedIn" class="border-t px-3 py-3 text-center"
            style="border-color: rgb(var(--border));">
-        <a href="{% url 'account_login' %}"
+        <a href="{% url 'account:login' %}"
            class="text-xs transition-colors hover:underline"
            style="color: rgb(var(--primary));">
           请先登录再和洛茜聊天哦~
         </a>
       </div>
-    </div>
-
-    {# ---- 游戏 Tab ---- #}
-    <div x-show="activeTab === 'games'" class="p-3 space-y-2 overflow-y-auto" style="max-height: 300px;">
-      <p class="text-xs text-center mb-3" style="color: rgb(var(--muted-foreground));">
-        选择一款小游戏来玩吧~
-      </p>
-
-      {# 猜拳 #}
-      <button @click="launchGame('rps')"
-              class="w-full flex items-center gap-3 p-3 rounded-xl text-left transition-all hover:scale-[1.02]"
-              style="background: rgb(var(--foreground) / 0.1); color: rgb(var(--foreground));">
-        <span class="text-2xl">✊</span>
-        <div class="flex-1 min-w-0">
-          <div class="text-sm font-medium">猜拳</div>
-          <div class="text-[10px]" style="color: rgb(var(--muted-foreground));">石头剪刀布 · 3局2胜</div>
-        </div>
-        <svg class="w-4 h-4 flex-shrink-0" style="color: rgb(var(--muted-foreground));" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-        </svg>
-      </button>
-
-      {# 接金平糖 #}
-      <button @click="launchGame('candy')"
-              class="w-full flex items-center gap-3 p-3 rounded-xl text-left transition-all hover:scale-[1.02]"
-              style="background: rgb(var(--foreground) / 0.1); color: rgb(var(--foreground));">
-        <span class="text-2xl">🍬</span>
-        <div class="flex-1 min-w-0">
-          <div class="text-sm font-medium">接金平糖</div>
-          <div class="text-[10px]" style="color: rgb(var(--muted-foreground));">← → 方向键操作 · 30秒限时</div>
-        </div>
-        <svg class="w-4 h-4 flex-shrink-0" style="color: rgb(var(--muted-foreground));" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-        </svg>
-      </button>
-
-      {# 百科问答 #}
-      <button @click="launchGame('quiz')"
-              class="w-full flex items-center gap-3 p-3 rounded-xl text-left transition-all hover:scale-[1.02]"
-              style="background: rgb(var(--foreground) / 0.1); color: rgb(var(--foreground));">
-        <span class="text-2xl">🧠</span>
-        <div class="flex-1 min-w-0">
-          <div class="text-sm font-medium">百科问答</div>
-          <div class="text-[10px]" style="color: rgb(var(--muted-foreground));">6领域可选 · 消耗Token</div>
-        </div>
-        <svg class="w-4 h-4 flex-shrink-0" style="color: rgb(var(--muted-foreground));" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-        </svg>
-      </button>
     </div>
 
     {# ---- 配件 Tab ---- #}
@@ -502,176 +450,6 @@ window.BACKGROUND_CONFIG = {
       </div>
 
     </div>
-  </div>
-</div>
-
-<!-- [PHASE5] 小游戏容器 (z-index: 110, 游戏模态框) -->
-
-{# ── 猜拳 (Rock-Paper-Scissors) ── #}
-<div x-data="petRPS"
-     x-show="open"
-     x-cloak
-     @keydown.escape.window="closeGame()"
-     class="fixed inset-0 z-[110] flex items-center justify-center"
-     style="background: rgba(0,0,0,0.4); backdrop-filter: blur(4px);">
-  <div class="cloud-card glass-card rounded-2xl shadow-xl p-5 text-center"
-       style="background: rgb(var(--background) / 0.94); border: 1px solid rgb(var(--primary) / 0.2);
-              min-width: 280px; max-width: 320px;">
-    {# Header #}
-    <div class="flex items-center justify-between mb-4">
-      <span class="text-sm font-medium" style="color: rgb(var(--foreground));">✊ 猜拳</span>
-      <span class="text-xs" style="color: rgb(var(--muted-foreground));">第 <span x-text="rounds.length + 1"></span> 局</span>
-      <button @click="closeGame()" class="w-6 h-6 rounded-full flex items-center justify-center hover:opacity-70"
-              style="color: rgb(var(--muted-foreground));">&times;</button>
-    </div>
-
-    {# Score #}
-    <div class="flex justify-center gap-4 mb-4 text-xs">
-      <span style="color: rgb(var(--primary));">你: <strong x-text="playerWins"></strong></span>
-      <span style="color: rgb(var(--muted-foreground));">|</span>
-      <span style="color: rgb(var(--muted-foreground));">洛茜: <strong x-text="aiWins"></strong></span>
-    </div>
-
-    {# Choices #}
-    <div x-show="phase === 'idle' && !gameOver" class="flex justify-center gap-4 mb-3">
-      <template x-for="c in [
-        {id:'rock',e:'✊'},{id:'scissors',e:'✌️'},{id:'paper',e:'✋'}
-      ]" :key="c.id">
-        <button @click="choose(c.id)"
-                class="w-16 h-16 rounded-2xl flex items-center justify-center text-2xl transition-all hover:scale-110 active:scale-95"
-                style="background: rgb(var(--foreground) / 0.1); border: 1px solid rgb(var(--primary) / 0.15);">
-          <span x-text="c.e"></span>
-        </button>
-      </template>
-    </div>
-
-    {# Result #}
-    <div x-show="phase === 'result' || phase === 'over'" class="mb-3">
-      <div x-show="phase === 'result'" class="flex justify-center gap-4 mb-2">
-        <span class="text-2xl" x-text="choiceEmoji(playerChoice)"></span>
-        <span class="text-xs self-center" style="color: rgb(var(--muted-foreground));">VS</span>
-        <span class="text-2xl" x-text="choiceEmoji(aiChoice)"></span>
-      </div>
-      <p class="text-sm font-medium mb-2" x-text="message" style="color: rgb(var(--foreground));"></p>
-      <button x-show="gameOver" @click="playAgain()"
-              class="text-xs px-4 py-1.5 rounded-full transition-all hover:scale-105"
-              style="background: rgb(var(--primary)); color: #fff;">再来一局</button>
-    </div>
-  </div>
-</div>
-
-{# ── 接金平糖 (Candy Catch) ── #}
-<div x-data="petCandyCatch"
-     x-show="open"
-     x-cloak
-     @keydown.escape.window="closeGame()"
-     class="fixed inset-0 z-[110] flex items-center justify-center"
-     style="background: rgba(0,0,0,0.4); backdrop-filter: blur(4px);">
-  <div class="cloud-card glass-card rounded-2xl shadow-xl p-4 text-center"
-       style="background: rgb(var(--background) / 0.94); border: 1px solid rgb(var(--primary) / 0.2);
-              min-width: 300px;">
-    {# Header #}
-    <div class="flex items-center justify-between mb-3">
-      <span class="text-sm font-medium" style="color: rgb(var(--foreground));">🍬 接金平糖</span>
-      <span class="text-xs" style="color: rgb(var(--muted-foreground));">
-        得分: <strong x-text="score" style="color: rgb(var(--primary));"></strong>
-        &nbsp;|&nbsp;
-        时间: <strong x-text="timeLeft" style="color: rgb(var(--primary));"></strong>s
-      </span>
-      <button @click="closeGame()" class="w-6 h-6 rounded-full flex items-center justify-center hover:opacity-70"
-              style="color: rgb(var(--muted-foreground));">&times;</button>
-    </div>
-
-    {# Canvas #}
-    <canvas x-ref="candyCanvas" width="300" height="300"
-            class="rounded-xl mb-3"
-            style="background: rgb(var(--foreground) / 0.06); border: 1px solid rgb(var(--primary) / 0.15);"></canvas>
-
-    {# Controls #}
-    <div x-show="phase === 'idle'">
-      <button @click="startGame()"
-              class="text-sm px-5 py-2 rounded-full transition-all hover:scale-105"
-              style="background: rgb(var(--primary)); color: #fff;">开始游戏</button>
-      <p class="text-[10px] mt-2" style="color: rgb(var(--muted-foreground));">← → 方向键移动篮子</p>
-    </div>
-    <div x-show="phase === 'over'" class="space-y-2">
-      <p class="text-sm font-medium" x-text="message" style="color: rgb(var(--foreground));"></p>
-      <button @click="startGame()"
-              class="text-xs px-4 py-1.5 rounded-full transition-all hover:scale-105"
-              style="background: rgb(var(--primary)); color: #fff;">再来一次</button>
-    </div>
-  </div>
-</div>
-
-{# ── 百科问答 (Quiz) ── #}
-<div x-data="petQuiz"
-     x-show="open"
-     x-cloak
-     @keydown.escape.window="closeGame()"
-     class="fixed inset-0 z-[110] flex items-center justify-center"
-     style="background: rgba(0,0,0,0.4); backdrop-filter: blur(4px);">
-  <div class="cloud-card glass-card rounded-2xl shadow-xl p-5"
-       style="background: rgb(var(--background) / 0.94); border: 1px solid rgb(var(--primary) / 0.2);
-              min-width: 300px; max-width: 380px;">
-    {# Header #}
-    <div class="flex items-center justify-between mb-4">
-      <span class="text-sm font-medium" style="color: rgb(var(--foreground));">🧠 百科问答</span>
-      <span class="text-xs" style="color: rgb(var(--muted-foreground));">
-        答对: <strong x-text="score" style="color: rgb(var(--primary));"></strong>
-        &nbsp;|&nbsp;
-        共 <span x-text="totalQuestions"></span> 题
-      </span>
-      <button @click="closeGame()" class="w-6 h-6 rounded-full flex items-center justify-center hover:opacity-70"
-              style="color: rgb(var(--muted-foreground));">&times;</button>
-    </div>
-
-    {# Category selection #}
-    <div x-show="phase === 'idle'" class="space-y-2 mb-3">
-      <p class="text-xs mb-2" x-text="message" style="color: rgb(var(--muted-foreground));"></p>
-      <div class="grid grid-cols-3 gap-2">
-        <template x-for="cat in categories" :key="cat.id">
-          <button @click="chooseCategory(cat.id); startRound()"
-                  class="text-xs px-3 py-2 rounded-xl transition-all hover:scale-105"
-                  style="background: rgb(var(--foreground) / 0.1); color: rgb(var(--foreground));
-                         border: 1px solid rgb(var(--primary) / 0.1);">
-            <span x-text="cat.emoji"></span>
-            <span class="block text-[10px]" x-text="cat.name"></span>
-          </button>
-        </template>
-      </div>
-    </div>
-
-    {# Question #}
-    <div x-show="phase === 'question' || phase === 'feedback'" class="space-y-3">
-      <div x-show="loading" class="text-center py-4">
-        <span class="text-xs" style="color: rgb(var(--muted-foreground));">加载题目中…</span>
-      </div>
-      <div x-show="!loading">
-        <p class="text-sm font-medium mb-3" x-text="question"
-           style="color: rgb(var(--foreground));"></p>
-        <div class="space-y-2">
-          <template x-for="(opt, idx) in options" :key="idx">
-            <button @click="selectAnswer(idx)"
-                    :disabled="phase === 'feedback'"
-                    class="w-full text-left text-xs px-3 py-2 rounded-xl transition-all hover:scale-[1.01]"
-                    :style="phase === 'feedback'
-                      ? (idx === correctIdx
-                        ? 'background: rgba(34,197,94,0.15); color: rgb(34,197,94); border: 1px solid rgba(34,197,94,0.3);'
-                        : (idx === selectedIdx
-                          ? 'background: rgba(239,68,68,0.15); color: rgb(239,68,68); border: 1px solid rgba(239,68,68,0.3);'
-                          : 'background: rgb(var(--foreground) / 0.08); color: rgb(var(--muted-foreground));'))
-                      : 'background: rgb(var(--foreground) / 0.1); color: rgb(var(--foreground)); border: 1px solid rgb(var(--primary) / 0.1);'">
-              <span x-text="opt"></span>
-            </button>
-          </template>
-        </div>
-        <p x-show="phase === 'feedback'" class="text-xs pt-1" x-text="message"
-           style="color: rgb(var(--muted-foreground));"></p>
-      </div>
-    </div>
-
-    {# Game over — shown after answering #}
-    <div x-show="false" class="text-center space-y-3"></div>
   </div>
 </div>
 

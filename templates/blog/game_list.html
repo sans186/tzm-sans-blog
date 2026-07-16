@@ -1,9 +1,44 @@
 {% extends 'share_layout/base.html' %}
+
 {% block content %}
-<div class="container mx-auto px-4 py-12 max-w-site">
-  <div class="glass-card p-12 text-center">
-    <p class="text-xl font-bold mb-2" style="color: rgb(var(--foreground))">游戏收藏</p>
-    <p style="color: rgb(var(--muted-foreground))">即将上线，敬请期待</p>
+<div class="container mx-auto px-4 py-8 max-w-6xl">
+
+  <h1 class="text-2xl font-bold mb-8 text-center"
+      style="color: rgb(var(--foreground))">
+    游戏收藏
+  </h1>
+
+  {% if games %}
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
+    {% for game in games %}
+    <div class="group glass-card overflow-hidden transition-all duration-300 hover:scale-[1.04] hover:shadow-lg">
+      <div class="relative overflow-hidden" style="aspect-ratio: 3/4;">
+        <img src="{{ game.cover_url }}" alt="{{ game.name }}"
+             class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+             loading="lazy">
+        <div class="absolute inset-0 flex flex-col justify-end p-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+             style="background: linear-gradient(transparent 40%, rgba(0,0,0,0.8));">
+          <h3 class="text-white font-bold text-sm line-clamp-2">{{ game.name }}</h3>
+          <p class="text-white/70 text-xs mt-1">
+            {% if game.playtime_hours > 0 %}
+              {{ game.playtime_hours }}h {{ game.playtime_mins }}m
+            {% else %}
+              {{ game.playtime_mins }}m
+            {% endif %}
+          </p>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
   </div>
+
+  {% else %}
+  <div class="glass-card p-12 text-center">
+    <p style="color: rgb(var(--muted-foreground))">
+      暂无游戏数据，请检查 Steam API 配置。
+    </p>
+  </div>
+  {% endif %}
+
 </div>
 {% endblock %}

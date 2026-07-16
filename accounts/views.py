@@ -296,3 +296,18 @@ class ResendVerificationView(View):
         return render(request, 'account/resend_verification.html', {
             'success': '验证邮件已重新发送，请检查您的邮箱（包括垃圾邮件箱）',
         })
+
+
+class ProfileView(View):
+    """个人中心 — 展示用户基本信息"""
+    def get(self, request):
+        if not request.user.is_authenticated:
+            from django.contrib.auth.views import redirect_to_login
+            return redirect_to_login(request.get_full_path())
+        from blog.models import Article
+        article_count = Article.objects.filter(author=request.user, type='a', status='p').count()
+        ctx = {
+            'profile_user': request.user,
+            'article_count': article_count,
+        }
+        return render(request, 'account/profile.html', ctx)

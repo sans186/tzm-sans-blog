@@ -13,11 +13,9 @@
  *   监听: pet:longpress → { }    — 来自 Track A
  *   监听: pet:chat-open → { }    — 来自 Track B chatUI
  *   监听: pet:chat-close → { }   — 来自 Track B
- *   监听: pet:game-active → bool — 来自 Track C minigames
  *   监听: pet:music-event → { type, data } — 来自 musicPlayer
  *   监听: pet:level-up → { oldLevel, newLevel } — 来自 growthSystem
  *   监听: pet:llm-error → { type } — 来自 Track B chatService
- *   监听: pet:game-event → { type, data } — 来自 minigames
  *   监听: pet:consecutive-days → { days } — 来自 growthSystem
  *
  * 发射:
@@ -36,7 +34,6 @@ const S = {
   clickTimer: null,
   currentPath: window.location.pathname,
   isChatOpen: false,
-  isGameActive: false,
   stayStartTime: Date.now(),
   musicPlaying: false,
   darkMode: document.documentElement.getAttribute('data-theme') === 'dark',
@@ -89,7 +86,7 @@ function period(h) {
 function idleMin() { return (Date.now() - S.lastInteraction) / 60000; }
 
 function bubble(text, opts = {}) {
-  if (S.isChatOpen || S.isGameActive) return;
+  if (S.isChatOpen) return;
   eventBus.emit('pet:bubble', { text, ...opts });
 }
 
@@ -379,27 +376,6 @@ function checkRandomChatter() {
   S.idleChatterCount++;
 }
 
-// #65-69 小游戏
-function onGameEvent(type) {
-  switch (type) {
-    case 'menu-open':
-      bubble('想玩什么游戏？我可是游戏高手哦！');
-      break;
-    case 'rps-win':
-      bubble(['你赢了！运气太好了吧！', '不错不错，加经验啦！', '哼，这次算你厉害！'][Math.floor(Math.random() * 3)]);
-      break;
-    case 'rps-lose':
-      bubble(['哈哈，你输了！别灰心，再试试？', '胜败乃兵家常事！大概吧…', '要不要我放点水？'][Math.floor(Math.random() * 3)]);
-      break;
-    case 'quiz-correct':
-      bubble('答对了！知识面很广嘛！');
-      break;
-    case 'quiz-wrong':
-      bubble('答错啦～不过没关系，现在知道正确答案了吧！');
-      break;
-  }
-}
-
 // #70 外部引荐
 function checkReferrer() {
   if (S.referrerChecked) return;
@@ -439,9 +415,7 @@ function onKonamiKey(e) {
 // #75-79 等级/养成
 function onLevelUp({ newLevel }) {
   bubble(`恭喜你升到Lv.${newLevel}啦！离我更近一步了呢～`);
-  if (newLevel >= 10) later(() => bubble('Lv10！你是最忠实的访客之一了！主人一定也很想认识你～'), 3000);
-  else if (newLevel >= 5) later(() => bubble('Lv5达成！可以解锁自定义配件搭配了哦！'), 3000);
-  else if (newLevel >= 3) later(() => bubble('已经Lv3了！你算是我的好朋友啦！'), 3000);
+  if (newLevel === 5) later(() => bubble('Lv5达成！可以解锁自定义配件搭配了哦！'), 3000);
 }
 
 function onConsecutiveDays({ days }) {
@@ -506,11 +480,9 @@ export function init() {
     eventBus.on('pet:drag', ({ isFirst }) => onDrag(isFirst)),
     eventBus.on('pet:chat-open', () => { S.isChatOpen = true; }),
     eventBus.on('pet:chat-close', () => { S.isChatOpen = false; }),
-    eventBus.on('pet:game-active', v => { S.isGameActive = v; }),
     eventBus.on('pet:music-event', ({ type, data }) => onMusicEvent(type, data)),
     eventBus.on('pet:level-up', onLevelUp),
     eventBus.on('pet:llm-error', ({ type }) => onLLMError(type)),
-    eventBus.on('pet:game-event', ({ type }) => onGameEvent(type)),
     eventBus.on('pet:consecutive-days', onConsecutiveDays),
     // 点赞/评论 hooks — 由页面脚本按需发射
     eventBus.on('pet:like', onLike),

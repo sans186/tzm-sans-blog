@@ -19,7 +19,11 @@ urlpatterns = [
     path('anime/<int:pk>/', views.AnimeDetailView.as_view(), name='anime_detail'),
     path('movies/', views.MovieListView.as_view(), name='movie_list'),
     path('movies/<int:pk>/', views.MovieDetailView.as_view(), name='movie_detail'),
-    path('games/', views.GamePlaceholderView.as_view(), name='game_list'),
+    path('people/', views.PersonListView.as_view(), name='person_list'),
+    path('people/<int:pk>/', views.PersonDetailView.as_view(), name='person_detail'),
+    path('art/', views.ArtListView.as_view(), name='art_list'),
+    path('art/<int:pk>/', views.ArtDetailView.as_view(), name='art_detail'),
+    path('games/', views.SteamGameListView.as_view(), name='game_list'),
     path('novels/', views.NovelPlaceholderView.as_view(), name='novel_list'),
     path(
         r'articles.html',

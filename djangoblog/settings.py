@@ -50,6 +50,10 @@ CSRF_TRUSTED_ORIGINS = [
     'https://tazume-sans.cn',
     'https://www.tazume-sans.cn',
 ]
+# Steam API
+STEAM_API_KEY = os.environ.get('STEAM_API_KEY') or ''
+STEAM_ID = os.environ.get('STEAM_ID') or ''
+
 # Application definition
 
 

@@ -45,12 +45,12 @@ import eventBus from './pet/eventBus.js';
 import './pet/chatUI.js';              // [Track B] Alpine petChat 组件 (需在 Alpine.start() 前)
 import './pet/petSettings.js';         // [Track A] Alpine petSettings 组件 (右键设置面板)
 import './pet/speechBubble.js';        // [Track A] Alpine speechBubble 组件 (自动触发对话气泡)
-import { init as initMinigames } from './pet/minigames.js';     // [Track C] 小游戏 Alpine 组件
 import { init as initL2D, destroy as destroyL2D, setScale } from './pet/l2dManager.js';        // [Track A]
 import { init as initPetInteraction, destroy as destroyPetInteraction } from './pet/petInteraction.js';  // [Track A]
 import { init as initExpression, destroy as destroyExpression } from './pet/expressionController.js';    // [Track A]
 import { init as initAutoTrigger, destroy as destroyAutoTrigger } from './pet/autoTrigger.js';          // [Track C]
 import { init as initGrowth } from './pet/growthSystem.js';     // [Track C]
+import { init as initArtWall, destroy as destroyArtWall } from './pet/artWall.js';
 // [PHASE5_END]
 
 // 注册全局Alpine数据
@@ -65,9 +65,6 @@ Alpine.data('galleryMasonry', galleryMasonry);
 // 全局工具函数
 window.Alpine = Alpine;
 window.htmx = htmx;
-
-// 注册桌宠小游戏组件（必须在 Alpine.start() 之前注册，否则 x-data 无法找到对应组件）
-initMinigames();
 
 // 启动Alpine
 Alpine.start();
@@ -155,20 +152,6 @@ if (petCanvas) {
       if (!el) return;
       const proxy = (el.__x && el.__x.$data) || (el._x_dataStack && el._x_dataStack[0]);
       if (proxy && typeof proxy.openPanel === 'function') proxy.openPanel();
-    }
-  });
-
-  // Wire game launch → open game modal
-  eventBus.on('pet:launch-game', (data) => {
-    const gameMap = { rps: 'petRPS', candy: 'petCandyCatch', quiz: 'petQuiz' };
-    const componentName = gameMap[data.game];
-    if (!componentName) return;
-    const el = document.querySelector(`[x-data="${componentName}"]`);
-    if (!el) return;
-    // Alpine 3.15: __x.$data 是组件响应式数据，比 _x_dataStack 更可靠
-    const proxy = (el.__x && el.__x.$data) || (el._x_dataStack && el._x_dataStack[0]);
-    if (proxy && typeof proxy.openGame === 'function') {
-      proxy.openGame();
     }
   });
 
@@ -295,3 +278,63 @@ document.body.addEventListener('htmx:afterRequest', () => {
 // [PHASE6_END]
 
 console.log('✨ DjangoBlog Frontend Loaded (Alpine.js + HTMX + Tailwind CSS)');
+
+// [2.0] 艺术画墙初始化 + HTMX 重新挂载
+(function bootArtWall() {
+  let currentContainer = null;
+  let cleanup = null;
+
+  function mount() {
+    const container = document.getElementById('art-wall-container');
+    const dataEl = document.getElementById('art-wall-data');
+    if (!container || !dataEl) {
+      console.log('[ArtWall] mount skipped: container=' + !!container + ' data=' + !!dataEl);
+      return;
+    }
+    if (container === currentContainer) return;
+
+    let paintings;
+    try {
+      paintings = JSON.parse(dataEl.textContent);
+    } catch (e) {
+      console.warn('[ArtWall] JSON parse failed:', e);
+      return;
+    }
+    if (!paintings.length) {
+      console.log('[ArtWall] No paintings data');
+      return;
+    }
+    console.log('[ArtWall] Mounting with ' + paintings.length + ' paintings, container size: ' + container.offsetWidth + 'x' + container.offsetHeight);
+
+    initArtWall(container, paintings);
+    currentContainer = container;
+
+    let destroyed = false;
+    cleanup = function () {
+      if (destroyed) return;
+      destroyed = true;
+      destroyArtWall(container);
+      currentContainer = null;
+      cleanup = null;
+    };
+  }
+
+  // 首次挂载
+  mount();
+
+  // HTMX 离开画墙页面时销毁
+  document.body.addEventListener('htmx:beforeSwap', function (evt) {
+    if (evt.detail.target.id === 'main' && cleanup) {
+      cleanup();
+    }
+  });
+
+  // HTMX 回到画墙页面时重新挂载
+  document.body.addEventListener('htmx:afterSwap', function () {
+    mount();
+  });
+
+  window.addEventListener('beforeunload', function () {
+    if (cleanup) cleanup();
+  });
+})();

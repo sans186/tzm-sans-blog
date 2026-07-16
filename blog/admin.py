@@ -1,3 +1,5 @@
+import os
+
 from django import forms
 from django.contrib import admin
 from django.contrib.auth import get_user_model
@@ -8,7 +10,8 @@ from django.utils.translation import gettext_lazy as _
 # Register your models here.
 from .models import (Album, Article, Anime, AnimeCharacter, BackgroundImage,
                         Category, DefaultCover, Links, MapMarker, Movie,
-                        PetState, Photo, SideBar, Song, Tag, BlogSettings)
+                        PetState, Photo, SideBar, Song, Tag, BlogSettings,
+                        AboutSocialLink, TechStack)
 
 
 class ArticleForm(forms.ModelForm):
@@ -158,12 +161,26 @@ class SongAdmin(admin.ModelAdmin):
         return super().changeform_view(request, object_id, form_url, extra_context)
 
 
+class AboutSocialLinkInline(admin.StackedInline):
+    model = AboutSocialLink
+    extra = 0
+
+
+class TechStackInline(admin.StackedInline):
+    model = TechStack
+    extra = 0
+
+
 class BlogSettingsAdmin(admin.ModelAdmin):
     """单例配置Admin - 直接跳转到编辑页面"""
 
     fieldsets = (
         ('站点信息', {
             'fields': ('site_name', 'site_description', 'about_signature')
+        }),
+        ('关于页面', {
+            'fields': ('about_avatar', 'about_bio', 'about_description',
+                       'about_timeline', 'site_start_date')
         }),
         ('SEO', {
             'fields': ('site_seo_description', 'site_keywords', 'article_sub_length')
@@ -183,6 +200,8 @@ class BlogSettingsAdmin(admin.ModelAdmin):
             'fields': ('daily_token_base', 'daily_token_per_level', 'daily_token_cap')
         }),
     )
+
+    inlines = [AboutSocialLinkInline, TechStackInline]
 
     def has_add_permission(self, request):
         """如果已经存在配置，则禁止添加"""
@@ -411,6 +430,12 @@ class MovieAdmin(admin.ModelAdmin):
         ]
         return custom_urls + urls
 
+    def _tmdb_proxy(self):
+        proxy = os.environ.get('TMDB_PROXY', '')
+        if proxy:
+            return {'http': proxy, 'https': proxy}
+        return None
+
     def tmdb_search_view(self, request):
         from django.contrib import messages
         from django.shortcuts import render
@@ -434,6 +459,7 @@ class MovieAdmin(admin.ModelAdmin):
                         'https://api.themoviedb.org/3/search/movie',
                         params={'api_key': api_key, 'query': query, 'language': 'zh-CN', 'page': 1},
                         timeout=10,
+                        proxies=self._tmdb_proxy(),
                     )
                     data = resp.json()
                     context['results'] = data.get('results', [])[:20]
@@ -461,6 +487,7 @@ class MovieAdmin(admin.ModelAdmin):
                 f'https://api.themoviedb.org/3/movie/{tmdb_id}',
                 params={'api_key': api_key, 'language': 'zh-CN'},
                 timeout=10,
+                proxies=self._tmdb_proxy(),
             )
             data = resp.json()
 
@@ -468,6 +495,7 @@ class MovieAdmin(admin.ModelAdmin):
                 f'https://api.themoviedb.org/3/movie/{tmdb_id}/credits',
                 params={'api_key': api_key, 'language': 'zh-CN'},
                 timeout=10,
+                proxies=self._tmdb_proxy(),
             )
             credits = credits_resp.json()
             cast_list = [
@@ -498,3 +526,172 @@ class MovieAdmin(admin.ModelAdmin):
         except Exception as e:
             messages.error(request, f'获取电影信息失败: {str(e)}')
             return redirect('admin:movie_tmdb_search')
+
+
+# [2.0 Batch 4] 人物 Admin
+class PersonAdmin(admin.ModelAdmin):
+    list_display = ('name', 'name_en', 'birth', 'death', 'nationality', 'is_active', 'created_at')
+    list_filter = ('is_active',)
+    search_fields = ('name', 'name_en', 'bio')
+    fields = ('name', 'name_en', 'birth', 'death', 'nationality', 'photo', 'bio',
+              'timeline', 'quotes', 'source_dir', 'is_active')
+
+    def save_model(self, request, obj, form, change):
+        """自动生成百科概述（bio 为空时调用智谱 API）"""
+        if not obj.bio:
+            obj.bio = self._generate_bio(obj.name, obj.name_en)
+        super().save_model(request, obj, form, change)
+
+    def _generate_bio(self, name, name_en):
+        api_keys = [
+            os.environ.get('ZHIPU_API_KEY_1', '31f903755f07457f91275f22a2890c15.UqCEhHiMVVmwtTtV'),
+            os.environ.get('ZHIPU_API_KEY_2', '100cb8ff01a540568293bddf626241c5.by2lQbs0KJYf0keY'),
+            os.environ.get('ZHIPU_API_KEY_3', 'f837ac68ccfc4f4bbc1a6b20b8a9f901.qFUbGNkfGCuLvDQI'),
+            os.environ.get('ZHIPU_API_KEY_4', '7777e188fdaf451daec11da67acdf699.HJRiFMpzWTHP38zN'),
+            os.environ.get('ZHIPU_API_KEY_5', '3ffda7efceaa4662a0a475cab2e84e57.5cG7YqQZGnQZxR35'),
+        ]
+        import random, requests
+        key = random.choice(api_keys)
+        url = 'https://open.bigmodel.cn/api/paas/v4/chat/completions'
+        headers = {'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'}
+        prompt = f'请写一篇约500字的百科式人物概述，介绍{name}（{name_en}）。客观陈述生平事实，不评价不赞美不批评，语言简洁如百科词条。'
+        data = {
+            'model': 'glm-4-flash',
+            'messages': [{'role': 'user', 'content': prompt}],
+            'max_tokens': 800,
+            'temperature': 0.3
+        }
+        try:
+            r = requests.post(url, headers=headers, json=data, timeout=30)
+            if r.status_code == 200:
+                return r.json()['choices'][0]['message']['content'].strip()
+        except Exception:
+            pass
+        return ''
+
+
+# [2.0 Batch 4] 艺术画 Admin
+class ArtAdmin(admin.ModelAdmin):
+    list_display = ('title', 'creator_name', 'year', 'is_active', 'created_at')
+    list_filter = ('is_active',)
+    search_fields = ('title', 'creator_name', 'context')
+    fields = ('title', 'creator_name', 'year', 'image', 'context', 'source_dir', 'is_active')
+
+    def get_urls(self):
+        from django.urls import path
+        urls = super().get_urls()
+        custom_urls = [
+            path('scan-import/', self.admin_site.admin_view(self.scan_import_view),
+                 name='art_scan_import'),
+        ]
+        return custom_urls + urls
+
+    def scan_import_view(self, request):
+        from django.contrib import messages
+        from django.shortcuts import redirect, render
+        import re, shutil
+
+        if request.method == 'POST':
+            return self._do_scan_import(request)
+
+        # GET: show scan result first
+        painting_dir = 'static/painting'
+        existing = set(Art.objects.values_list('source_dir', flat=True))
+        pattern = re.compile(r'^(.+)-(.+)-(\d{4})\.(jpg|jpeg|png|webp)$', re.I)
+        found = []
+
+        for f in sorted(os.listdir(painting_dir)):
+            if not os.path.isfile(os.path.join(painting_dir, f)):
+                continue
+            m = pattern.match(f)
+            if not m:
+                found.append({'filename': f, 'status': 'bad_name', 'title': '', 'creator': '', 'year': ''})
+                continue
+            source_dir = f.rsplit('.', 1)[0]
+            if source_dir in existing:
+                found.append({'filename': f, 'status': 'exists', 'title': m.group(1), 'creator': m.group(2), 'year': m.group(3)})
+            else:
+                found.append({'filename': f, 'status': 'new', 'title': m.group(1), 'creator': m.group(2), 'year': m.group(3)})
+
+        context = dict(
+            self.admin_site.each_context(request),
+            title='扫描导入艺术画',
+            found=found,
+            new_count=sum(1 for f in found if f['status'] == 'new'),
+        )
+        return render(request, 'admin/art/scan_import.html', context)
+
+    def _do_scan_import(self, request):
+        from django.contrib import messages
+        from django.shortcuts import redirect
+        import re, shutil, requests
+
+        painting_dir = 'static/painting'
+        upload_dir = 'uploads/art/paintings'
+        os.makedirs(upload_dir, exist_ok=True)
+
+        existing = set(Art.objects.values_list('source_dir', flat=True))
+        pattern = re.compile(r'^(.+)-(.+)-(\d{4})\.(jpg|jpeg|png|webp)$', re.I)
+
+        api_keys = [
+            os.environ.get('ZHIPU_API_KEY_1', '31f903755f07457f91275f22a2890c15.UqCEhHiMVVmwtTtV'),
+            os.environ.get('ZHIPU_API_KEY_2', '100cb8ff01a540568293bddf626241c5.by2lQbs0KJYf0keY'),
+            os.environ.get('ZHIPU_API_KEY_3', 'f837ac68ccfc4f4bbc1a6b20b8a9f901.qFUbGNkfGCuLvDQI'),
+            os.environ.get('ZHIPU_API_KEY_4', '7777e188fdaf451daec11da67acdf699.HJRiFMpzWTHP38zN'),
+            os.environ.get('ZHIPU_API_KEY_5', '3ffda7efceaa4662a0a475cab2e84e57.5cG7YqQZGnQZxR35'),
+        ]
+
+        created = 0
+        key_idx = 0
+
+        for f in sorted(os.listdir(painting_dir)):
+            if not os.path.isfile(os.path.join(painting_dir, f)):
+                continue
+            m = pattern.match(f)
+            if not m:
+                continue
+            source_dir = f.rsplit('.', 1)[0]
+            if source_dir in existing:
+                continue
+
+            ext = m.group(4).lower()
+            title = m.group(1)
+            creator = m.group(2)
+            year = m.group(3)
+
+            # Generate context
+            key = api_keys[key_idx % len(api_keys)]
+            key_idx += 1
+            context_text = ''
+            try:
+                url = 'https://open.bigmodel.cn/api/paas/v4/chat/completions'
+                headers = {'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'}
+                prompt = f'请用约200字介绍画作《{title}》的创作时代背景。创作者是{creator}，创作于{year}年。只需描述时代背景和历史环境，不要评价画作本身的技法、构图或美学价值。'
+                r = requests.post(url, headers=headers, json={
+                    'model': 'glm-4-flash',
+                    'messages': [{'role': 'user', 'content': prompt}],
+                    'max_tokens': 500,
+                    'temperature': 0.3
+                }, timeout=30)
+                if r.status_code == 200:
+                    context_text = r.json()['choices'][0]['message']['content'].strip()
+            except Exception:
+                pass
+
+            # Copy image
+            dest_name = f'{source_dir}.{ext}'
+            shutil.copy2(os.path.join(painting_dir, f), os.path.join(upload_dir, dest_name))
+
+            art = Art(
+                title=title, creator_name=creator, year=year,
+                context=context_text, source_dir=source_dir, is_active=True,
+            )
+            art.image.name = f'art/paintings/{dest_name}'
+            art.save()
+            created += 1
+
+        if created:
+            messages.success(request, f'成功导入 {created} 幅画作')
+        else:
+            messages.info(request, '没有新画作需要导入')
+        return redirect('admin:blog_art_changelist')

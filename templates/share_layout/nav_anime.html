@@ -34,7 +34,7 @@
 
             {# 首页 #}
             <a href="{% url 'blog:index' %}"
-               class="relative rounded-lg px-3.5 py-2 text-sm font-medium transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] {% if nav_active == 'index' %}text-[rgb(var(--primary))] bg-[rgb(var(--primary)/0.08)]{% else %}text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]{% endif %}"
+               class="relative rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] {% if nav_active == 'index' %}text-[rgb(var(--primary))] bg-[rgb(var(--primary)/0.08)]{% else %}text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]{% endif %}"
                {% if nav_active == 'index' %}aria-current="page"{% endif %}>
                 {% trans 'index' %}
                 {% if nav_active == 'index' %}<span class="absolute bottom-0 left-1/2 h-0.5 w-4 -translate-x-1/2 rounded-full bg-[rgb(var(--primary))]"></span>{% endif %}
@@ -42,7 +42,7 @@
 
             {# 文章 #}
             <a href="/articles.html"
-               class="relative rounded-lg px-3.5 py-2 text-sm font-medium transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]">
+               class="relative rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]">
                 文章
             </a>
 
@@ -58,7 +58,7 @@
                     <button @click="open = !open"
                             :aria-expanded="open.toString()"
                             aria-haspopup="true"
-                            class="relative flex items-center gap-1 rounded-lg px-3.5 py-2 text-sm font-medium transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] {% if request.path == category.get_absolute_url %}text-[rgb(var(--primary))] bg-[rgb(var(--primary)/0.08)]{% else %}text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]{% endif %}">
+                            class="relative flex items-center gap-1 rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] {% if request.path == category.get_absolute_url %}text-[rgb(var(--primary))] bg-[rgb(var(--primary)/0.08)]{% else %}text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]{% endif %}">
                         {{ category.name }}
                         <svg class="size-3.5 transition-transform duration-200" :class="open ? 'rotate-180' : ''" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
@@ -87,7 +87,7 @@
                 {% else %}
                 {# Leaf category — simple link #}
                 <a href="{{ category.get_absolute_url }}"
-                   class="relative rounded-lg px-3.5 py-2 text-sm font-medium transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] {% if request.path == category.get_absolute_url %}text-[rgb(var(--primary))] bg-[rgb(var(--primary)/0.08)]{% else %}text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]{% endif %}">
+                   class="relative rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] {% if request.path == category.get_absolute_url %}text-[rgb(var(--primary))] bg-[rgb(var(--primary)/0.08)]{% else %}text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]{% endif %}">
                     {{ category.name }}
                     {% if request.path == category.get_absolute_url %}<span class="absolute bottom-0 left-1/2 h-0.5 w-4 -translate-x-1/2 rounded-full bg-[rgb(var(--primary))]"></span>{% endif %}
                 </a>
@@ -98,7 +98,7 @@
             {# Draft link — staff only #}
             {% if user.is_staff %}
             <a href="{% url 'blog:drafts' %}"
-               class="relative rounded-lg px-3.5 py-2 text-sm font-medium transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] text-yellow-500 dark:text-yellow-400">
+               class="relative rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] text-yellow-500 dark:text-yellow-400">
                 草稿
             </a>
             {% endif %}
@@ -108,7 +108,7 @@
 
             {# 归档 #}
             <a href="{% url 'blog:archives' %}"
-               class="relative rounded-lg px-3.5 py-2 text-sm font-medium transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] {% if nav_active == 'archives' %}text-[rgb(var(--primary))] bg-[rgb(var(--primary)/0.08)]{% else %}text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]{% endif %}"
+               class="relative rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] {% if nav_active == 'archives' %}text-[rgb(var(--primary))] bg-[rgb(var(--primary)/0.08)]{% else %}text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]{% endif %}"
                {% if nav_active == 'archives' %}aria-current="page"{% endif %}>
                 归档
                 {% if nav_active == 'archives' %}<span class="absolute bottom-0 left-1/2 h-0.5 w-4 -translate-x-1/2 rounded-full bg-[rgb(var(--primary))]"></span>{% endif %}
@@ -120,7 +120,7 @@
                 <button @click="open = !open"
                         :aria-expanded="open.toString()"
                         aria-haspopup="true"
-                        class="relative flex items-center gap-1 rounded-lg px-3.5 py-2 text-sm font-medium transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]">
+                        class="relative flex items-center gap-1 rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]">
                     收藏
                     <svg class="size-3.5 transition-transform duration-200" :class="open ? 'rotate-180' : ''" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
@@ -152,24 +152,30 @@
                        class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
                         <span>小说</span>
                     </a>
+                    <a href="{% url 'blog:gallery' %}" @click="open = false"
+                       class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
+                        <span>相册</span>
+                    </a>
+                    <a href="{% url 'blog:person_list' %}" @click="open = false"
+                       class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
+                        <span>人物</span>
+                    </a>
+                    <a href="{% url 'blog:art_list' %}" @click="open = false"
+                       class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
+                        <span>艺术画</span>
+                    </a>
                 </div>
             </div>
 
-            {# 相册 — Phase 2 占位 #}
-            <a href="{% url 'blog:gallery' %}"
-               class="relative rounded-lg px-3.5 py-2 text-sm font-medium transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]">
-                相册
-            </a>
-
             {# 关于 #}
             <a href="/about.html"
-               class="relative rounded-lg px-3.5 py-2 text-sm font-medium transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]">
+               class="relative rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]">
                 关于
             </a>
 
             {% for page in nav_pages %}
                 <a href="{{ page.get_absolute_url }}"
-                   class="relative rounded-lg px-3.5 py-2 text-sm font-medium transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] {% if request.path == page.get_absolute_url %}text-[rgb(var(--primary))] bg-[rgb(var(--primary)/0.08)]{% else %}text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]{% endif %}"
+                   class="relative rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] {% if request.path == page.get_absolute_url %}text-[rgb(var(--primary))] bg-[rgb(var(--primary)/0.08)]{% else %}text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]{% endif %}"
                    {% if request.path == page.get_absolute_url %}aria-current="page"{% endif %}>
                     {{ page.title }}
                     {% if request.path == page.get_absolute_url %}<span class="absolute bottom-0 left-1/2 h-0.5 w-4 -translate-x-1/2 rounded-full bg-[rgb(var(--primary))]"></span>{% endif %}
@@ -219,13 +225,12 @@
                  class="absolute right-0 top-full z-50 mt-1 min-w-36 overflow-hidden rounded-xl border border-purple-200/40 dark:border-purple-700/30 bg-[rgb(var(--bg-light)/0.95)] dark:bg-[rgb(var(--bg-dark)/0.95)] backdrop-blur-xl p-1.5 shadow-xl shadow-purple-900/10"
                  role="menu"
                  x-cloak>
-                {# django-allauth does not register account_profile as a named URL, so hardcode the path #}
-                <a href="/accounts/profile/"
+                <a href="{% url 'account:profile' %}"
                    @click="userOpen = false"
                    class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
                     个人中心
                 </a>
-                <form method="post" action="{% url 'account_logout' %}" class="w-full">
+                <form method="post" action="{% url 'account:logout' %}" class="w-full">
                     {% csrf_token %}
                     <button type="submit" @click="userOpen = false"
                             class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
@@ -234,8 +239,8 @@
                 </form>
             </div>
             {% else %}
-            <a href="{% url 'account_login' %}"
-               class="rounded-lg px-3.5 py-2 text-sm font-medium transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]">
+            <a href="{% url 'account:login' %}"
+               class="rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]">
                 登录
             </a>
             {% endif %}
@@ -307,8 +312,7 @@
 
             {# Mobile login #}
             {% if user.is_authenticated %}
-            {# django-allauth does not register account_profile as a named URL, so hardcode the path #}
-            <a href="/accounts/profile/"
+            <a href="{% url 'account:profile' %}"
                @click="$store.nav.mobileOpen = false"
                class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
                 <span class="flex size-6 items-center justify-center rounded-full bg-gradient-to-br from-indigo-400 to-indigo-300 text-white text-xs font-bold">
@@ -316,7 +320,7 @@
                 </span>
                 个人中心
             </a>
-            <form method="post" action="{% url 'account_logout' %}" class="w-full">
+            <form method="post" action="{% url 'account:logout' %}" class="w-full">
                 {% csrf_token %}
                 <button type="submit" @click="$store.nav.mobileOpen = false"
                         class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-400 dark:text-red-300 transition-colors hover:bg-[rgb(var(--primary)/0.1)]">
@@ -324,7 +328,7 @@
                 </button>
             </form>
             {% else %}
-            <a href="{% url 'account_login' %}"
+            <a href="{% url 'account:login' %}"
                @click="$store.nav.mobileOpen = false"
                class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
                 <svg class="size-4 text-[rgb(var(--fg-light)/0.4)] dark:text-[rgb(var(--fg-dark)/0.4)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -425,16 +429,6 @@
                 归档
             </a>
 
-            {# 相册 #}
-            <a href="{% url 'blog:gallery' %}"
-               @click="$store.nav.mobileOpen = false"
-               class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
-                <svg class="size-4 text-[rgb(var(--fg-light)/0.4)] dark:text-[rgb(var(--fg-dark)/0.4)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                </svg>
-                相册
-            </a>
-
             {# 关于 #}
             <a href="/about.html"
                @click="$store.nav.mobileOpen = false"
@@ -476,6 +470,18 @@
                     <a href="{% url 'blog:novel_list' %}" @click="$store.nav.mobileOpen = false"
                        class="flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
                         小说
+                    </a>
+                    <a href="{% url 'blog:gallery' %}" @click="$store.nav.mobileOpen = false"
+                       class="flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
+                        相册
+                    </a>
+                    <a href="{% url 'blog:person_list' %}" @click="$store.nav.mobileOpen = false"
+                       class="flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
+                        人物
+                    </a>
+                    <a href="{% url 'blog:art_list' %}" @click="$store.nav.mobileOpen = false"
+                       class="flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
+                        艺术画
                     </a>
                 </div>
             </div>

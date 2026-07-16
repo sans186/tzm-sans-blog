@@ -422,6 +422,22 @@ class BlogSettings(models.Model):
         'Token等级加成', default=500, help_text='每级额外 Token')
     daily_token_cap = models.IntegerField(
         'Token绝对上限', default=20000, help_text='最高日额度')
+    # 关于页面
+    about_avatar = models.ImageField(
+        '个人头像', upload_to='about/', blank=True,
+        help_text='显示在关于页顶部')
+    about_bio = MDTextField(
+        '个人简介', blank=True, default='',
+        help_text='支持 Markdown 格式')
+    about_description = MDTextField(
+        '站点说明', blank=True, default='',
+        help_text='关于页面底部站点说明，支持 Markdown')
+    about_timeline = models.JSONField(
+        '个人时间线', default=list, blank=True, null=True,
+        help_text='JSON数组: [{"year": 2020, "yearEnd": 2024, "title": "标题", "place": "地点", "description": "描述"}]')
+    site_start_date = models.DateField(
+        '建站日期', null=True, blank=True,
+        help_text='用于计算站点运行天数')
 
     class Meta:
         verbose_name = _('Website configuration')
@@ -699,3 +715,116 @@ class Movie(models.Model):
 
     def __str__(self):
         return self.title
+
+
+# [2.0 Batch 4] 人物收藏
+class Person(models.Model):
+    name = models.CharField(_('name'), max_length=200)
+    name_en = models.CharField(_('name (EN)'), max_length=200, blank=True, default='')
+    birth = models.IntegerField(_('birth year'), null=True, blank=True)
+    death = models.IntegerField(_('death year'), null=True, blank=True)
+    nationality = models.CharField(_('nationality'), max_length=100, blank=True, default='')
+    photo = models.ImageField(_('photo'), upload_to='people/photos/', blank=True, null=True)
+    bio = models.TextField(_('biography'), default='')
+    timeline = models.JSONField(_('timeline'), default=list)
+    quotes = models.JSONField(_('quotes'), default=dict)
+    source_dir = models.CharField(_('source dir'), max_length=300, unique=True)
+    is_active = models.BooleanField(_('is active'), default=True)
+    created_at = models.DateTimeField(_('created at'), auto_now_add=True)
+
+    class Meta:
+        verbose_name = _('person')
+        verbose_name_plural = _('people')
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return self.name
+
+
+# [2.0 Batch 4] 艺术画收藏
+class Art(models.Model):
+    title = models.CharField(_('title'), max_length=300)
+    creator_name = models.CharField(_('creator name'), max_length=200)
+    year = models.CharField(_('year'), max_length=50, blank=True, default='')
+    image = models.ImageField(_('image'), upload_to='art/paintings/')
+    context = models.TextField(_('historical context'), default='',
+                               help_text='创作时代背景，不写赏析')
+    source_dir = models.CharField(_('source dir'), max_length=300, unique=True)
+    is_active = models.BooleanField(_('is active'), default=True)
+    created_at = models.DateTimeField(_('created at'), auto_now_add=True)
+
+    class Meta:
+        verbose_name = _('art')
+        verbose_name_plural = _('art')
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return self.title
+
+
+class AboutSocialLink(models.Model):
+    """关于页面 — 社交/联系方式"""
+
+    PLATFORM_CHOICES = (
+        ('github', 'GitHub'),
+        ('bilibili', 'Bilibili'),
+        ('email', 'Email'),
+        ('zhihu', '知乎'),
+        ('weibo', '微博'),
+        ('douyin', '抖音'),
+        ('xiaohongshu', '小红书'),
+        ('twitter', 'Twitter/X'),
+        ('steam', 'Steam'),
+        ('custom', '自定义'),
+    )
+
+    blog_settings = models.ForeignKey(
+        BlogSettings, on_delete=models.CASCADE, related_name='social_links')
+    platform = models.CharField(
+        '平台', max_length=20, choices=PLATFORM_CHOICES, default='github')
+    url = models.URLField('链接地址')
+    custom_label = models.CharField(
+        '自定义名称', max_length=30, blank=True, default='')
+    order = models.IntegerField('排序', default=0)
+    is_enable = models.BooleanField('启用', default=True)
+
+    class Meta:
+        ordering = ['order']
+        verbose_name = '社交链接'
+        verbose_name_plural = '社交链接'
+
+    def __str__(self):
+        if self.platform == 'custom':
+            return self.custom_label or self.url
+        return dict(self.PLATFORM_CHOICES).get(self.platform, self.url)
+
+
+class TechStack(models.Model):
+    """关于页面 — 技术栈"""
+
+    CATEGORY_CHOICES = (
+        ('language', '编程语言'),
+        ('framework', '框架/库'),
+        ('database', '数据库'),
+        ('tool', '工具/平台'),
+        ('other', '其他'),
+    )
+
+    blog_settings = models.ForeignKey(
+        BlogSettings, on_delete=models.CASCADE, related_name='tech_stacks')
+    name = models.CharField('名称', max_length=50)
+    category = models.CharField(
+        '分类', max_length=20, choices=CATEGORY_CHOICES, default='language')
+    proficiency = models.IntegerField(
+        '熟练度', default=80,
+        help_text='0-100，用于显示进度条。留默认值即可')
+    order = models.IntegerField('排序', default=0)
+    is_enable = models.BooleanField('启用', default=True)
+
+    class Meta:
+        ordering = ['order']
+        verbose_name = '技术栈'
+        verbose_name_plural = '技术栈'
+
+    def __str__(self):
+        return f'{self.name} ({self.get_category_display()})'

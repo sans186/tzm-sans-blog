@@ -13,15 +13,17 @@
     返回动画收藏
   </a>
 
+  {# ---- 动画信息区：左侧封面 + 右侧信息 ---- #}
   <div class="flex flex-col md:flex-row gap-8 mb-12">
-    <div class="flex-shrink-0 mx-auto md:mx-0">
+    {# 左侧封面 #}
+    <div class="flex-shrink-0 mx-auto md:mx-0" style="width: 280px;">
       {% if anime.cover %}
-      <img src="{{ anime.cover.url }}" alt="{{ anime.name }}"
-           class="rounded-xl shadow-lg object-cover"
-           style="width: 280px; max-height: 400px;">
+      <div class="w-full overflow-hidden rounded-xl shadow-lg" style="aspect-ratio: 3/4;">
+        <img src="{{ anime.cover.url }}" alt="{{ anime.name }}"
+             class="w-full h-full object-cover">
+      </div>
       {% else %}
-      <div class="rounded-xl flex items-center justify-center"
-           style="width: 280px; height: 380px;
+      <div class="w-full rounded-xl flex items-center justify-center" style="aspect-ratio: 3/4;
                   background: linear-gradient(135deg, rgb(var(--primary)/0.2), rgb(var(--primary)/0.05));">
         <span class="text-6xl font-bold" style="color: rgb(var(--primary)/0.3);">
           {{ anime.name|first }}
@@ -30,49 +32,63 @@
       {% endif %}
     </div>
 
-    <div class="flex flex-col justify-center">
+    {# 右侧信息面板 #}
+    <div class="flex flex-col justify-center flex-1 min-w-0">
       <h1 class="text-3xl md:text-4xl font-bold mb-4"
           style="color: rgb(var(--foreground))">
         {{ anime.name }}
       </h1>
-      <div class="flex flex-wrap gap-3 mb-4">
-        <span class="inline-block px-3 py-1 rounded-full text-sm font-medium"
+
+      {# 元信息标签 #}
+      <div class="flex flex-wrap gap-3 mb-5">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium"
               style="background: rgb(var(--primary)/0.12); color: rgb(var(--primary))">
+          <svg class="size-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"/>
+          </svg>
           {{ anime.eps }}集
         </span>
-        <span class="inline-block px-3 py-1 rounded-full text-sm"
-              style="background: rgb(var(--muted)/0.5); color: rgb(var(--muted-foreground))">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm"
+              style="background: rgb(var(--foreground)/0.06); color: rgb(var(--muted-foreground))">
+          <svg class="size-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+          </svg>
           {{ anime.air_date }}
         </span>
       </div>
+
+      {# 剧情简介 #}
       {% if anime.description %}
-      <p class="leading-relaxed text-sm md:text-base"
-         style="color: rgb(var(--muted-foreground))">
-        {{ anime.description }}
-      </p>
+      <div class="glass-card p-5 rounded-xl">
+        <h3 class="text-sm font-semibold mb-2" style="color: rgb(var(--foreground))">剧情简介</h3>
+        <p class="leading-relaxed text-sm" style="color: rgb(var(--muted-foreground))">
+          {{ anime.description }}
+        </p>
+      </div>
       {% endif %}
     </div>
   </div>
 
+  {# ---- 主要人物卡片区 ---- #}
   {% with characters=anime.characters.all %}
   {% if characters %}
   <div class="mt-10">
     <h2 class="text-xl font-bold mb-6"
         style="color: rgb(var(--foreground))">
-      角色
+      主要角色
       <span class="text-sm font-normal ml-2" style="color: rgb(var(--muted-foreground))">
         {{ characters|length }}人
       </span>
     </h2>
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5" id="character-grid">
       {% for char in characters %}
-      <div class="glass-card overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-lg text-center">
+      <div class="character-card glass-card overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-lg text-center">
         {% if char.image %}
         <img src="{{ char.image.url }}" alt="{{ char.name }}"
-             class="w-full object-cover" style="height: 220px;">
+             class="char-image w-full object-cover" style="height: 240px;">
         {% else %}
         <div class="w-full flex items-center justify-center"
-             style="height: 220px; background: linear-gradient(135deg, rgb(var(--primary)/0.15), rgb(var(--primary)/0.05));">
+             style="height: 240px; background: linear-gradient(135deg, rgb(var(--primary)/0.15), rgb(var(--primary)/0.05));">
           <span class="text-5xl font-bold" style="color: rgb(var(--primary)/0.25);">
             {{ char.name|first }}
           </span>
@@ -98,4 +114,48 @@
   {% endwith %}
 
 </div>
+{% endblock %}
+
+{% block footer %}
+{{ block.super }}
+<script>
+(function() {
+  const grid = document.getElementById('character-grid');
+  if (!grid) return;
+
+  const images = grid.querySelectorAll('img.char-image');
+  if (!images.length) return;
+
+  let pending = images.length;
+
+  images.forEach(function(img) {
+    if (img.complete) {
+      adjustPosition(img);
+    } else {
+      img.addEventListener('load', function() {
+        adjustPosition(img);
+      });
+      img.addEventListener('error', function() {
+        pending--;
+        if (pending === 0) cleanup();
+      });
+    }
+  });
+
+  function adjustPosition(img) {
+    var w = img.naturalWidth;
+    var h = img.naturalHeight;
+    // 宽高比 < 1 即竖图（高度大于宽度），截取上部分以捕捉头部
+    if (w > 0 && h > 0 && (w / h) < 1) {
+      img.style.objectPosition = 'top center';
+    }
+    pending--;
+    if (pending === 0) cleanup();
+  }
+
+  function cleanup() {
+    // 移除不再需要的引用
+  }
+})();
+</script>
 {% endblock %}

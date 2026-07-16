@@ -1,0 +1,64 @@
+{% extends 'share_layout/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8 max-w-5xl">
+
+  <a href="{% url 'blog:art_list' %}"
+     class="inline-flex items-center gap-1 text-sm mb-6 hover:underline"
+     style="color: rgb(var(--muted-foreground))">
+    <svg class="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+    </svg>
+    返回艺术画收藏
+  </a>
+
+  <div class="flex flex-col md:flex-row gap-8 mb-12">
+    <div class="flex-shrink-0 mx-auto md:mx-0" style="width: 280px;">
+      {% if art.image %}
+      <div class="w-full overflow-hidden rounded-xl shadow-lg" style="aspect-ratio: 3/4;">
+        <img src="{{ art.image.url }}" alt="{{ art.title }}"
+             class="w-full h-full object-cover">
+      </div>
+      {% else %}
+      <div class="w-full rounded-xl flex items-center justify-center" style="aspect-ratio: 3/4;
+                  background: linear-gradient(135deg, rgb(var(--primary)/0.2), rgb(var(--primary)/0.05));">
+        <span class="text-6xl font-bold" style="color: rgb(var(--primary)/0.3);">
+          {{ art.title|first }}
+        </span>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="flex flex-col justify-center flex-1 min-w-0">
+      <h1 class="text-3xl md:text-4xl font-bold mb-4"
+          style="color: rgb(var(--foreground))">
+        {{ art.title }}
+      </h1>
+
+      <div class="flex flex-wrap gap-3 mb-5">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium"
+              style="background: rgb(var(--primary)/0.12); color: rgb(var(--primary))">
+          {{ art.creator_name }}
+        </span>
+        {% if art.year %}
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm"
+              style="background: rgb(var(--foreground)/0.06); color: rgb(var(--muted-foreground))">
+          {{ art.year }}年
+        </span>
+        {% endif %}
+      </div>
+
+      {% if art.context %}
+      <div class="glass-card p-5 rounded-xl">
+        <h3 class="text-sm font-semibold mb-2" style="color: rgb(var(--foreground))">创作时代背景</h3>
+        <p class="leading-relaxed text-sm" style="color: rgb(var(--muted-foreground))">
+          {{ art.context }}
+        </p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}

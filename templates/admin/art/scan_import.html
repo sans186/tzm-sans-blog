@@ -1,0 +1,59 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block content %}
+<div id="content-main">
+  <h2>扫描导入艺术画</h2>
+  <p class="help">
+    扫描 <code>static/painting/</code> 目录下符合命名格式的图片文件。
+    命名格式：<code>画作名称-创作者-年份.jpg</code>
+  </p>
+
+  {% if found %}
+  <table style="width:100%; margin-bottom: 20px;">
+    <thead>
+      <tr>
+        <th>文件名</th>
+        <th>画作</th>
+        <th>创作者</th>
+        <th>年份</th>
+        <th>状态</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for f in found %}
+      <tr style="{% if f.status == 'bad_name' %}background: #fff3cd;{% elif f.status == 'exists' %}color: #999;{% endif %}">
+        <td>{{ f.filename }}</td>
+        <td>{{ f.title }}</td>
+        <td>{{ f.creator }}</td>
+        <td>{{ f.year }}</td>
+        <td>
+          {% if f.status == 'new' %}
+            <strong style="color: #28a745;">新</strong>
+          {% elif f.status == 'exists' %}
+            已存在
+          {% else %}
+            <span style="color: #dc3545;">命名格式不符</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>没有找到文件。</p>
+  {% endif %}
+
+  {% if new_count %}
+  <p>共 <strong>{{ new_count }}</strong> 幅新画作可导入。</p>
+  <form method="post">
+    {% csrf_token %}
+    <input type="submit" value="确认导入" class="default" style="padding: 10px 20px; font-size: 14px;">
+  </form>
+  {% endif %}
+
+  <p style="margin-top: 20px;">
+    <a href="{% url 'admin:blog_art_changelist' %}">&larr; 返回艺术画列表</a>
+  </p>
+</div>
+{% endblock %}

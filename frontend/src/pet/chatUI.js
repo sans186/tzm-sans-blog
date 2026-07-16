@@ -193,14 +193,6 @@ document.addEventListener('alpine:init', () => {
       return !!this.currentAccessories[partId];
     },
 
-    launchGame(gameId) {
-      // setTimeout(0) 脱离 Alpine @click 的批量更新周期，
-      // 否则 openGame() 的响应式变更会被吞掉不渲染
-      setTimeout(() => {
-        eventBus.emit('pet:launch-game', { game: gameId });
-      }, 0);
-    },
-
     destroy() {
       this._clearTypewriter();
     },

@@ -1,0 +1,31 @@
+{% extends 'share_layout/base.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+  /* 画墙页：隐藏底部导航栏，增大画布范围 */
+  footer {
+    display: none !important;
+  }
+  /* 暗色模式下画框亮度微调 */
+  html[data-theme="dark"] .art-frame-inner {
+    background: #e8e4dd !important;
+    box-shadow: 2px 3px 10px rgba(0,0,0,0.45), 0 0 0 1px rgba(0,0,0,0.1) !important;
+  }
+</style>
+
+<div id="art-wall-container"
+     class="relative w-full"
+     style="height: calc(100vh - 64px);
+            touch-action: none;">
+  {% if not art_list %}
+  <div class="absolute inset-0 flex items-center justify-center">
+    <p style="color: rgb(var(--muted-foreground)); font-size: 1.1rem;">
+      画墙空空如也，等待第一幅画作上墙。
+    </p>
+  </div>
+  {% endif %}
+</div>
+
+<script id="art-wall-data" type="application/json">{{ art_data_json|safe }}</script>
+{% endblock %}

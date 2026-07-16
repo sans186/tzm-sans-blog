@@ -1,0 +1,120 @@
+{% extends 'share_layout/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8 max-w-5xl">
+
+  <a href="{% url 'blog:person_list' %}"
+     class="inline-flex items-center gap-1 text-sm mb-6 hover:underline"
+     style="color: rgb(var(--muted-foreground))">
+    <svg class="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+    </svg>
+    返回人物收藏
+  </a>
+
+  <div class="flex flex-col md:flex-row gap-8 mb-12">
+    <div class="flex-shrink-0 mx-auto md:mx-0" style="width: 280px;">
+      {% if person.photo %}
+      <div class="w-full overflow-hidden rounded-xl shadow-lg" style="aspect-ratio: 3/4;">
+        <img src="{{ person.photo.url }}" alt="{{ person.name }}"
+             class="w-full h-full object-cover">
+      </div>
+      {% else %}
+      <div class="w-full rounded-xl flex items-center justify-center" style="aspect-ratio: 3/4;
+                  background: linear-gradient(135deg, rgb(var(--primary)/0.2), rgb(var(--primary)/0.05));">
+        <span class="text-6xl font-bold" style="color: rgb(var(--primary)/0.3);">
+          {{ person.name|first }}
+        </span>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="flex flex-col justify-center flex-1 min-w-0">
+      <h1 class="text-3xl md:text-4xl font-bold mb-2"
+          style="color: rgb(var(--foreground))">
+        {{ person.name }}
+      </h1>
+      {% if person.name_en %}
+      <p class="text-lg mb-4" style="color: rgb(var(--muted-foreground))">
+        {{ person.name_en }}
+      </p>
+      {% endif %}
+
+      <div class="flex flex-wrap gap-3 mb-5">
+        {% if person.birth or person.death %}
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium"
+              style="background: rgb(var(--primary)/0.12); color: rgb(var(--primary))">
+          {% if person.birth %}{{ person.birth }}{% endif %}
+          {% if person.death %} - {{ person.death }}{% endif %}
+        </span>
+        {% endif %}
+        {% if person.nationality %}
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm"
+              style="background: rgb(var(--foreground)/0.06); color: rgb(var(--muted-foreground))">
+          {{ person.nationality }}
+        </span>
+        {% endif %}
+      </div>
+
+      {% if person.bio %}
+      <div class="glass-card p-5 rounded-xl">
+        <h3 class="text-sm font-semibold mb-2" style="color: rgb(var(--foreground))">百科概述</h3>
+        <p class="leading-relaxed text-sm" style="color: rgb(var(--muted-foreground))">
+          {{ person.bio }}
+        </p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if person.timeline %}
+  <div class="mt-10">
+    <h2 class="text-xl font-bold mb-6" style="color: rgb(var(--foreground))">
+      生平时间线
+      <span class="text-sm font-normal ml-2" style="color: rgb(var(--muted-foreground))">
+        {{ person.timeline|length }} 个节点
+      </span>
+    </h2>
+    <div class="space-y-4">
+      {% for point in person.timeline %}
+      <div class="glass-card p-4 rounded-xl">
+        <div class="flex flex-wrap items-center gap-2 mb-1">
+          <span class="text-xs font-bold px-2 py-0.5 rounded" style="background: rgb(var(--primary)/0.12); color: rgb(var(--primary))">
+            {% if point.yearEnd and point.yearEnd != point.year %}
+              {{ point.year }} - {{ point.yearEnd }}
+            {% else %}
+              {{ point.year }}
+            {% endif %}
+          </span>
+          <span class="text-sm font-semibold" style="color: rgb(var(--foreground))">
+            {{ point.title }}
+          </span>
+          {% if point.place %}
+          <span class="text-xs" style="color: rgb(var(--muted-foreground))">
+            {{ point.place }}
+          </span>
+          {% endif %}
+        </div>
+        <p class="text-sm leading-relaxed" style="color: rgb(var(--muted-foreground))">
+          {{ point.description }}
+        </p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if person.quotes.self.zh %}
+  <div class="mt-10">
+    <h2 class="text-xl font-bold mb-4" style="color: rgb(var(--foreground))">名言</h2>
+    <div class="glass-card p-5 rounded-xl">
+      <blockquote class="italic leading-relaxed" style="color: rgb(var(--muted-foreground))">
+        「{{ person.quotes.self.zh }}」
+      </blockquote>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
