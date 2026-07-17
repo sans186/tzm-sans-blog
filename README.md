@@ -1,201 +1,228 @@
-# DjangoBlog
+# 且听风吟 (Tazume Sans) - 个人博客系统
 
-<p align="center">
-  <a href="https://github.com/liangliangyy/DjangoBlog/actions/workflows/django.yml"><img src="https://github.com/liangliangyy/DjangoBlog/actions/workflows/django.yml/badge.svg" alt="Django CI"></a>
-  <a href="https://github.com/liangliangyy/DjangoBlog/actions/workflows/frontend.yml"><img src="https://github.com/liangliangyy/DjangoBlog/actions/workflows/frontend.yml/badge.svg" alt="Frontend CI"></a>
-  <a href="https://github.com/liangliangyy/DjangoBlog/actions/workflows/codeql-analysis.yml"><img src="https://github.com/liangliangyy/DjangoBlog/actions/workflows/codeql-analysis.yml/badge.svg" alt="CodeQL"></a>
- <a href="https://codecov.io/gh/liangliangyy/DjangoBlog" > 
- <img src="https://codecov.io/gh/liangliangyy/DjangoBlog/branch/master/graph/badge.svg?token=vmnMtzuFqN"/></a> <a href="https://github.com/liangliangyy/DjangoBlog/blob/master/LICENSE"><img src="https://img.shields.io/github/license/liangliangyy/djangoblog.svg" alt="license"></a>
-</p>
+基于 Django 5.2 的个人博客/作品集系统，集成了文章、相册、音乐、动漫收藏、电影收藏、人物收藏、艺术画收藏、地图打卡、Steam 游戏展示、Live2D 桌宠 AI 等功能。
 
-<p align="center">
-  <b>一款功能强大、设计优雅的现代化博客系统</b>
-  <br>
-  <a href="/docs/README-en.md">English</a> • <b>简体中文</b>
-</p>
+在线站点: [tazume-sans.cn](https://tazume-sans.cn)
 
----
+## 功能特性
 
-DjangoBlog 是一款基于 Python 3.10+ 和 Django 5.2 构建的高性能博客平台。它不仅提供了传统博客的所有核心功能，还通过一个灵活的插件系统，让您可以轻松扩展和定制您的网站。无论您是个人博主、技术爱好者还是内容创作者，DjangoBlog 都旨在为您提供一个稳定、高效且易于维护的写作和发布环境。
+- **博客文章**: Markdown 编辑、分类/标签、RSS、Sitemap、全文搜索
+- **相册系统**: 权限控制（公开/私有/登录可见）、拍立得堆叠效果
+- **音乐模块**: 网易云音乐导入、LRC 歌词、在线流媒体播放
+- **动漫收藏**: 角色声优信息、ZIP 批量导入
+- **电影收藏**: TMDB API 搜索导入、海报展示
+- **人物/艺术画收藏**: 智谱 AI 自动生成传记和背景描述
+- **地图打卡**: Leaflet 地图、GPS 追踪（OwnTracks 集成）
+- **Live2D 桌宠 AI**: 智谱 AI 驱动、经验值系统、猜拳/接金平糖小游戏、每日 Token 配额
+- **Steam 游戏展示**: Steam Web API 获取游戏列表和游戏时长
+- **评论系统**: 嵌套评论、Emoji 反应（点赞/爱心等 8 种）
+- **OAuth 登录**: 微博/Google/GitHub/Facebook/QQ 第三方登录
+- **邮箱注册**: QQ 邮箱 SMTP、验证码流程、「记住我」功能
+- **微信机器人**: WeRoBot 集成微信公众号
+- **插件系统**: 版权声明、阅读时间、SEO 优化、图片懒加载、文章推荐、Cloudflare 缓存
+- **i18n**: 支持英文/简体中文/繁体中文
 
-## ✨ 特性亮点
+## 技术栈
 
-- **强大的内容管理**: 支持文章、独立页面、分类和标签的完整管理。内置强大的 Markdown 编辑器，支持代码语法高亮。
-- **全文搜索**: 集成 Elasticsearch/Whoosh 搜索引擎，提供快速、精准的文章内容搜索，支持关键词高亮显示。
-- **互动评论系统**: 支持回复、邮件提醒等功能，评论内容同样支持 Markdown。现代化评论界面，支持无限嵌套回复。
-- **灵活的侧边栏**: 可自定义展示最新文章、最多阅读、标签云等模块。
-- **社交化登录**: 内置 OAuth 支持，已集成 Google, GitHub, Facebook, 微博, QQ 等主流平台。
-- **黑夜模式**: 支持浅色/深色主题自动切换，可跟随系统设置，提供舒适的阅读体验。
-- **现代化前端**: 基于 Alpine.js + Tailwind CSS + HTMX 构建，提供 SPA 般的无刷新浏览体验，支持 HTML-over-the-wire 架构。
-- **高性能缓存**: 原生支持 Redis 缓存，并提供自动刷新机制，确保网站高速响应。
-- **SEO 友好**: 具备基础 SEO 功能，新内容发布后可自动通知 Google 和百度。
-- **便捷的插件系统**: 通过创建独立的插件来扩展博客功能，代码解耦，易于维护。已内置 9 个实用插件，包括浏览计数、SEO 优化、文章推荐、图片懒加载等功能！
-- **集成图床**: 内置简单的图床功能，方便图片上传和管理。
-- **自动化构建**: 使用 Vite 构建前端资源，支持热更新和自动压缩优化。
-- **健壮的运维**: 内置网站异常邮件提醒和微信公众号管理功能。
+| 类别 | 技术 |
+|------|------|
+| 后端框架 | Django 5.2 |
+| 数据库 | SQLite3（默认）/ MySQL |
+| 搜索引擎 | Whoosh（默认）/ Elasticsearch |
+| 缓存 | 本地内存缓存 / Redis（可选） |
+| 前端构建 | Vite 6 + Tailwind CSS 3 + Alpine.js 3 |
+| 实时交互 | HTMX |
+| Live2D | pixi.js + pixi-live2d-display |
+| AI | 智谱 API (glm-4-flash) / OpenAI SDK |
+| Markdown | django-mdeditor + Pygments 代码高亮 |
+| 部署 | Docker / Docker Compose / Kubernetes + Gunicorn + Gevent |
 
-## 🛠️ 技术栈
+## 快速开始
 
-- **后端**: Python 3.10+, Django 5.2
-- **数据库**: MySQL, SQLite (可配置)
-- **缓存**: Redis, LocalMem (可配置)
-- **前端**: Alpine.js 3.13, Tailwind CSS 3.4, HTMX 1.9, Vite 5.4
-- **搜索**: Whoosh, Elasticsearch (可配置)
-- **编辑器**: Markdown (mdeditor)
+### 环境要求
 
-## 🚀 快速开始
+- Python 3.11+
+- Node.js 18+
+- （可选）Redis、Elasticsearch、MySQL
 
-### 1. 环境准备
-
-确保您的系统中已安装 Python 3.10+ 和 MySQL/MariaDB。
-
-### 2. 克隆与安装
+### 1. 克隆项目
 
 ```bash
-# 克隆项目到本地
-git clone https://github.com/liangliangyy/DjangoBlog.git
-cd DjangoBlog
+git clone https://gitee.com/xsy_uiu/tzm-sans-blog.git
+cd 某blog
+```
 
-# 安装依赖
+### 2. 安装 Python 依赖
+
+```bash
 pip install -r requirements.txt
 ```
 
-### 3. 项目配置
+### 3. 安装 Node 依赖并构建前端
 
-- **数据库**:
-  打开 `djangoblog/settings.py` 文件，找到 `DATABASES` 配置项，修改为您的 MySQL 连接信息。
+```bash
+cd frontend
+npm install
+npm run build
+cd ..
+```
 
-  ```python
-  DATABASES = {
-      'default': {
-          'ENGINE': 'django.db.backends.mysql',
-          'NAME': 'djangoblog',
-          'USER': 'root',
-          'PASSWORD': 'your_password',
-          'HOST': '127.0.0.1',
-          'PORT': 3306,
-      }
-  }
-  ```
-  在 MySQL 中创建数据库:
-  ```sql
-  CREATE DATABASE `djangoblog` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-  ```
+### 4. 配置环境变量
 
-- **更多配置**:
-  关于邮件发送、OAuth 登录、缓存等更多高级配置，请参阅我们的 [详细配置文档](/docs/config.md)。
+复制 `.env.example` 为 `.env`（如没有则手动创建），按需填入以下配置：
 
-### 4. 初始化数据库
+```env
+# Django 必需
+DJANGO_SECRET_KEY=your-secret-key-here
+DJANGO_DEBUG=True
+
+# 智谱 AI API（桌宠 AI）
+ZHIPU_API_KEY_1=your-zhipu-api-key
+# 可配置最多 5 个 key 轮询: ZHIPU_API_KEY_2 ~ ZHIPU_API_KEY_5
+
+# SMTP 邮箱（注册验证码、密码找回）
+DJANGO_EMAIL_HOST=smtp.qq.com
+DJANGO_EMAIL_PORT=465
+DJANGO_EMAIL_SSL=True
+DJANGO_EMAIL_USER=your-email@qq.com
+DJANGO_EMAIL_PASSWORD=your-smtp-password
+DEFAULT_FROM_EMAIL=your-email@qq.com
+
+# TMDB API（电影收藏）
+TMDB_API_KEY=your-tmdb-api-key
+TMDB_PROXY=http://127.0.0.1:7890    # 代理地址，不需要可留空
+
+# Steam API（游戏展示）
+STEAM_API_KEY=your-steam-api-key
+STEAM_ID=your-steam-id
+
+# 可选：Redis 缓存
+# DJANGO_REDIS_URL=127.0.0.1:6379
+
+# 可选：Elasticsearch 搜索引擎
+# DJANGO_ELASTICSEARCH_HOST=http://127.0.0.1:9200
+# ELASTICSEARCH_USERNAME=elastic
+# ELASTICSEARCH_PASSWORD=your-password
+
+# 部署时需要
+# DJANGO_DEBUG=False
+# COMPRESS_OFFLINE=True
+```
+
+> **注意**: 如果没有智谱 API Key，可以跳过 AI 相关功能（桌宠聊天、人物/艺术画自动生成）。如果没有 TMDB/Steam API Key，对应模块将无法导入数据。
+
+### 5. 初始化数据库
 
 ```bash
 python manage.py makemigrations
 python manage.py migrate
+```
 
-# 创建一个超级管理员账户
+### 6. 构建搜索索引
+
+```bash
+python manage.py rebuild_index
+```
+
+### 7. 创建超级用户
+
+```bash
 python manage.py createsuperuser
 ```
 
-### 5. 构建前端资源
+### 8. 启动开发服务器
 
 ```bash
-# 进入前端目录
-cd frontend
-
-# 安装依赖（首次运行需要）
-npm install
-
-# 构建生产环境资源
-npm run build
-
-# 返回项目根目录
-cd ..
-```
-
-### 6. 运行项目
-
-```bash
-# (可选) 生成一些测试数据
-python manage.py create_testdata
-
-# 收集静态文件
-python manage.py collectstatic --noinput
-
-# (可选) 压缩静态文件
-python manage.py compress --force
-
-# 启动开发服务器
 python manage.py runserver
 ```
 
-现在，在您的浏览器中访问 `http://127.0.0.1:8000/`，您应该能看到 DjangoBlog 的首页了！
+访问 [http://127.0.0.1:8000](http://127.0.0.1:8000)
 
-### 开发模式
+### 9. 开发模式下的前端
 
-如果您需要开发前端代码，可以使用 Vite 的热更新功能：
+如需修改前端代码并实时预览（Vite HMR），在另一个终端启动前端开发服务器：
 
 ```bash
-# 在 frontend 目录下启动开发服务器
 cd frontend
 npm run dev
 ```
 
-这将启动 Vite 开发服务器，修改前端代码后会自动重新构建。
+Vite 开发服务器运行在 `http://localhost:5173`，Django 模板在 `DEBUG=True` 时自动引用开发服务器资源。
+
+## 项目结构
+
+```
+├── blog/                   # 核心博客应用（模型/视图/模板/API）
+├── accounts/               # 自定义用户模型、认证后端
+├── comments/               # 评论系统 + Emoji 反应
+├── oauth/                  # 第三方 OAuth 登录
+├── owntracks/              # OwnTracks GPS 追踪
+├── servermanager/          # 微信机器人、管理命令
+├── djangoblog/             # Django 项目配置、插件加载器、信号
+├── plugins/                # 插件目录
+├── templates/              # Django 模板（60+）
+├── frontend/               # Vite + Tailwind + Alpine.js 前端源码
+├── static/                 # 静态文件
+├── uploads/                # 用户上传文件（媒体）
+├── locale/                 # i18n 翻译文件
+├── deploy/                 # Docker/K8s/Nginx 部署配置
+├── requirements.txt        # Python 依赖
+├── manage.py               # Django 管理入口
+└── .env                    # 环境变量（需自行创建，不要提交到 git）
+```
+
+## 可选服务
+
+| 服务 | 用途 | 环境变量 |
+|------|------|----------|
+| Redis | 缓存后端 | `DJANGO_REDIS_URL` |
+| Elasticsearch | 搜索引擎 | `DJANGO_ELASTICSEARCH_HOST` 等 |
+| 智谱 AI | 桌宠对话、人物/艺术画生成 | `ZHIPU_API_KEY_1` ~ `ZHIPU_API_KEY_5` |
+| TMDB | 电影数据导入 | `TMDB_API_KEY` |
+| Steam | 游戏列表展示 | `STEAM_API_KEY` + `STEAM_ID` |
+| QQ 邮箱 SMTP | 注册验证码/密码找回 | `DJANGO_EMAIL_*` |
+
+每个服务独立可插拔，未配置对应环境变量时该功能模块自动跳过（不会导致错误）。
 
 ## 部署
 
-- **传统部署**: 我们为您准备了非常详细的 [服务器部署教程](https://www.lylinux.net/article/2019/8/5/58.html)。
-- **Docker 部署**: 项目已全面支持 Docker。如果您熟悉容器化技术，请参考 [Docker 部署文档](/docs/docker.md) 来快速启动。
-- **Kubernetes 部署**: 我们也提供了完整的 [Kubernetes 部署指南](/docs/k8s.md)，助您轻松上云。
+### Docker 部署
 
-## 🧩 插件系统
+```bash
+# 构建镜像
+docker build -t djangoblog .
 
-插件系统是 DjangoBlog 的核心特色之一。它允许您在不修改核心代码的情况下，通过编写独立的插件来为您的博客添加新功能。
+# 运行
+docker run -d -p 8000:8000 --env-file .env djangoblog
+```
 
-- **工作原理**: 插件通过在预定义的"钩子"上注册回调函数来工作。例如，当一篇文章被渲染时，`after_article_body_get` 钩子会被触发，所有注册到此钩子的函数都会被执行。
+### Docker Compose 部署
 
-- **现有插件**: 项目已内置以下实用插件
-  - `view_count` - 文章浏览计数统计
-  - `seo_optimizer` - SEO 优化增强
-  - `article_copyright` - 文章版权声明（现代化样式）
-  - `article_recommendation` - 智能文章推荐（响应式卡片布局）
-  - `external_links` - 外部链接处理（自动添加图标）
-  - `image_lazy_loading` - 图片懒加载优化（淡入动画）
-  - `reading_time` - 文章阅读时间估算
-  - `cloudflare_cache` - Cloudflare 缓存管理
+```bash
+cd deploy/docker-compose
+docker compose up -d
+```
 
-- **开发您自己的插件**: 只需在 `plugins` 目录下创建一个新的文件夹，并编写您的 `plugin.py`。欢迎探索并为 DjangoBlog 社区贡献您的创意！
+详细配置见 `deploy/` 目录下的 Nginx 配置、K8s 清单等。
 
-## 🤝 贡献指南
+## API 接口
 
-我们热烈欢迎任何形式的贡献！如果您有好的想法或发现了 Bug，请随时提交 Issue 或 Pull Request。
+| 端点 | 说明 |
+|------|------|
+| `/api/music/playlist/` | 音乐播放列表 |
+| `/api/music/lyric/<id>/` | 歌曲歌词 |
+| `/api/music/stream/<id>/` | 歌曲流媒体 |
+| `/api/pet/chat/` | 桌宠 AI 聊天 |
+| `/api/pet/state/` | 桌宠状态 |
+| `/api/pet/weather/` | 天气信息 |
+| `/feed/` 或 `/rss/` | RSS Feed |
+| `/sitemap.xml` | 站点地图 |
+| `/robot/` | 微信机器人 Webhook |
 
-## 📄 许可证
+## 鸣谢
 
-本项目基于 [MIT License](LICENSE) 开源。
+本项目基于 [DjangoBlog](https://github.com/lylinux/DjangoBlog) 进行了大量定制和扩展。
 
----
+## License
 
-## ❤️ 支持与赞助
-
-如果您觉得这个项目对您有帮助，并且希望支持我继续维护和开发新功能，欢迎请我喝杯咖啡！您的每一份支持都是我前进的最大动力。
-
-<p align="center">
-  <img src="/docs/imgs/alipay.jpg" width="150" alt="支付宝赞助">
-  <img src="/docs/imgs/wechat.jpg" width="150" alt="微信赞助">
-</p>
-<p align="center">
-  <i>(左) 支付宝 / (右) 微信</i>
-</p>
-
-## 🙏 鸣谢
-
-特别感谢 **JetBrains** 为本项目提供的免费开源许可证。
-
-<p align="center">
-  <a href="https://www.jetbrains.com/?from=DjangoBlog">
-    <img src="/docs/imgs/pycharm_logo.png" width="150" alt="JetBrains Logo">
-  </a>
-</p>
-
----
-> 如果本项目帮助到了你，请在[这里](https://github.com/liangliangyy/DjangoBlog/issues/214)留下你的网址，让更多的人看到。您的回复将会是我继续更新维护下去的动力。
+MIT

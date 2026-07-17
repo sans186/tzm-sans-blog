@@ -1,0 +1,24 @@
+{
+  "name": "Fatestay night UNLIMITED BLADE WORKS",
+  "num": "1",
+  "time": "原作 TYPE-MOON",
+  "description": "剧场版以原作「Fate/stay night」的攻略线之一Unlimited Blade Works、原作女主角之一远坂凛为主线展述，将主人公卫宫士郎和Archer的因缘作为故事中心进行描写，沿用TV版的制作班底和声优阵容，",
+  "characters": {
+    "1": {
+      "name": "阿尔托莉雅·潘德拉贡",
+      "cv_info": "CV: 川澄綾子"
+    },
+    "2": {
+      "name": "卫宫士郎",
+      "cv_info": "CV: 杉山紀彰"
+    },
+    "3": {
+      "name": "卫宫",
+      "cv_info": "CV: 諏訪部順一"
+    },
+    "4": {
+      "name": "远坂凛",
+      "cv_info": "CV: 植田佳奈"
+    }
+  }
+}

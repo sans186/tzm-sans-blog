@@ -3,6 +3,7 @@ import os
 from django import forms
 from django.contrib import admin
 from django.contrib.auth import get_user_model
+from django.shortcuts import render
 from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
@@ -437,95 +438,55 @@ class MovieAdmin(admin.ModelAdmin):
         return None
 
     def tmdb_search_view(self, request):
-        from django.contrib import messages
-        from django.shortcuts import render
-
         context = dict(
             self.admin_site.each_context(request),
             title='TMDB 搜索电影',
-            results=[],
-            query='',
+            tmdb_api_key=os.environ.get('TMDB_API_KEY', ''),
         )
-        query = (request.POST.get('q') or request.GET.get('q', '')).strip()
-        context['query'] = query
-        if query:
-            import requests
-            api_key = os.environ.get('TMDB_API_KEY', '')
-            if not api_key:
-                messages.error(request, '未配置 TMDB_API_KEY 环境变量')
-            else:
-                try:
-                    resp = requests.get(
-                        'https://api.themoviedb.org/3/search/movie',
-                        params={'api_key': api_key, 'query': query, 'language': 'zh-CN', 'page': 1},
-                        timeout=10,
-                        proxies=self._tmdb_proxy(),
-                    )
-                    data = resp.json()
-                    context['results'] = data.get('results', [])[:20]
-                except Exception as e:
-                    messages.error(request, f'TMDB API 请求失败: {str(e)}')
         return render(request, 'admin/movie/tmdb_search.html', context)
 
     def tmdb_fetch_view(self, request):
-        import requests
-        from django.contrib import messages
-        from django.shortcuts import redirect
+        import json as _json
+        from django.http import JsonResponse
+        from django.views.decorators.csrf import csrf_exempt
 
-        tmdb_id = request.GET.get('tmdb_id')
-        if not tmdb_id:
-            messages.error(request, '缺少 TMDB ID')
-            return redirect('admin:movie_tmdb_search')
-
-        api_key = os.environ.get('TMDB_API_KEY', '')
-        if not api_key:
-            messages.error(request, '未配置 TMDB_API_KEY')
-            return redirect('admin:movie_tmdb_search')
+        if request.method != 'POST':
+            return JsonResponse({'ok': False, 'error': '仅支持 POST'}, status=405)
 
         try:
-            resp = requests.get(
-                f'https://api.themoviedb.org/3/movie/{tmdb_id}',
-                params={'api_key': api_key, 'language': 'zh-CN'},
-                timeout=10,
-                proxies=self._tmdb_proxy(),
-            )
-            data = resp.json()
+            data = _json.loads(request.body)
+        except Exception:
+            return JsonResponse({'ok': False, 'error': '无效的 JSON'}, status=400)
 
-            credits_resp = requests.get(
-                f'https://api.themoviedb.org/3/movie/{tmdb_id}/credits',
-                params={'api_key': api_key, 'language': 'zh-CN'},
-                timeout=10,
-                proxies=self._tmdb_proxy(),
-            )
-            credits = credits_resp.json()
-            cast_list = [
-                {'name': c['name'], 'character': c.get('character', '')}
-                for c in credits.get('cast', [])[:10]
-            ]
+        tmdb_id = data.get('tmdb_id')
+        if not tmdb_id:
+            return JsonResponse({'ok': False, 'error': '缺少 TMDB ID'}, status=400)
 
-            poster_url = ''
-            if data.get('poster_path'):
-                poster_url = f'https://image.tmdb.org/t/p/w500{data["poster_path"]}'
+        poster_url = ''
+        if data.get('poster_path'):
+            poster_url = f'https://image.tmdb.org/t/p/w500{data["poster_path"]}'
 
-            movie, created = Movie.objects.update_or_create(
-                tmdb_id=tmdb_id,
-                defaults={
-                    'title': data.get('title', ''),
-                    'original_title': data.get('original_title', ''),
-                    'poster_url': poster_url,
-                    'overview': data.get('overview', ''),
-                    'cast': cast_list,
-                    'release_date': data.get('release_date') or None,
-                    'runtime': data.get('runtime'),
-                },
-            )
+        cast_list = data.get('cast', [])
 
-            messages.success(request, f'已保存: {movie.title}')
-            return redirect('admin:blog_movie_changelist')
+        movie, created = Movie.objects.update_or_create(
+            tmdb_id=tmdb_id,
+            defaults={
+                'title': data.get('title', ''),
+                'original_title': data.get('original_title', ''),
+                'poster_url': poster_url,
+                'overview': data.get('overview', ''),
+                'cast': cast_list,
+                'release_date': data.get('release_date') or None,
+                'runtime': data.get('runtime'),
+            },
+        )
 
-        except Exception as e:
-            messages.error(request, f'获取电影信息失败: {str(e)}')
-            return redirect('admin:movie_tmdb_search')
+        return JsonResponse({
+            'ok': True,
+            'created': created,
+            'title': movie.title,
+            'redirect': '/admin/blog/movie/',
+        })
 
 
 # [2.0 Batch 4] 人物 Admin
