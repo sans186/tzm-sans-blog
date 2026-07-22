@@ -4,14 +4,15 @@
 {% block content %}
 <div class="min-h-screen">
   <div class="mx-auto max-w-5xl px-4 py-8 lg:py-12">
-    {# 移动端：头像和基本信息条 #}
-    <div class="flex items-center gap-4 mb-6 lg:hidden">
+
+    {# 移动端：头像+身份 #}
+    <div class="flex items-center gap-4 mb-8 lg:hidden">
       <div class="size-16 rounded-full flex items-center justify-center text-xl font-bold text-white shrink-0
                   bg-gradient-to-br from-indigo-400 to-pink-400 dark:from-indigo-500 dark:to-pink-500">
         {{ profile_user.username|first|upper }}
       </div>
       <div class="min-w-0">
-        <div class="text-lg font-bold truncate" style="color: rgb(var(--foreground))">
+        <div class="text-xl font-bold truncate" style="color: rgb(var(--foreground))">
           {{ profile_user.nickname|default:profile_user.username }}
         </div>
         <div class="text-sm truncate" style="color: rgb(var(--muted-foreground))">
@@ -20,53 +21,54 @@
       </div>
     </div>
 
-    <div class="flex flex-col lg:flex-row gap-6">
+    <div class="flex flex-col lg:flex-row gap-8">
       {# 侧边栏 #}
-      <aside class="lg:w-60 shrink-0">
-        <div class="lg:sticky lg:top-24 space-y-4">
+      <aside class="lg:w-64 shrink-0">
+        <div class="lg:sticky lg:top-24 space-y-6">
 
-          {# 头像 + 身份 (桌面端) #}
-          <div class="glass-card rounded-2xl p-6 hidden lg:flex flex-col items-center text-center">
-            <div class="size-20 rounded-full flex items-center justify-center text-2xl font-bold text-white mb-3
-                        bg-gradient-to-br from-indigo-400 to-pink-400 dark:from-indigo-500 dark:to-pink-500">
+          {# 头像 + 身份 #}
+          <div class="glass-card rounded-2xl p-8 hidden lg:flex flex-col items-center text-center">
+            <div class="size-24 rounded-full flex items-center justify-center text-3xl font-bold text-white mb-4
+                        bg-gradient-to-br from-indigo-400 to-pink-400 dark:from-indigo-500 dark:to-pink-500
+                        ring-4 ring-purple-200/50 dark:ring-purple-700/30">
               {{ profile_user.username|first|upper }}
             </div>
-            <div class="font-bold text-base" style="color: rgb(var(--foreground))">
+            <div class="text-xl font-bold" style="color: rgb(var(--foreground))">
               {{ profile_user.nickname|default:profile_user.username }}
             </div>
-            <div class="text-xs mt-0.5 truncate max-w-full" style="color: rgb(var(--muted-foreground))">
+            <div class="text-sm mt-1 truncate max-w-full" style="color: rgb(var(--muted-foreground))">
               {{ profile_user.email|default:'' }}
             </div>
           </div>
 
-          {# 桌宠等级卡片 #}
-          <div class="glass-card rounded-2xl p-5">
-            <div class="text-xs mb-2" style="color: rgb(var(--muted-foreground))">桌宠等级</div>
-            <div class="flex items-baseline gap-2 mb-3">
-              <span class="text-3xl font-extrabold bg-gradient-to-r from-indigo-500 to-pink-500 bg-clip-text"
+          {# 桌宠等级 — 放大突出 #}
+          <div class="glass-card rounded-2xl p-6">
+            <div class="text-xs tracking-wider uppercase mb-3" style="color: rgb(var(--muted-foreground))">
+              桌宠等级
+            </div>
+            <div class="text-center mb-3">
+              <span class="text-5xl font-black tracking-tight bg-gradient-to-r from-indigo-500 to-pink-500 bg-clip-text"
                     style="color: transparent; background-clip: text; -webkit-background-clip: text;">
                 Lv.{{ pet_state.level }}
               </span>
-              <span class="text-xs" style="color: rgb(var(--muted-foreground))">
-                {{ pet_state.exp }} / {{ exp_next_level }} EXP
-              </span>
             </div>
-            <div class="h-1.5 rounded-full overflow-hidden"
+            <div class="h-2.5 rounded-full overflow-hidden mb-2"
                  style="background: rgb(var(--primary)/0.12)">
               <div class="h-full rounded-full transition-all duration-500"
-                   style="width: {{ exp_progress }}%; background: linear-gradient(135deg, rgb(var(--primary)), rgb(var(--primary)/0.6))">
+                   style="width: {{ exp_progress }}%; background: linear-gradient(135deg, rgb(var(--primary)), rgb(var(--primary)/0.5))">
               </div>
             </div>
-            <div class="text-xs mt-1.5" style="color: rgb(var(--muted-foreground))">
-              距下一级还需 {{ exp_needed }} 经验
+            <div class="flex justify-between text-xs" style="color: rgb(var(--muted-foreground))">
+              <span>{{ pet_state.exp }} EXP</span>
+              <span>升级需 {{ exp_needed }} EXP</span>
             </div>
           </div>
 
-          {# 退出登录 (桌面端) #}
+          {# 退出登录 #}
           <form method="post" action="{% url 'account:logout' %}" class="hidden lg:block">
             {% csrf_token %}
             <button type="submit"
-                    class="w-full glass-card px-4 py-2.5 text-sm rounded-xl transition-colors text-center
+                    class="w-full glass-card px-4 py-3 text-sm rounded-xl transition-colors text-center
                            hover:bg-red-50 dark:hover:bg-red-950/20"
                     style="color: rgb(var(--muted-foreground))">
               退出登录
@@ -77,82 +79,71 @@
       </aside>
 
       {# 主内容区 #}
-      <main class="flex-1 min-w-0 space-y-5">
+      <main class="flex-1 min-w-0">
 
-        {# 第一行 — 三列卡片 #}
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {# 连续访问天数 #}
-          <div class="glass-card rounded-2xl p-5">
-            <div class="text-xs mb-2" style="color: rgb(var(--muted-foreground))">连续访问</div>
-            <div class="flex items-baseline gap-1">
-              <span class="text-3xl font-extrabold" style="color: rgb(var(--foreground))">
+        {# 统计数字条 — 大号数字横排 #}
+        <div class="glass-card rounded-2xl p-8 mb-6">
+          <div class="grid grid-cols-3 gap-8 text-center">
+            <div>
+              <div class="text-4xl sm:text-5xl font-black tracking-tight" style="color: rgb(var(--foreground))">
                 {{ pet_state.consecutive_days }}
-              </span>
-              <span class="text-sm" style="color: rgb(var(--muted-foreground))">天</span>
+              </div>
+              <div class="text-sm mt-1.5" style="color: rgb(var(--muted-foreground))">连续访问天数</div>
+              <div class="text-xs mt-1" style="color: rgb(var(--muted-foreground)/0.6)">
+                {{ pet_state.last_visit_date|date:"Y-m-d"|default:'--' }}
+              </div>
             </div>
-            <div class="text-xs mt-2" style="color: rgb(var(--muted-foreground))">
-              最近访问: {{ pet_state.last_visit_date|date:"Y-m-d"|default:'--' }}
-            </div>
-          </div>
-
-          {# 桌宠对话 #}
-          <div class="glass-card rounded-2xl p-5">
-            <div class="text-xs mb-2" style="color: rgb(var(--muted-foreground))">桌宠对话</div>
-            <div class="flex items-baseline gap-1">
-              <span class="text-3xl font-extrabold" style="color: rgb(var(--foreground))">
+            <div>
+              <div class="text-4xl sm:text-5xl font-black tracking-tight" style="color: rgb(var(--foreground))">
                 {{ pet_state.total_conversations }}
-              </span>
-              <span class="text-sm" style="color: rgb(var(--muted-foreground))">次</span>
+              </div>
+              <div class="text-sm mt-1.5" style="color: rgb(var(--muted-foreground))">桌宠对话</div>
+              <div class="text-xs mt-1" style="color: rgb(var(--muted-foreground)/0.6)">总对话轮次</div>
             </div>
-            <div class="text-xs mt-2" style="color: rgb(var(--muted-foreground))">总对话轮次</div>
-          </div>
-
-          {# 文章贡献 #}
-          <div class="glass-card rounded-2xl p-5">
-            <div class="text-xs mb-2" style="color: rgb(var(--muted-foreground))">文章贡献</div>
-            <div class="flex items-baseline gap-2 flex-wrap">
-              <span class="text-3xl font-extrabold" style="color: rgb(var(--foreground))">
+            <div>
+              <div class="text-4xl sm:text-5xl font-black tracking-tight" style="color: rgb(var(--foreground))">
                 {{ article_count }}
-              </span>
-              <span class="text-sm" style="color: rgb(var(--muted-foreground))">篇</span>
-              <span class="text-sm mx-0.5" style="color: rgb(var(--muted-foreground)/0.4)">·</span>
-              <span class="text-lg font-bold" style="color: rgb(var(--foreground))">
-                {{ total_comments }}
-              </span>
-              <span class="text-sm" style="color: rgb(var(--muted-foreground))">评</span>
-            </div>
-            <div class="text-xs mt-2" style="color: rgb(var(--muted-foreground))">
-              {{ total_views }} 总阅读量
+              </div>
+              <div class="text-sm mt-1.5" style="color: rgb(var(--muted-foreground))">文章</div>
+              <div class="text-xs mt-1" style="color: rgb(var(--muted-foreground)/0.6)">
+                {{ total_comments }} 评 &middot; {{ total_views }} 阅读
+              </div>
             </div>
           </div>
         </div>
 
-        {# 第二行 — Token用量 #}
-        <div class="glass-card rounded-2xl p-5">
-          <div class="flex items-center justify-between mb-3">
-            <span class="text-sm font-medium" style="color: rgb(var(--foreground))">今日Token用量</span>
-            <span class="text-xs" style="color: rgb(var(--muted-foreground))">
-              剩余: {{ daily_token_remaining }}
-            </span>
+        {# Token 用量 #}
+        <div class="glass-card rounded-2xl p-8">
+          <div class="flex items-end justify-between mb-4">
+            <div>
+              <div class="text-xs tracking-wider uppercase mb-1" style="color: rgb(var(--muted-foreground))">
+                今日 Token 用量
+              </div>
+              <div class="flex items-baseline gap-2">
+                <span class="text-3xl font-black tracking-tight" style="color: rgb(var(--foreground))">
+                  {{ pet_state.daily_token_used|default:0 }}
+                </span>
+                <span class="text-lg" style="color: rgb(var(--muted-foreground))">/ {{ daily_token_limit }}</span>
+              </div>
+            </div>
+            <div class="text-sm" style="color: rgb(var(--muted-foreground))">
+              剩余 <span class="font-bold" style="color: rgb(var(--foreground))">{{ daily_token_remaining }}</span>
+            </div>
           </div>
-          <div class="h-2 rounded-full overflow-hidden"
+          <div class="h-3 rounded-full overflow-hidden"
                style="background: rgb(var(--primary)/0.12)">
             <div class="h-full rounded-full transition-all duration-500"
                  style="width: {% widthratio pet_state.daily_token_used daily_token_limit 100 %}%;
-                        background: linear-gradient(135deg, rgb(var(--primary)), rgb(var(--primary)/0.6))">
+                        background: linear-gradient(135deg, rgb(var(--primary)), rgb(var(--primary)/0.5))">
             </div>
-          </div>
-          <div class="flex justify-between text-xs mt-2" style="color: rgb(var(--muted-foreground))">
-            <span>{{ pet_state.daily_token_used|default:0 }}</span>
-            <span>{{ daily_token_limit }}</span>
           </div>
         </div>
 
-        {# 移动端退出登录 #}
-        <form method="post" action="{% url 'account:logout' %}" class="lg:hidden">
+        {# 移动端退出 #}
+        <form method="post" action="{% url 'account:logout' %}" class="mt-6 lg:hidden">
           {% csrf_token %}
           <button type="submit"
-                  class="w-full glass-card px-4 py-2.5 text-sm rounded-xl transition-colors text-center
+                  class="w-full glass-card px-4 py-3 text-sm rounded-xl transition-colors text-center
                          hover:bg-red-50 dark:hover:bg-red-950/20"
                   style="color: rgb(var(--muted-foreground))">
             退出登录
@@ -161,6 +152,7 @@
 
       </main>
     </div>
+
   </div>
 </div>
 {% endblock %}
