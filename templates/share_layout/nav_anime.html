@@ -203,43 +203,15 @@
         </form>
 
         {# Login / User #}
-        <div class="relative hidden lg:flex items-center"
-             {% if user.is_authenticated %}x-data="{ userOpen: false }" @mouseenter="userOpen = true" @mouseleave="userOpen = false"{% endif %}>
+        <div class="hidden lg:flex items-center">
             {% if user.is_authenticated %}
-            <button @click="userOpen = !userOpen"
-                    :aria-expanded="userOpen.toString()"
-                    class="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]">
+            <a href="{% url 'account:profile' %}"
+               class="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]">
                 <span class="flex size-7 items-center justify-center rounded-full bg-gradient-to-br from-indigo-400 to-indigo-300 dark:from-indigo-600 dark:to-indigo-500 text-white text-xs font-bold">
                     {{ user.username|first|upper }}
                 </span>
                 <span class="max-w-[80px] truncate">{{ user.username }}</span>
-                <svg class="size-3 transition-transform duration-200" :class="userOpen ? 'rotate-180' : ''" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                </svg>
-            </button>
-            <div x-show="userOpen"
-                 x-transition:enter="transition ease-out duration-150"
-                 x-transition:enter-start="opacity-0 translate-y-1"
-                 x-transition:enter-end="opacity-100 translate-y-0"
-                 x-transition:leave="transition ease-in duration-100"
-                 x-transition:leave-start="opacity-100"
-                 x-transition:leave-end="opacity-0"
-                 class="absolute right-0 top-full z-50 mt-1 min-w-36 overflow-hidden rounded-xl border border-purple-200/40 dark:border-purple-700/30 bg-[rgb(var(--bg-light)/0.95)] dark:bg-[rgb(var(--bg-dark)/0.95)] backdrop-blur-xl p-1.5 shadow-xl shadow-purple-900/10"
-                 role="menu"
-                 x-cloak>
-                <a href="{% url 'account:profile' %}"
-                   @click="userOpen = false"
-                   class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
-                    个人中心
-                </a>
-                <form method="post" action="{% url 'account:logout' %}" class="w-full">
-                    {% csrf_token %}
-                    <button type="submit" @click="userOpen = false"
-                            class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
-                        退出
-                    </button>
-                </form>
-            </div>
+            </a>
             {% else %}
             <a href="{% url 'account:login' %}"
                class="rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]">
@@ -252,7 +224,7 @@
         <div class="ml-auto flex items-center gap-0.5 lg:ml-0">
             {# Theme toggle #}
             <button class="size-9 rounded-lg text-[rgb(var(--fg-light)/0.5)] dark:text-[rgb(var(--fg-dark)/0.5)] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]"
-                    @click="window.themeManager && window.themeManager.toggle()"
+                    onclick="window.toggleDarkMode()"
                     aria-label="{% trans 'Toggle theme' %}">
                 {# Moon — shown in light mode #}
                 <svg class="size-[18px] mx-auto theme-icon-moon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
