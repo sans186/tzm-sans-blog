@@ -44,12 +44,13 @@ class IndexDisplayView(ListView):
     """二次元展示型首页 — CSS Grid 布局，毛玻璃卡片"""
     template_name = 'blog/index_display.html'
     context_object_name = 'article_list'
+    paginate_by = 20
 
     def get_queryset(self):
         return Article.objects.filter(type='a', status='p')\
             .select_related('author', 'category')\
             .prefetch_related('tags')\
-            .order_by('-pub_time')[:6]
+            .order_by('-pub_time')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -65,6 +66,14 @@ class IndexDisplayView(ListView):
         context['articles_count'] = Article.objects.filter(
             type='a', status='p'
         ).count()
+        # 推荐文章：取最新3篇作为推荐
+        context['recommended_articles'] = Article.objects.filter(
+            type='a', status='p'
+        ).select_related('author', 'category').order_by('-pub_time')[:3]
+        # 最近文章：取最新5篇标题链接
+        context['recent_articles'] = Article.objects.filter(
+            type='a', status='p'
+        ).order_by('-pub_time')[:5]
         # 地图标记点
         from blog.models import MapMarker
         markers = MapMarker.objects.filter(is_active=True).order_by('order')
@@ -78,12 +87,11 @@ class IndexDisplayView(ListView):
 
 
 class AboutView(ListView):
-    """关于页面 — 个人介绍 + 友链"""
+    """关于页面 — 个人介绍"""
     template_name = 'blog/about.html'
-    context_object_name = 'links'
 
     def get_queryset(self):
-        return Links.objects.filter(is_enable=True).order_by('sequence')
+        return Links.objects.none()
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -616,6 +624,11 @@ class LinkListView(ListView):
 
     def get_queryset(self):
         return Links.objects.filter(is_enable=True)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['blog_settings'] = get_blog_setting()
+        return context
 
 
 # [PHASE6] 草稿列表 — 仅站长可见
