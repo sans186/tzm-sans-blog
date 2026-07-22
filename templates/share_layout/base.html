@@ -440,18 +440,6 @@ window.BACKGROUND_CONFIG = {
         </button>
       </div>
 
-      {# 人设选择器 #}
-      <div>
-        <label class="text-xs block mb-2" style="color: rgb(var(--foreground));">桌宠人设</label>
-        <select x-model="currentPersonality" @change="onPersonalityChange()"
-                class="w-full text-xs px-3 py-1.5 rounded-lg border appearance-none cursor-pointer"
-                style="color: rgb(var(--foreground)); background: rgb(var(--background)); border-color: rgb(var(--border));">
-          <template x-for="p in personalityList" :key="p.key">
-            <option :value="p.key" x-text="p.name"></option>
-          </template>
-        </select>
-      </div>
-
       {# 关于 #}
       <div class="border-t pt-4" style="border-color: rgb(var(--border));">
         <div class="text-[10px] space-y-1" style="color: rgb(var(--muted-foreground));">

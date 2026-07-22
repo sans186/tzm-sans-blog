@@ -88,4 +88,20 @@ document.addEventListener('alpine:init', () => {
       }));
     },
   }));
+
+  /** 人设选择器 — 个人中心独立组件 */
+  Alpine.data('petPersonality', () => ({
+    currentPersonality: 'default',
+    personalityList: [],
+
+    init() {
+      this.currentPersonality = getCurrentPersonality();
+      this.personalityList = getPersonalityList();
+    },
+
+    onPersonalityChange() {
+      setPersonality(this.currentPersonality);
+      eventBus.emit('pet:personality-changed', { personality: this.currentPersonality });
+    },
+  }));
 });

@@ -64,6 +64,20 @@
             </div>
           </div>
 
+          {# 桌宠人设 — 独立 Alpine 组件 #}
+          <div x-data="petPersonality" class="glass-card rounded-2xl p-6">
+            <div class="text-xs tracking-wider uppercase mb-3" style="color: rgb(var(--muted-foreground))">
+              桌宠人设
+            </div>
+            <select x-model="currentPersonality" @change="onPersonalityChange()"
+                    class="w-full text-sm px-3 py-2 rounded-xl border appearance-none cursor-pointer transition-colors"
+                    style="color: rgb(var(--foreground)); background: rgb(var(--background)); border-color: rgb(var(--border));">
+              <template x-for="p in personalityList" :key="p.key">
+                <option :value="p.key" x-text="p.name"></option>
+              </template>
+            </select>
+          </div>
+
           {# 退出登录 #}
           <form method="post" action="{% url 'account:logout' %}" class="hidden lg:block">
             {% csrf_token %}
