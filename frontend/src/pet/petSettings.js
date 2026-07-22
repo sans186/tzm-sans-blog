@@ -97,23 +97,26 @@ export function petPersonality() {
     savedPersonality: 'default',
     personalityList: [],
     saved: false,
+    isChanged: false,
     _saveTimer: null,
-
-    get isChanged() {
-      return this.selectedPersonality !== this.savedPersonality;
-    },
 
     init() {
       const current = getCurrentPersonality();
       this.selectedPersonality = current;
       this.savedPersonality = current;
       this.personalityList = getPersonalityList();
+      this.isChanged = false;
+    },
+
+    onSelectChange() {
+      this.isChanged = this.selectedPersonality !== this.savedPersonality;
     },
 
     confirmPersonality() {
       if (!this.isChanged) return;
       setPersonality(this.selectedPersonality);
       this.savedPersonality = this.selectedPersonality;
+      this.isChanged = false;
       eventBus.emit('pet:personality-changed', { personality: this.selectedPersonality });
       this.saved = true;
       if (this._saveTimer) clearTimeout(this._saveTimer);
