@@ -91,17 +91,31 @@ document.addEventListener('alpine:init', () => {
 
   /** 人设选择器 — 个人中心独立组件 */
   Alpine.data('petPersonality', () => ({
-    currentPersonality: 'default',
+    selectedPersonality: 'default',
+    savedPersonality: 'default',
     personalityList: [],
+    saved: false,
+    _saveTimer: null,
+
+    get isChanged() {
+      return this.selectedPersonality !== this.savedPersonality;
+    },
 
     init() {
-      this.currentPersonality = getCurrentPersonality();
+      const current = getCurrentPersonality();
+      this.selectedPersonality = current;
+      this.savedPersonality = current;
       this.personalityList = getPersonalityList();
     },
 
-    onPersonalityChange() {
-      setPersonality(this.currentPersonality);
-      eventBus.emit('pet:personality-changed', { personality: this.currentPersonality });
+    confirmPersonality() {
+      if (!this.isChanged) return;
+      setPersonality(this.selectedPersonality);
+      this.savedPersonality = this.selectedPersonality;
+      eventBus.emit('pet:personality-changed', { personality: this.selectedPersonality });
+      this.saved = true;
+      if (this._saveTimer) clearTimeout(this._saveTimer);
+      this._saveTimer = setTimeout(() => { this.saved = false; }, 2000);
     },
   }));
 });

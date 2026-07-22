@@ -64,18 +64,28 @@
             </div>
           </div>
 
-          {# 桌宠人设 — 独立 Alpine 组件 #}
+          {# 桌宠人设 — 选择 + 确认按钮 #}
           <div x-data="petPersonality" class="glass-card rounded-2xl p-6">
             <div class="text-xs tracking-wider uppercase mb-3" style="color: rgb(var(--muted-foreground))">
               桌宠人设
             </div>
-            <select x-model="currentPersonality" @change="onPersonalityChange()"
+            <select x-model="selectedPersonality"
                     class="w-full text-sm px-3 py-2 rounded-xl border appearance-none cursor-pointer transition-colors"
                     style="color: rgb(var(--foreground)); background: rgb(var(--background)); border-color: rgb(var(--border));">
               <template x-for="p in personalityList" :key="p.key">
                 <option :value="p.key" x-text="p.name"></option>
               </template>
             </select>
+            <button @click="confirmPersonality()"
+                    :disabled="!isChanged"
+                    class="w-full mt-3 px-4 py-2 text-sm rounded-xl font-medium transition-all duration-200"
+                    :class="isChanged
+                      ? 'opacity-100 cursor-pointer hover:opacity-80'
+                      : 'opacity-30 cursor-not-allowed'"
+                    style="background: linear-gradient(135deg, rgb(var(--primary)), rgb(var(--primary)/0.7)); color: #fff;">
+              <span x-show="!saved">确认切换</span>
+              <span x-show="saved" x-cloak>已切换</span>
+            </button>
           </div>
 
           {# 退出登录 #}
