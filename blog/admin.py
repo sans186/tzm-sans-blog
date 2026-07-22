@@ -10,7 +10,7 @@ from django.utils.translation import gettext_lazy as _
 
 # Register your models here.
 from .models import (Album, Article, Anime, AnimeCharacter, BackgroundImage,
-                        Category, DefaultCover, Links, MapMarker, Movie,
+                        Category, DefaultCover, GuestbookMessage, Links, MapMarker, Movie,
                         PetState, Photo, SideBar, Song, Tag, BlogSettings,
                         AboutSocialLink, TechStack)
 
@@ -52,6 +52,7 @@ class ArticlelAdmin(admin.ModelAdmin):
     list_display = (
         'id',
         'title',
+        'cover_thumbnail',
         'author',
         'link_to_category',
         'creation_time',
@@ -71,6 +72,25 @@ class ArticlelAdmin(admin.ModelAdmin):
         close_article_commentstatus,
         open_article_commentstatus]
     raw_id_fields = ('author', 'category',)
+    fieldsets = (
+        (None, {
+            'fields': ('title', 'body', 'status', 'type', 'comment_status')
+        }),
+        (_('Cover & Meta'), {
+            'fields': ('cover', 'category', 'tags'),
+            'description': _('封面图留空则自动从正文提取首张图片，或使用默认封面')
+        }),
+        (_('Author & Order'), {
+            'fields': ('author', 'article_order', 'show_toc'),
+        }),
+    )
+
+    def cover_thumbnail(self, obj):
+        url = obj.get_cover_url()
+        if url:
+            return format_html('<img src="{}" style="max-height:40px;border-radius:4px" />', url)
+        return '-'
+    cover_thumbnail.short_description = _('cover')
 
     def link_to_category(self, obj):
         info = (obj.category._meta.app_label, obj.category._meta.model_name)
@@ -109,20 +129,30 @@ class CategoryAdmin(admin.ModelAdmin):
 
 
 class LinksAdmin(admin.ModelAdmin):
-    list_display = ('name', 'sequence', 'is_enable', 'image_preview')
-    fields = ('name', 'link', 'image', 'sequence', 'show_type', 'is_enable')
+    list_display = ('name', 'sequence', 'is_enable', 'avatar_preview')
+    fields = ('name', 'link', 'avatar', 'description', 'sequence', 'show_type', 'is_enable')
     exclude = ('last_mod_time', 'creation_time')
 
-    def image_preview(self, obj):
-        if obj.image:
-            return format_html('<img src="{}" style="max-height:40px; border-radius:4px;">', obj.image.url)
+    def avatar_preview(self, obj):
+        if obj.avatar:
+            return format_html('<img src="{}" style="max-height:40px; border-radius:50%;">', obj.avatar.url)
         return '-'
-    image_preview.short_description = '图片'
+    avatar_preview.short_description = '头像'
 
 
 class SideBarAdmin(admin.ModelAdmin):
     list_display = ('name', 'content', 'is_enable', 'sequence')
     exclude = ('last_mod_time', 'creation_time')
+
+
+class GuestbookMessageAdmin(admin.ModelAdmin):
+    list_display = ('author', 'body_short', 'creation_time', 'is_enable')
+    list_filter = ('is_enable',)
+    search_fields = ('author__username', 'body')
+
+    def body_short(self, obj):
+        return obj.body[:60] + ('...' if len(obj.body) > 60 else '')
+    body_short.short_description = '内容'
 
 
 class AlbumAdmin(admin.ModelAdmin):
@@ -182,6 +212,9 @@ class BlogSettingsAdmin(admin.ModelAdmin):
         ('关于页面', {
             'fields': ('about_avatar', 'about_bio', 'about_description',
                        'about_timeline', 'site_start_date')
+        }),
+        ('友情链接', {
+            'fields': ('links_exchange_text',)
         }),
         ('SEO', {
             'fields': ('site_seo_description', 'site_keywords', 'article_sub_length')

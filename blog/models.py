@@ -100,6 +100,9 @@ class Article(BaseModel):
     article_order = models.IntegerField(
         _('order'), blank=False, null=False, default=0)
     show_toc = models.BooleanField(_('show toc'), blank=False, null=False, default=False)
+    cover = models.ImageField(
+        _('cover image'), upload_to='covers/articles/', blank=True,
+        help_text=_('article cover, leave empty to auto-detect from content'))
     category = models.ForeignKey(
         'Category',
         verbose_name=_('category'),
@@ -188,7 +191,9 @@ class Article(BaseModel):
         return ""
 
     def get_cover_url(self):
-        """有文章内图片返回第一张，否则从 DefaultCover 中确定性随机选取"""
+        """优先返回手动设置的封面，其次文章内第一张图，最后从 DefaultCover 随机选"""
+        if self.cover:
+            return self.cover.url
         first = self.get_first_image_url()
         if first:
             return first
@@ -291,12 +296,19 @@ class Links(models.Model):
 
     name = models.CharField(_('link name'), max_length=30, unique=True)
     link = models.URLField(_('link'))
-    image = models.ImageField(
-        _('link image'),
-        upload_to='links/',
+    avatar = models.ImageField(
+        _('avatar'),
+        upload_to='links/avatars/',
         blank=True,
         null=True,
-        help_text='友链卡片图片，不传则显示首字母头像'
+        help_text='友链头像，不传则显示首字母头像'
+    )
+    description = models.CharField(
+        _('description'),
+        max_length=100,
+        blank=True,
+        default='',
+        help_text='简短描述，显示在友链名称下方'
     )
     sequence = models.IntegerField(_('order'), unique=True)
     is_enable = models.BooleanField(
@@ -368,6 +380,13 @@ class BlogSettings(models.Model):
         default='',
         blank=True,
         help_text='关于页个性签名，一行大字展示'
+    )
+    links_exchange_text = models.TextField(
+        _('links exchange text'),
+        max_length=2000,
+        default='',
+        blank=True,
+        help_text='友链页面下方的交换说明，支持 Markdown'
     )
     site_seo_description = models.TextField(
         _('site seo description'), max_length=1000, null=False, blank=False, default='')
@@ -828,3 +847,23 @@ class TechStack(models.Model):
 
     def __str__(self):
         return f'{self.name} ({self.get_category_display()})'
+
+
+class GuestbookMessage(models.Model):
+    """关于页 — 留言（需登录）"""
+
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_('author'),
+        on_delete=models.CASCADE)
+    body = models.TextField(_('body'), max_length=500)
+    creation_time = models.DateTimeField(_('creation time'), default=now)
+    is_enable = models.BooleanField(_('is show'), default=True)
+
+    class Meta:
+        ordering = ['-creation_time']
+        verbose_name = _('guestbook message')
+        verbose_name_plural = _('guestbook messages')
+
+    def __str__(self):
+        return f'{self.author.username}: {self.body[:50]}'

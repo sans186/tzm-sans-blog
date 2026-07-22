@@ -23,7 +23,7 @@ from django.views.generic.list import ListView
 from haystack.views import SearchView
 
 from blog.forms import GuestbookForm, PhotoUploadForm
-from blog.models import Album, AlbumPermissionType, Anime, Art, Article, Category, GuestbookMessage, LinkShowType, Links, Movie, Person, Photo, Song, Tag
+from blog.models import Album, AlbumPermissionType, Anime, Art, Article, Category, GuestbookMessage, LinkShowType, Links, Movie, Person, Photo, SideBar, Song, Tag
 from datetime import date
 from comments.forms import CommentForm
 from djangoblog.plugin_manage import hooks
@@ -84,6 +84,11 @@ class IndexDisplayView(ListView):
             ensure_ascii=False
         )
         context['map_marker_count'] = len(markers)
+        context['blog_settings'] = blog_setting
+        # 公告侧边栏
+        context['extra_sidebars'] = SideBar.objects.filter(
+            is_enable=True
+        ).order_by('sequence')
         return context
 
 
