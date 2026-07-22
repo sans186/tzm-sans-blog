@@ -2,11 +2,11 @@
  * 表情控制器 — Live2D 参数操纵 + Canvas 级动画
  *
  * 动画层:
- *   1. 自然眨眼 + 呼吸（Live2D 参数）
- *   2. 头部追踪鼠标（Live2D 参数）
- *   3. 呼吸式微动（Canvas transform）
- *   4. 鼠标靠近反应（Canvas transform + 表情）
- *   5. 预设表情（Live2D 参数 + CSS 辅助效果）
+ *   1. 自然眨眼 + 呼吸（Live2D 参数 ParamBreath）
+ *   2. 头部追踪鼠标（Live2D 参数 ParamAngleX/Y/Z）
+ *   3. 呼吸式微动（canvas 父元素 translate，不与表情 transform 冲突）
+ *   4. 鼠标靠近反应（canvas 父元素 translate + 表情切换）
+ *   5. 预设表情（Live2D 参数 + canvas CSS transform/filter）
  */
 import { getParam, setParam, setPartOpacity, getModel } from './l2dManager.js';
 import eventBus from './eventBus.js';
@@ -15,6 +15,7 @@ import eventBus from './eventBus.js';
 let _animId = null;
 let _destroyed = false;
 let _canvas = null;
+let _parent = null;  // canvas 的父容器，用于呼吸微动
 
 // Blink
 let _blinkPhase = 0;
@@ -22,7 +23,6 @@ let _blinkElapsed = 0;
 let _nextBlinkTime = 2.0;
 const BLINK_DURATION = 0.15;
 
-// Breath (Live2D param)
 let _breathTime = 0;
 
 // Mouse tracking interpolation
@@ -31,18 +31,18 @@ let _mouseY = 0;
 let _trackX = 0;
 let _trackY = 0;
 
-// Mouse proximity (from petInteraction)
+// Mouse proximity
 let _proximityDist = 9999;
 let _proximityDx = 0;
 let _proximityDy = 0;
 let _isNear = false;
 let _isVeryNear = false;
 
-// Canvas-level transforms
-let _canvasOffsetX = 0;
-let _canvasOffsetY = 0;
-let _targetOffsetX = 0;
-let _targetOffsetY = 0;
+// Parent-level offsets (breath + proximity)
+let _parentX = 0;
+let _parentY = 0;
+let _targetX = 0;
+let _targetY = 0;
 
 // Expression interpolation
 let _targetParams = {};
@@ -51,10 +51,9 @@ let _targetParts = {};
 let _lastTime = 0;
 const LERP_SPEED_DEFAULT = 6.0;
 
-// CSS expression effects
 let _cssEffectTimer = null;
 
-// ─── CSS 辅助效果 ──────────────────────────────────────────
+// ─── CSS 辅助效果（canvas 元素自身）────────────────────────
 
 const CSS_EFFECTS = {
   happy:     { transform: 'scale(1.05)', filter: 'brightness(1.1)', transition: '0.3s ease' },
@@ -71,12 +70,11 @@ let _overlayEl = null;
 
 function getOverlay() {
   if (_overlayEl) return _overlayEl;
-  if (!_canvas || !_canvas.parentElement) return null;
+  if (!_canvas || !_parent) return null;
   _overlayEl = document.createElement('div');
   _overlayEl.id = 'l2d-expression-overlay';
   _overlayEl.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;border-radius:12px;opacity:0;transition:opacity 0.3s ease;z-index:1;';
-  _canvas.parentElement.style.position = _canvas.parentElement.style.position || 'relative';
-  _canvas.parentElement.appendChild(_overlayEl);
+  _parent.appendChild(_overlayEl);
   return _overlayEl;
 }
 
@@ -169,8 +167,7 @@ function loop(now) {
 
   if (_blinkPhase === 0) {
     if (_blinkElapsed >= _nextBlinkTime) {
-      _blinkPhase = 1;
-      _blinkElapsed = 0;
+      _blinkPhase = 1; _blinkElapsed = 0;
     }
   } else if (_blinkPhase === 1) {
     const p = Math.min(1, _blinkElapsed / (BLINK_DURATION * 0.4));
@@ -182,8 +179,7 @@ function loop(now) {
     setParam('ParamEyeLOpen', p);
     setParam('ParamEyeROpen', p);
     if (p >= 1) {
-      _blinkPhase = 0;
-      _blinkElapsed = 0;
+      _blinkPhase = 0; _blinkElapsed = 0;
       _nextBlinkTime = 2.0 + Math.random() * 5.0;
     }
   }
@@ -199,36 +195,29 @@ function loop(now) {
   setParam('ParamAngleY', _trackY * 10);
   setParam('ParamAngleZ', _trackX * 3);
 
-  // ── Breath micro-movement (canvas level) ───────────────
-  // ±3px sine wave, 4s period
-  const breathOffsetX = Math.sin(_breathTime * 1.57) * 3;  // ~4s period
-  const breathOffsetY = Math.cos(_breathTime * 1.83) * 2;
+  // ── Breath micro-movement (parent element) ─────────────
+  const breathX = Math.sin(_breathTime * 1.57) * 3;
+  const breathY = Math.cos(_breathTime * 1.83) * 2;
 
-  // ── Mouse proximity reaction ───────────────────────────
-  let proximityOffsetX = 0;
-  let proximityOffsetY = 0;
+  // ── Mouse proximity ────────────────────────────────────
+  let proxX = 0, proxY = 0;
   if (_isNear) {
-    const strength = Math.max(0, 1 - _proximityDist / 200); // 0..1
-    const maxPush = 8;
-    proximityOffsetX = _proximityDx * strength * maxPush;
-    proximityOffsetY = _proximityDy * strength * maxPush;
+    const strength = Math.max(0, 1 - _proximityDist / 200);
+    proxX = _proximityDx * strength * 8;
+    proxY = _proximityDy * strength * 8;
   }
 
-  // ── Combine canvas offsets with smooth lerp ────────────
-  _targetOffsetX = breathOffsetX + proximityOffsetX;
-  _targetOffsetY = breathOffsetY + proximityOffsetY;
+  // ── Combine + lerp ─────────────────────────────────────
+  _targetX = breathX + proxX;
+  _targetY = breathY + proxY;
 
-  const lerpSpeed = _isNear ? 6.0 : 3.0; // faster when mouse near, slower recovery
-  _canvasOffsetX += (_targetOffsetX - _canvasOffsetX) * Math.min(dt * lerpSpeed, 1);
-  _canvasOffsetY += (_targetOffsetY - _canvasOffsetY) * Math.min(dt * lerpSpeed, 1);
+  const lerpSpeed = _isNear ? 6.0 : 3.0;
+  _parentX += (_targetX - _parentX) * Math.min(dt * lerpSpeed, 1);
+  _parentY += (_targetY - _parentY) * Math.min(dt * lerpSpeed, 1);
 
-  // Apply to canvas element
-  if (_canvas) {
-    const ex = Math.round(_canvasOffsetX * 100) / 100;
-    const ey = Math.round(_canvasOffsetY * 100) / 100;
-    if (Math.abs(ex) > 0.01 || Math.abs(ey) > 0.01) {
-      _canvas.style.transform = `translate(${ex}px, ${ey}px)` + (_canvas.style.transform.replace(/translate\([^)]*\)/, '').trim() ? ' ' + _canvas.style.transform.replace(/translate\([^)]*\)/, '').trim() : '');
-    }
+  // Apply to PARENT element (doesn't conflict with canvas CSS effects)
+  if (_parent) {
+    _parent.style.transform = `translate(${_parentX.toFixed(2)}px, ${_parentY.toFixed(2)}px)`;
   }
 
   // ── Expression param interpolation ─────────────────────
@@ -257,6 +246,11 @@ function loop(now) {
 export function init() {
   _destroyed = false;
   _canvas = document.getElementById('l2d-canvas');
+  _parent = _canvas ? _canvas.parentElement : null;
+  if (_parent) {
+    _parent.style.position = _parent.style.position || 'relative';
+    _parent.style.transition = 'none';
+  }
   _lastTime = 0;
   _blinkElapsed = 0;
   _blinkPhase = 0;
@@ -264,10 +258,10 @@ export function init() {
   _breathTime = Math.random() * 10;
   _targetParams = {};
   _targetParts = {};
-  _canvasOffsetX = 0;
-  _canvasOffsetY = 0;
-  _targetOffsetX = 0;
-  _targetOffsetY = 0;
+  _parentX = 0;
+  _parentY = 0;
+  _targetX = 0;
+  _targetY = 0;
 
   _animId = requestAnimationFrame(loop);
 
@@ -293,11 +287,15 @@ export function destroy() {
   eventBus.off('pet:mouse-enter-near', _onMouseEnterNear);
   eventBus.off('pet:mouse-leave-near', _onMouseLeaveNear);
   clearCssEffect();
+  if (_parent) {
+    _parent.style.transform = '';
+  }
   if (_overlayEl && _overlayEl.parentElement) {
     _overlayEl.parentElement.removeChild(_overlayEl);
     _overlayEl = null;
   }
   _canvas = null;
+  _parent = null;
 }
 
 // ─── Event handlers ─────────────────────────────────────────
@@ -340,7 +338,6 @@ export function setExpression(name) {
   for (const [id, value] of Object.entries(EXPRESSIONS.neutral.params)) {
     _targetParams[id] = { value, speed: LERP_SPEED_DEFAULT };
   }
-
   for (const [id, value] of Object.entries(expr.params)) {
     _targetParams[id] = { value, speed: LERP_SPEED_DEFAULT };
   }
@@ -351,7 +348,6 @@ export function setExpression(name) {
   if (expr.css) {
     applyCssEffect(expr.css);
   }
-
   if (expr.triggerBlink) {
     triggerBlink();
   }
