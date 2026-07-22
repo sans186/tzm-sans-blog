@@ -22,8 +22,9 @@ from django.views.generic.base import TemplateView
 from django.views.generic.list import ListView
 from haystack.views import SearchView
 
-from blog.forms import PhotoUploadForm
-from blog.models import Album, AlbumPermissionType, Anime, Art, Article, Category, LinkShowType, Links, Movie, Person, Photo, Song, Tag
+from blog.forms import GuestbookForm, PhotoUploadForm
+from blog.models import Album, AlbumPermissionType, Anime, Art, Article, Category, GuestbookMessage, LinkShowType, Links, Movie, Person, Photo, Song, Tag
+from datetime import date
 from comments.forms import CommentForm
 from djangoblog.plugin_manage import hooks
 from djangoblog.plugin_manage.hook_constants import ARTICLE_CONTENT_HOOK_NAME
@@ -101,13 +102,11 @@ class AboutView(ListView):
         context['seo_keywords'] = blog_setting.site_keywords
         context['blog_settings'] = blog_setting
 
-        # 社交链接 + 技术栈
         context['social_links'] = blog_setting.social_links.filter(
             is_enable=True).order_by('order')
         context['tech_stacks'] = blog_setting.tech_stacks.filter(
             is_enable=True).order_by('order')
 
-        # 站点统计
         from blog.models import Article, Category, Tag
         from comments.models import Comment
         context['article_count'] = Article.objects.filter(
@@ -120,7 +119,6 @@ class AboutView(ListView):
             type='a', status='p').aggregate(
             total=Sum('views'))['total'] or 0
 
-        # 运行天数
         start_date = blog_setting.site_start_date
         if not start_date:
             first_article = Article.objects.filter(
@@ -132,8 +130,33 @@ class AboutView(ListView):
         else:
             context['running_days'] = None
 
+        context['guestbook_messages'] = GuestbookMessage.objects.filter(
+            is_enable=True).select_related('author')[:50]
+        context['guestbook_form'] = GuestbookForm()
+
         return context
 # [TRACK_C_END]
+
+
+@csrf_exempt
+def guestbook_post(request):
+    """关于页留言提交 — 需登录"""
+    if not request.user.is_authenticated:
+        return JsonResponse({'ok': False, 'error': '请先登录'}, status=401)
+    if request.method != 'POST':
+        return JsonResponse({'ok': False, 'error': 'Method not allowed'}, status=405)
+    form = GuestbookForm(request.POST)
+    if form.is_valid():
+        msg = form.save(commit=False)
+        msg.author = request.user
+        msg.save()
+        return JsonResponse({
+            'ok': True,
+            'author': request.user.username,
+            'body': msg.body,
+            'time': msg.creation_time.strftime('%Y-%m-%d %H:%M'),
+        })
+    return JsonResponse({'ok': False, 'error': str(form.errors)})
 
 
 class AnimeListView(ListView):
@@ -625,10 +648,6 @@ class LinkListView(ListView):
     def get_queryset(self):
         return Links.objects.filter(is_enable=True)
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['blog_settings'] = get_blog_setting()
-        return context
 
 
 # [PHASE6] 草稿列表 — 仅站长可见
