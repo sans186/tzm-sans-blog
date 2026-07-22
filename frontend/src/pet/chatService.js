@@ -2,6 +2,8 @@
  * 桌宠对话服务 — SSE 流式请求
  * 30s 超时, 1 次重试
  */
+import { getCurrentPersonality } from './personality.js';
+
 const CHAT_URL = '/api/pet/chat/';
 const TIMEOUT_MS = 30000;
 const MAX_RETRIES = 1;
@@ -33,7 +35,7 @@ export async function sendMessage(message, history = [], callbacks = {}) {
           'Content-Type': 'application/json',
           'X-CSRFToken': getCsrfToken(),
         },
-        body: JSON.stringify({ message, history }),
+        body: JSON.stringify({ message, history, personality: getCurrentPersonality() }),
         signal: abortController.signal,
       });
 

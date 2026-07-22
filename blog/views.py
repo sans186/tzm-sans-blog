@@ -1091,6 +1091,7 @@ class PetChatView(View):
             return JsonResponse({"error": "Invalid JSON"}, status=400)
         user_message = body.get('message', '')
         history = body.get('history', [])
+        personality = body.get('personality', 'default')
         blog_setting = get_blog_setting()
         memory = ps.memory if ps.memory_enabled else None
 
@@ -1109,7 +1110,8 @@ class PetChatView(View):
             blog_setting.site_description or '',
             f"https://{request.get_host()}",
             site_info,
-            memory
+            memory,
+            personality=personality,
         )
         messages = [{"role": "system", "content": system_prompt}]
         for h in history[-20:]:

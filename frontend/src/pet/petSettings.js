@@ -1,24 +1,28 @@
 /**
  * 桌宠设置面板 — Alpine 组件
- * 右键桌宠打开, 含大小滑块 + 记忆开关 + 关于信息
+ * 右键桌宠打开, 含大小滑块 + 记忆开关 + 人设选择器 + 关于信息
  * 设置保存到 localStorage
  */
 import eventBus from './eventBus.js';
+import { getCurrentPersonality, setPersonality, getPersonalityList } from './personality.js';
 
 document.addEventListener('alpine:init', () => {
   Alpine.data('petSettings', () => ({
     open: false,
     petSize: 1.0,
     memoryEnabled: false,
-    version: '1.0.0',
+    currentPersonality: 'default',
+    personalityList: [],
+    version: '2.0.0',
 
     init() {
       const self = this;
       const saved = this._load();
       this.petSize = saved.petSize || 1.0;
       this.memoryEnabled = saved.memoryEnabled || false;
+      this.currentPersonality = getCurrentPersonality();
+      this.personalityList = getPersonalityList();
 
-      // Sync slider when wheel zoom changes
       this._onInteraction = (data) => {
         if (data.type === 'wheel' && data.scale !== undefined) {
           self.petSize = data.scale;
@@ -36,6 +40,7 @@ document.addEventListener('alpine:init', () => {
     openPanel() {
       this.init();
       this.open = true;
+      this.currentPersonality = getCurrentPersonality();
       eventBus.emit('pet:settings:opened');
     },
 
@@ -61,6 +66,12 @@ document.addEventListener('alpine:init', () => {
       });
     },
 
+    onPersonalityChange() {
+      setPersonality(this.currentPersonality);
+      this._save();
+      eventBus.emit('pet:personality-changed', { personality: this.currentPersonality });
+    },
+
     _load() {
       try {
         return JSON.parse(localStorage.getItem('pet-settings') || '{}');
@@ -73,6 +84,7 @@ document.addEventListener('alpine:init', () => {
       localStorage.setItem('pet-settings', JSON.stringify({
         petSize: this.petSize,
         memoryEnabled: this.memoryEnabled,
+        personality: this.currentPersonality,
       }));
     },
   }));

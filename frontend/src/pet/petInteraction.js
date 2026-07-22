@@ -1,20 +1,16 @@
 /**
- * 桌宠交互 — 点击/双击/长按/全屏拖拽/滚轮/右键
- * Track A — Phase 5
+ * 桌宠交互 — 点击/双击/长按/滚轮/右键/鼠标靠近/悬浮检测
  *
- * 拖拽移动整个 Canvas 元素（全屏范围），位置存 localStorage。
+ * 已移除拖拽移动功能。
+ * 新增鼠标靠近反应和悬浮检测。
  */
-import { setTranslate, setScale, getScale } from './l2dManager.js';
+import { setScale, getScale } from './l2dManager.js';
 import { setExpression, triggerBlink } from './expressionController.js';
 import eventBus from './eventBus.js';
 
 // ─── State ──────────────────────────────────────────────────
 let _canvas = null;
 let _destroyed = false;
-
-// Canvas screen position
-let _homeX, _homeY;       // "home" position (bounce-back target)
-let _canvasLeft, _canvasTop;
 
 // Click chain
 let _clickCount = 0;
@@ -27,62 +23,44 @@ let _pressTimer = null;
 let _longPressTriggered = false;
 const LONG_PRESS_TIME = 1000;
 
-// Drag
-let _dragging = false;
-let _dragStartX = 0;
-let _dragStartY = 0;
-let _dragStartLeft = 0;
-let _dragStartTop = 0;
-let _dragCount = 0;
-let _dragSuccessful = false;
-
 // Last click for dblclick
 let _lastClickTime = 0;
 let _lastClickX = 0;
 let _lastClickY = 0;
 
-// ─── Position helpers ────────────────────────────────────────
-const STORAGE_KEY = 'pet-position';
+// Mouse proximity
+let _mouseX = 0;
+let _mouseY = 0;
+let _mouseNear = false;
+let _mouseVeryNear = false;
+let _hoverTimer = null;
+let _hoverTriggered = false;
+const NEAR_DIST = 200;
+const VERY_NEAR_DIST = 80;
+const HOVER_TIME = 800;
 
-function defaultPosition() {
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  return { left: w - 216, top: h - 360 };  // 16px from right, 80px from bottom
+// ─── Helpers ────────────────────────────────────────────────
+
+function getCanvasCenter() {
+  const rect = _canvas.getBoundingClientRect();
+  return {
+    cx: rect.left + rect.width / 2,
+    cy: rect.top + rect.height / 2,
+  };
 }
 
-function loadPosition() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (saved && typeof saved.left === 'number' && typeof saved.top === 'number') {
-      // Clamp to screen
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      return {
-        left: Math.max(-100, Math.min(w - 60, saved.left)),
-        top: Math.max(-100, Math.min(h - 60, saved.top)),
-      };
-    }
-  } catch (e) { /* ignore */ }
-  return defaultPosition();
+function distToCanvas(mx, my) {
+  const { cx, cy } = getCanvasCenter();
+  return Math.sqrt((mx - cx) ** 2 + (my - cy) ** 2);
 }
 
-function savePosition(left, top) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ left, top }));
-  } catch (e) { /* ignore */ }
-}
-
-function applyPosition(left, top, transition) {
-  _canvasLeft = left;
-  _canvasTop = top;
-  if (transition) {
-    _canvas.style.transition = 'left 0.4s ease, top 0.4s ease';
-    setTimeout(() => { _canvas.style.transition = ''; }, 400);
-  }
-  _canvas.style.left = left + 'px';
-  _canvas.style.top = top + 'px';
-  _canvas.style.right = 'auto';
-  _canvas.style.bottom = 'auto';
+function dirFromCanvas(mx, my) {
+  const { cx, cy } = getCanvasCenter();
+  const dx = mx - cx;
+  const dy = my - cy;
+  const d = Math.sqrt(dx * dx + dy * dy);
+  if (d < 1) return { dx: 0, dy: -1 };
+  return { dx: -dx / d, dy: -dy / d };
 }
 
 // ─── Expressions ────────────────────────────────────────────
@@ -103,72 +81,31 @@ function showTemporaryExpression(name, durationMs = 2000) {
 function onPointerDown(e) {
   if (_destroyed) return;
 
-  _dragging = true;
-  _dragStartX = e.clientX;
-  _dragStartY = e.clientY;
-  _dragStartLeft = _canvasLeft;
-  _dragStartTop = _canvasTop;
   _longPressTriggered = false;
 
   _pressTimer = setTimeout(() => {
     _longPressTriggered = true;
-    _dragging = false;
     setExpression('shy');
     eventBus.emit('pet:interaction', { type: 'longpress' });
+    eventBus.emit('pet:longpress', {});
   }, LONG_PRESS_TIME);
 }
 
 function onPointerMove(e) {
-  if (!_dragging || _destroyed) return;
-
-  const dx = e.clientX - _dragStartX;
-  const dy = e.clientY - _dragStartY;
-
-  if (!_longPressTriggered && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) {
-    if (_pressTimer) { clearTimeout(_pressTimer); _pressTimer = null; }
-    applyPosition(_dragStartLeft + dx, _dragStartTop + dy, false);
-  }
+  // No drag — mouse tracking is handled globally
 }
 
 function onPointerUp(e) {
   if (_destroyed) return;
 
-  // 非左键不触发点击逻辑（右键走 contextmenu，中键忽略）
   if (e.button !== 0) {
-    _dragging = false;
     if (_pressTimer) { clearTimeout(_pressTimer); _pressTimer = null; }
     return;
   }
 
   if (_pressTimer) { clearTimeout(_pressTimer); _pressTimer = null; }
 
-  if (_longPressTriggered) {
-    _dragging = false;
-    return;
-  }
-
-  const dx = Math.abs(e.clientX - _dragStartX);
-  const dy = Math.abs(e.clientY - _dragStartY);
-  const wasDragging = _dragging && (dx > 5 || dy > 5);
-
-  if (wasDragging) {
-    _dragCount++;
-    if (_dragCount === 1) {
-      // First drag: bounce back
-      applyPosition(_homeX, _homeY, true);
-      _dragSuccessful = false;
-      eventBus.emit('pet:interaction', { type: 'drag', count: 1 });
-    } else {
-      // Subsequent drags: stay at new position
-      _dragSuccessful = true;
-      _homeX = _canvasLeft;
-      _homeY = _canvasTop;
-      savePosition(_canvasLeft, _canvasTop);
-      eventBus.emit('pet:interaction', { type: 'drag', count: _dragCount });
-    }
-    _dragging = false;
-    return;
-  }
+  if (_longPressTriggered) return;
 
   // Click detection
   const now = Date.now();
@@ -185,7 +122,6 @@ function onPointerUp(e) {
     if (_clickTimer) { clearTimeout(_clickTimer); _clickTimer = null; }
     _clickCount = 0;
     eventBus.emit('pet:interaction', { type: 'dblclick' });
-    _dragging = false;
     return;
   }
 
@@ -204,6 +140,7 @@ function onPointerUp(e) {
     else eventType = 'click_1';
 
     eventBus.emit('pet:interaction', { type: eventType, count: _clickCount });
+    eventBus.emit('pet:click', { count: _clickCount });
 
     if (_clickCount === 1) {
       showTemporaryExpression(randomExpression());
@@ -216,17 +153,9 @@ function onPointerUp(e) {
     _clickCount = 0;
     _clickTimer = null;
   }, CLICK_TIMEOUT);
-
-  _dragging = false;
 }
 
 function onPointerLeave(e) {
-  if (_dragging) {
-    if (!_dragSuccessful && _dragCount < 2) {
-      applyPosition(_homeX, _homeY, true);
-    }
-    _dragging = false;
-  }
   if (_pressTimer) { clearTimeout(_pressTimer); _pressTimer = null; }
 }
 
@@ -247,20 +176,68 @@ function onWheel(e) {
   eventBus.emit('pet:interaction', { type: 'wheel', scale: newScale });
 }
 
+// ─── Mouse proximity (global) ───────────────────────────────
+
+function onGlobalMouseMove(e) {
+  if (_destroyed || !_canvas) return;
+  _mouseX = e.clientX;
+  _mouseY = e.clientY;
+
+  const dist = distToCanvas(e.clientX, e.clientY);
+  const { dx, dy } = dirFromCanvas(e.clientX, e.clientY);
+
+  const wasNear = _mouseNear;
+  const wasVeryNear = _mouseVeryNear;
+
+  _mouseNear = dist < NEAR_DIST;
+  _mouseVeryNear = dist < VERY_NEAR_DIST;
+
+  // Emit proximity data for expressionController
+  eventBus.emit('pet:mouse-proximity', {
+    distance: dist,
+    dx,
+    dy,
+    near: _mouseNear,
+    veryNear: _mouseVeryNear,
+  });
+
+  // Hover detection
+  if (_mouseNear && !wasNear) {
+    _hoverTriggered = false;
+    if (_hoverTimer) clearTimeout(_hoverTimer);
+    _hoverTimer = setTimeout(() => {
+      if (_mouseNear && !_hoverTriggered) {
+        _hoverTriggered = true;
+        eventBus.emit('pet:hover', {});
+      }
+    }, HOVER_TIME);
+  }
+
+  if (!_mouseNear && wasNear) {
+    // Mouse left proximity
+    if (_hoverTimer) clearTimeout(_hoverTimer);
+    _hoverTimer = null;
+    eventBus.emit('pet:mouse-leave', {});
+  }
+
+  // Hover expression
+  if (_mouseVeryNear && !wasVeryNear) {
+    eventBus.emit('pet:mouse-enter-near', {});
+  }
+  if (!_mouseVeryNear && wasVeryNear) {
+    eventBus.emit('pet:mouse-leave-near', {});
+  }
+}
+
 // ─── Public API ─────────────────────────────────────────────
 
 export function init(canvas) {
   _canvas = canvas;
   _destroyed = false;
   _clickCount = 0;
-  _dragCount = 0;
-  _dragSuccessful = false;
-
-  // Load saved position or default (bottom-right)
-  const pos = loadPosition();
-  _homeX = pos.left;
-  _homeY = pos.top;
-  applyPosition(_homeX, _homeY, false);
+  _mouseNear = false;
+  _mouseVeryNear = false;
+  _hoverTriggered = false;
 
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
@@ -268,6 +245,8 @@ export function init(canvas) {
   canvas.addEventListener('pointerleave', onPointerLeave);
   canvas.addEventListener('contextmenu', onContextMenu);
   canvas.addEventListener('wheel', onWheel, { passive: false });
+
+  window.addEventListener('mousemove', onGlobalMouseMove, { passive: true });
 }
 
 export function destroy() {
@@ -281,7 +260,9 @@ export function destroy() {
     _canvas.removeEventListener('wheel', onWheel, { passive: false });
     _canvas = null;
   }
+  window.removeEventListener('mousemove', onGlobalMouseMove);
   if (_clickTimer) clearTimeout(_clickTimer);
   if (_pressTimer) clearTimeout(_pressTimer);
   if (_expressionTimer) clearTimeout(_expressionTimer);
+  if (_hoverTimer) clearTimeout(_hoverTimer);
 }

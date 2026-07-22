@@ -23,22 +23,11 @@
     <!-- 防闪烁脚本：必须在CSS加载前立即执行 -->
     <script>
         (function() {
-            const STORAGE_KEY = 'dark-mode-enabled';
-            const THEME_ATTR = 'data-theme';
-            const ENABLE_SYSTEM = true;
-
-            function getPreferredTheme() {
-                const saved = localStorage.getItem(STORAGE_KEY);
-                if (saved !== null) return saved === 'dark' ? 'dark' : 'light';
-                if (ENABLE_SYSTEM && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-                    return 'dark';
-                }
-                return 'light';
-            }
+            var STORAGE_KEY = 'dark-mode-enabled';
+            var THEME_ATTR = 'data-theme';
 
             function applyTheme(theme) {
-                const isDark = theme === 'dark';
-                if (isDark) {
+                if (theme === 'dark') {
                     document.documentElement.setAttribute(THEME_ATTR, 'dark');
                     document.documentElement.classList.add('dark');
                 } else {
@@ -47,27 +36,38 @@
                 }
             }
 
-            // 立即应用主题到html元素（防止闪烁）
-            const theme = getPreferredTheme();
-            applyTheme(theme);
+            function getPreferredTheme() {
+                var saved = localStorage.getItem(STORAGE_KEY);
+                if (saved !== null) return saved === 'dark' ? 'dark' : 'light';
+                if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    return 'dark';
+                }
+                return 'light';
+            }
 
-            // 存储主题供后续使用
+            // 立即应用主题（防闪烁）
+            var theme = getPreferredTheme();
+            applyTheme(theme);
             window.__THEME__ = theme;
 
-            // 全局主题管理器，供导航栏等组件调用
-            window.themeManager = {
-                toggle: function() {
-                    var current = document.documentElement.getAttribute(THEME_ATTR) === 'dark' ? 'dark' : 'light';
-                    var next = current === 'dark' ? 'light' : 'dark';
-                    applyTheme(next);
-                    localStorage.setItem(STORAGE_KEY, next);
-                    window.__THEME__ = next;
-                    // 通知特效模块主题已切换
-                    window.dispatchEvent(new CustomEvent('theme-change', {
-                        detail: { theme: next }
-                    }));
-                }
+            // 更新浏览器 chrome 颜色
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', theme === 'dark' ? '#0f172a' : '#a855f7');
+
+            // 全局 toggle 函数 — 零依赖，直接调用
+            window.toggleDarkMode = function() {
+                var html = document.documentElement;
+                var isDark = html.getAttribute(THEME_ATTR) === 'dark';
+                var next = isDark ? 'light' : 'dark';
+                applyTheme(next);
+                localStorage.setItem(STORAGE_KEY, next);
+                window.__THEME__ = next;
+                if (meta) meta.setAttribute('content', next === 'dark' ? '#0f172a' : '#a855f7');
+                window.dispatchEvent(new CustomEvent('theme-change', { detail: { theme: next } }));
             };
+
+            // 向后兼容
+            window.themeManager = { toggle: window.toggleDarkMode };
         })();
     </script>
 
@@ -438,6 +438,18 @@ window.BACKGROUND_CONFIG = {
           <span class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform duration-200"
                 :style="memoryEnabled ? 'transform: translateX(20px);' : ''"></span>
         </button>
+      </div>
+
+      {# 人设选择器 #}
+      <div>
+        <label class="text-xs block mb-2" style="color: rgb(var(--foreground));">桌宠人设</label>
+        <select x-model="currentPersonality" @change="onPersonalityChange()"
+                class="w-full text-xs px-3 py-1.5 rounded-lg border appearance-none cursor-pointer"
+                style="color: rgb(var(--foreground)); background: rgb(var(--background)); border-color: rgb(var(--border));">
+          <template x-for="p in personalityList" :key="p.key">
+            <option :value="p.key" x-text="p.name"></option>
+          </template>
+        </select>
       </div>
 
       {# 关于 #}
