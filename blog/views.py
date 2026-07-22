@@ -85,6 +85,12 @@ class IndexDisplayView(ListView):
         )
         context['map_marker_count'] = len(markers)
         context['blog_settings'] = blog_setting
+        # 头像：优先 about_avatar，否则静态默认头像
+        from django.templatetags.static import static
+        context['about_avatar_url'] = (
+            blog_setting.about_avatar.url
+            if blog_setting.about_avatar else static('blog/img/avatar.png')
+        )
         # 公告侧边栏
         context['extra_sidebars'] = SideBar.objects.filter(
             is_enable=True

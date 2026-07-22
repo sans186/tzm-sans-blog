@@ -442,19 +442,24 @@
   overflow: hidden;
 }
 .weather-card .weather-icon {
-  font-size: 2.5rem;
+  font-size: 2.8rem;
   line-height: 1;
+  filter: drop-shadow(0 0 8px rgb(var(--primary) / 0.3));
 }
 .weather-card .weather-temp {
-  font-size: 1.8rem;
+  font-size: 2rem;
   font-weight: 700;
   line-height: 1;
 }
 .weather-card .weather-desc {
-  font-size: 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 500;
 }
 .weather-card .weather-city {
-  font-size: 0.65rem;
+  font-size: 0.68rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: rgb(var(--primary) / 0.08);
 }
 
 /* ==================== 时钟正方形卡片 ==================== */
@@ -466,43 +471,92 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.25rem;
+  gap: 0.35rem;
   overflow: hidden;
 }
-.clock-card .clock-time {
-  font-size: 2rem;
-  font-weight: 700;
-  line-height: 1;
+.clock-face {
+  position: relative;
+  width: 70%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  border: 2px solid rgb(var(--primary) / 0.25);
+  background: rgb(var(--primary) / 0.04);
+  box-shadow: inset 0 0 12px rgb(var(--primary) / 0.06);
+}
+.clock-face .hand-hour,
+.clock-face .hand-minute,
+.clock-face .hand-second {
+  position: absolute;
+  bottom: 50%;
+  left: 50%;
+  transform-origin: center bottom;
+  border-radius: 2px;
+}
+.clock-face .hand-hour {
+  width: 2.5px;
+  height: 28%;
+  margin-left: -1.25px;
+  background: rgb(var(--foreground));
+}
+.clock-face .hand-minute {
+  width: 2px;
+  height: 38%;
+  margin-left: -1px;
+  background: rgb(var(--foreground));
+}
+.clock-face .hand-second {
+  width: 1px;
+  height: 42%;
+  margin-left: -0.5px;
+  background: rgb(var(--primary));
+}
+.clock-face .dot-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: rgb(var(--primary));
+}
+.clock-card .clock-digital {
+  font-size: 0.78rem;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .clock-card .clock-date {
-  font-size: 0.72rem;
-}
-.clock-card .clock-weekday {
-  font-size: 0.65rem;
+  font-size: 0.7rem;
 }
 
 /* ==================== 中间文章卡片 ==================== */
 .article-card {
   display: flex;
-  gap: 0.75rem;
+  gap: 0;
   overflow: hidden;
+  border-radius: 0;
+  border: none;
+  border-bottom: 1px solid rgb(var(--primary) / 0.08);
+}
+.article-card:last-child {
+  border-bottom: none;
 }
 .article-card .art-cover {
-  width: 160px;
+  width: 38%;
   flex-shrink: 0;
-  min-height: 110px;
   overflow: hidden;
+  margin: 0;
 }
 .article-card .art-cover img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
 }
 .article-card .art-body {
   flex: 1;
   min-width: 0;
-  padding: 0.65rem 0.65rem 0.65rem 0;
+  padding: 0.65rem 0.75rem;
   display: flex;
   flex-direction: column;
 }
@@ -706,8 +760,9 @@
                 d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
         </svg>
         <input type="search" name="q"
-               class="flex-1 ml-2.5 bg-transparent border-none outline-none text-sm"
-               style="color: rgb(var(--foreground))" aria-label="搜索">
+               class="flex-1 ml-2.5 border-none outline-none text-sm appearance-none"
+               style="color: rgb(var(--foreground)); background: transparent;"
+               aria-label="搜索">
       </div>
     </form>
   </div>
@@ -720,11 +775,7 @@
       {# 个人简介 #}
       <div class="glass-card profile-card">
         <div class="avatar-section">
-          {% if blog_settings.about_avatar %}
-          <img src="{{ blog_settings.about_avatar.url }}" alt="{{ SITE_NAME }}">
-          {% else %}
-          <img src="{% static 'blog/img/avatar.png' %}" alt="{{ SITE_NAME }}">
-          {% endif %}
+          <img src="{{ about_avatar_url }}" alt="{{ SITE_NAME }}">
         </div>
         <div class="info-section">
           <span class="info-name" style="color: rgb(var(--foreground))">{{ SITE_NAME }}</span>
@@ -868,16 +919,21 @@
             <span class="weather-icon" x-text="icon"></span>
             <span class="weather-temp" style="color: rgb(var(--foreground))" x-text="temp"></span>
             <span class="weather-desc" style="color: rgb(var(--muted-foreground))" x-text="desc"></span>
-            <span class="weather-city" style="color: rgb(var(--muted-foreground))" x-text="city"></span>
+            <span class="weather-city" style="color: rgb(var(--primary))" x-text="city" x-show="city"></span>
           </div>
         </template>
       </div>
 
       {# 时钟 #}
       <div class="glass-card clock-card" x-data="clockWidget">
-        <span class="clock-time" style="color: rgb(var(--foreground))" x-text="time"></span>
+        <div class="clock-face">
+          <div class="hand-hour" :style="hourStyle"></div>
+          <div class="hand-minute" :style="minuteStyle"></div>
+          <div class="hand-second" :style="secondStyle"></div>
+          <div class="dot-center"></div>
+        </div>
+        <span class="clock-digital" style="color: rgb(var(--foreground))" x-text="time"></span>
         <span class="clock-date" style="color: rgb(var(--muted-foreground))" x-text="date"></span>
-        <span class="clock-weekday" style="color: rgb(var(--primary))" x-text="weekday"></span>
       </div>
 
     </aside>{# end col-left #}
@@ -1031,6 +1087,11 @@
   });
   L.tileLayer(tileUrl, { subdomains: 'abcd', maxZoom: 19 }).addTo(map);
   map.fitBounds([[18.0, 73.5], [53.5, 135.0]], { padding: [4, 4] });
+
+  // Fix Leaflet rendering only left half when container not yet sized
+  setTimeout(function() { map.invalidateSize(); }, 300);
+  window.addEventListener('resize', function() { map.invalidateSize(); });
+
   window.__miniMapReady = true;
   var markers = {{ map_markers|safe|default:'[]' }};
   markers.forEach(function(m) {
@@ -1249,15 +1310,24 @@
     window.Alpine.data('clockWidget', () => ({
       time: '',
       date: '',
-      weekday: '',
+      hourStyle: '',
+      minuteStyle: '',
+      secondStyle: '',
       timer: null,
-      weekNames: ['日', '一', '二', '三', '四', '五', '六'],
       pad: function(n) { return n < 10 ? '0' + n : '' + n; },
       tick: function() {
         var now = new Date();
         this.time = this.pad(now.getHours()) + ':' + this.pad(now.getMinutes()) + ':' + this.pad(now.getSeconds());
         this.date = now.getFullYear() + '/' + (now.getMonth() + 1) + '/' + now.getDate();
-        this.weekday = '星期' + this.weekNames[now.getDay()];
+        var h = now.getHours() % 12;
+        var m = now.getMinutes();
+        var s = now.getSeconds();
+        var hDeg = (h + m / 60) * 30;
+        var mDeg = (m + s / 60) * 6;
+        var sDeg = s * 6;
+        this.hourStyle = 'transform: rotate(' + hDeg + 'deg)';
+        this.minuteStyle = 'transform: rotate(' + mDeg + 'deg)';
+        this.secondStyle = 'transform: rotate(' + sDeg + 'deg)';
       },
       init: function() {
         this.tick();
