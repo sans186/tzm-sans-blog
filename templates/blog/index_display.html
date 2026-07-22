@@ -457,6 +457,31 @@
   font-size: 0.65rem;
 }
 
+/* ==================== 时钟正方形卡片 ==================== */
+.clock-card {
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  overflow: hidden;
+}
+.clock-card .clock-time {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.clock-card .clock-date {
+  font-size: 0.72rem;
+}
+.clock-card .clock-weekday {
+  font-size: 0.65rem;
+}
+
 /* ==================== 中间文章卡片 ==================== */
 .article-card {
   display: flex;
@@ -848,6 +873,13 @@
         </template>
       </div>
 
+      {# 时钟 #}
+      <div class="glass-card clock-card" x-data="clockWidget">
+        <span class="clock-time" style="color: rgb(var(--foreground))" x-text="time"></span>
+        <span class="clock-date" style="color: rgb(var(--muted-foreground))" x-text="date"></span>
+        <span class="clock-weekday" style="color: rgb(var(--primary))" x-text="weekday"></span>
+      </div>
+
     </aside>{# end col-left #}
 
     {# ==================== 中列 ==================== #}
@@ -1210,6 +1242,30 @@
             self.loading = false;
           });
         });
+      }
+    }));
+
+    // 时钟组件
+    window.Alpine.data('clockWidget', () => ({
+      time: '',
+      date: '',
+      weekday: '',
+      timer: null,
+      weekNames: ['日', '一', '二', '三', '四', '五', '六'],
+      pad: function(n) { return n < 10 ? '0' + n : '' + n; },
+      tick: function() {
+        var now = new Date();
+        this.time = this.pad(now.getHours()) + ':' + this.pad(now.getMinutes()) + ':' + this.pad(now.getSeconds());
+        this.date = now.getFullYear() + '/' + (now.getMonth() + 1) + '/' + now.getDate();
+        this.weekday = '星期' + this.weekNames[now.getDay()];
+      },
+      init: function() {
+        this.tick();
+        var self = this;
+        this.timer = setInterval(function() { self.tick(); }, 1000);
+      },
+      destroy: function() {
+        if (this.timer) clearInterval(this.timer);
       }
     }));
   }
