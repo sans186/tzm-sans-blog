@@ -195,6 +195,7 @@ body[data-color-scheme="teal"] {
   /* HTML根元素 */
   html {
     @apply scroll-smooth antialiased;
+    font-size: 17px;
   }
 
   /* Body基础样式 — 背景透明让 anime-bg-layer 可见 */
