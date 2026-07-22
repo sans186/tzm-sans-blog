@@ -299,15 +299,50 @@ class ResendVerificationView(View):
 
 
 class ProfileView(View):
-    """个人中心 — 展示用户基本信息"""
+    """个人中心 — 展示用户基本信息、桌宠等级、活跃数据"""
     def get(self, request):
         if not request.user.is_authenticated:
             from django.contrib.auth.views import redirect_to_login
             return redirect_to_login(request.get_full_path())
-        from blog.models import Article
-        article_count = Article.objects.filter(author=request.user, type='a', status='p').count()
+
+        from blog.models import Article, PetState, BlogSettings
+        from comments.models import Comment
+        from django.db.models import Sum
+
+        user = request.user
+        article_count = Article.objects.filter(author=user, type='a', status='p').count()
+        total_views = Article.objects.filter(author=user, type='a', status='p').aggregate(
+            s=Sum('views'))['s'] or 0
+        total_comments = Comment.objects.filter(author=user).count()
+
+        pet_state, _ = PetState.objects.get_or_create(user=user)
+        settings = BlogSettings.objects.first()
+
+        # Token 额度
+        base = settings.daily_token_base if settings else 5000
+        per_level = settings.daily_token_per_level if settings else 500
+        cap = settings.daily_token_cap if settings else 20000
+        daily_token_limit = min(base + (pet_state.level - 1) * per_level, cap)
+        daily_token_remaining = max(0, daily_token_limit - pet_state.daily_token_used)
+
+        # 等级和经验计算
+        level = pet_state.level
+        exp = pet_state.exp
+        exp_current_level = 10 * (level - 1) ** 2
+        exp_next_level = 10 * level ** 2
+        exp_needed = exp_next_level - exp
+        exp_progress = (exp - exp_current_level) / (exp_next_level - exp_current_level) * 100
+
         ctx = {
-            'profile_user': request.user,
+            'profile_user': user,
             'article_count': article_count,
+            'total_views': total_views,
+            'total_comments': total_comments,
+            'pet_state': pet_state,
+            'daily_token_limit': daily_token_limit,
+            'daily_token_remaining': daily_token_remaining,
+            'exp_needed': exp_needed,
+            'exp_next_level': exp_next_level,
+            'exp_progress': int(exp_progress),
         }
         return render(request, 'account/profile.html', ctx)
