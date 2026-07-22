@@ -7,15 +7,6 @@
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 
 <style>
-/* ==================== 全局 Snap 设置 ==================== */
-html {
-  scroll-snap-type: y mandatory;
-  scroll-behavior: smooth;
-}
-.snap-page {
-  scroll-snap-align: start;
-}
-
 /* ==================== Page 1: Hero（全屏居中） ==================== */
 .hero-page {
   height: 100vh;
@@ -77,12 +68,6 @@ html {
   justify-content: center;
   gap: 0.6rem;
   margin-top: 1.25rem;
-  transition: opacity 0.35s ease-out;
-}
-
-.hero-socials.socials-hidden {
-  opacity: 0;
-  pointer-events: none;
 }
 
 /* ==================== 滚动指示器 ==================== */
@@ -96,10 +81,6 @@ html {
   align-items: center;
   gap: 0.35rem;
   pointer-events: none;
-  transition: opacity 0.4s ease-out;
-}
-.scroll-hint.hint-hidden {
-  opacity: 0;
 }
 
 .scroll-hint-chevron {
@@ -123,8 +104,8 @@ html {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2rem;
+  height: 2rem;
   border-radius: 50%;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
   flex-shrink: 0;
@@ -133,8 +114,8 @@ html {
   transform: scale(1.15);
 }
 .soc-link svg {
-  width: 1.15rem;
-  height: 1.15rem;
+  width: 1.1rem;
+  height: 1.1rem;
 }
 .soc-link.bili { background: rgba(251,114,153,0.15); color: #FB7299; }
 .soc-link.bili:hover { box-shadow: 0 0 14px rgba(251,114,153,0.38); }
@@ -151,9 +132,7 @@ html {
 
 /* ==================== Page 2: 三列布局 ==================== */
 .grid-page {
-  height: 100vh;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
+  min-height: 100vh;
 }
 
 .grid-page-inner {
@@ -186,6 +165,7 @@ html {
   gap: 1rem;
 }
 
+/* 仅侧栏 sticky */
 .col-left, .col-right {
   position: sticky;
   top: 5rem;
@@ -196,11 +176,22 @@ html {
 
 /* ==================== 搜索框 ==================== */
 .home-search {
-  opacity: 0;
-  transition: opacity 0.5s ease-out 0.1s;
+  display: flex;
+  justify-content: center;
+  padding-top: 4rem;
+  padding-bottom: 0.5rem;
 }
-.home-search.search-visible {
-  opacity: 1;
+
+/* ==================== 二次元玻璃卡片增强 ==================== */
+.glass-card {
+  border-radius: 1rem;
+  box-shadow: 0 1px 3px rgb(var(--primary) / 0.06),
+              0 0 20px rgb(var(--primary) / 0.04);
+  transition: box-shadow 0.35s ease, transform 0.25s ease;
+}
+.glass-card:hover {
+  box-shadow: 0 2px 8px rgb(var(--primary) / 0.12),
+              0 0 30px rgb(var(--primary) / 0.08);
 }
 
 /* ==================== 个人简介卡片 ==================== */
@@ -212,6 +203,8 @@ html {
 .profile-card .avatar-section {
   aspect-ratio: 1 / 1;
   overflow: hidden;
+  margin: 0;
+  padding: 0;
 }
 .profile-card .avatar-section img {
   width: 100%;
@@ -224,14 +217,14 @@ html {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.25rem;
 }
 .profile-card .info-name {
   font-size: 1rem;
   font-weight: 700;
 }
 .profile-card .info-bio {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   text-align: center;
   line-height: 1.4;
 }
@@ -251,11 +244,12 @@ html {
 
 /* ==================== 音乐正方形卡片 ==================== */
 .music-card {
+  aspect-ratio: 1 / 1;
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  aspect-ratio: 1 / 1;
   padding: 0.75rem;
   gap: 0.45rem;
   overflow: hidden;
@@ -268,7 +262,7 @@ html {
   background: rgb(var(--primary) / 0.12);
 }
 .music-card .song-name {
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 600;
   text-align: center;
   white-space: nowrap;
@@ -277,13 +271,13 @@ html {
   max-width: 100%;
 }
 .music-card .song-artist {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   text-align: center;
 }
 .music-card .music-controls {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.6rem;
 }
 .music-card .music-btn {
   width: 2rem;
@@ -321,7 +315,7 @@ html {
   box-shadow: 0 0 16px rgb(var(--primary) / 0.45);
 }
 .music-card .music-progress {
-  width: 80%;
+  width: 85%;
   height: 4px;
   border-radius: 999px;
   cursor: pointer;
@@ -334,7 +328,6 @@ html {
   text-align: center;
   min-height: 3rem;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
   overflow: hidden;
@@ -343,6 +336,7 @@ html {
 /* ==================== 地图正方形卡片 ==================== */
 .map-card {
   aspect-ratio: 1 / 1;
+  width: 100%;
   position: relative;
   overflow: hidden;
 }
@@ -363,6 +357,7 @@ html {
 /* ==================== 日历正方形卡片 ==================== */
 .calendar-card {
   aspect-ratio: 1 / 1;
+  width: 100%;
   padding: 0.5rem;
   display: flex;
   flex-direction: column;
@@ -433,6 +428,7 @@ html {
 /* ==================== 天气正方形卡片 ==================== */
 .weather-card {
   aspect-ratio: 1 / 1;
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -476,7 +472,7 @@ html {
 .article-card .art-body {
   flex: 1;
   min-width: 0;
-  padding: 0.75rem 0.75rem 0.75rem 0;
+  padding: 0.85rem 0.85rem 0.85rem 0;
   display: flex;
   flex-direction: column;
 }
@@ -543,6 +539,7 @@ html {
 }
 .tag-cloud a:hover {
   background: rgb(var(--primary) / 0.18);
+  box-shadow: 0 0 10px rgb(var(--primary) / 0.15);
 }
 .cat-list a {
   display: flex;
@@ -559,14 +556,6 @@ html {
   font-size: 0.65rem;
   opacity: 0.6;
 }
-.link-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.35rem 0.9rem;
-  font-size: 0.78rem;
-  text-decoration: none;
-}
 
 .simple-list a {
   display: block;
@@ -577,6 +566,7 @@ html {
   text-overflow: ellipsis;
   transition: all 0.15s ease;
   text-decoration: none;
+  border-radius: 0.3rem;
 }
 .simple-list a:hover {
   background: rgb(var(--primary) / 0.08);
@@ -609,11 +599,8 @@ html {
 }
 </style>
 
-<!-- ========================= Scroll Controller ========================= -->
-<div x-data="homepageScroll" @scroll.window="onScroll()">
-
 <!-- ========================= Page 1: Hero ========================= -->
-<section class="snap-page hero-page" id="page-1">
+<section class="hero-page" id="page-1">
 
   {# 每日箴言 #}
   <p id="daily-motto" class="text-2xl font-bold mb-4 text-center px-6"
@@ -621,9 +608,7 @@ html {
   </p>
 
   {# 个人信息卡 #}
-  <div id="hero-card" class="hero-card"
-       x-ref="heroCard"
-       :class="{ 'animating-to-grid': !heroMode, 'animating-to-hero': heroMode }">
+  <div id="hero-card" class="hero-card">
     <div class="hero-stats">
       <div class="hero-stat">
         <span class="hero-stat-num" style="color: rgb(var(--primary))">{{ articles_count }}</span>
@@ -638,7 +623,7 @@ html {
         <span class="hero-stat-label" style="color: rgb(var(--muted-foreground))">标签</span>
       </div>
     </div>
-    <div class="hero-socials" :class="{ 'socials-hidden': !heroMode }">
+    <div class="hero-socials">
       <a href="https://space.bilibili.com/1095999316" target="_blank" rel="noopener noreferrer"
          class="soc-link bili" title="B站">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.5 3.5c.8 0 1.5.7 1.5 1.5v5.5c0 2.5-2 5-5.5 5S9 13 9 10.5V5c0-.8.7-1.5 1.5-1.5h8zM8 10c-1.7 0-3 1.3-3 3s1.3 3 3 3V10zm-3 3c0-2.2 1.3-4 3.2-4.7.3 2.7 1.5 5.2 3.3 7-.7.3-1.5.5-2.3.6-2.7.3-4.2-.7-4.2-2.9z"/></svg>
@@ -667,7 +652,7 @@ html {
   </div>
 
   {# 滚动指示器 #}
-  <div class="scroll-hint" :class="{ 'hint-hidden': !heroMode }" aria-hidden="true">
+  <div class="scroll-hint" aria-hidden="true">
     <svg class="scroll-hint-chevron" fill="none" stroke="currentColor"
          style="color: rgb(var(--muted-foreground))" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -678,11 +663,10 @@ html {
 </section>
 
 <!-- ========================= Page 2: 三列布局 ========================= -->
-<section class="snap-page grid-page" id="page-2" x-data="{ get music() { return $store.music } }">
+<section class="grid-page" id="page-2" x-data="{ get music() { return $store.music } }">
 
   {# 搜索框 #}
-  <div class="flex justify-center pt-16 pb-2 home-search"
-       :class="{ 'search-visible': !heroMode }">
+  <div class="home-search">
     <form action="{% url 'search' %}" method="get" class="w-full max-w-xl px-4">
       <div class="glass-card flex items-center px-5 py-2.5 rounded-full
                   transition-shadow duration-300 hover:shadow-lg">
@@ -802,9 +786,6 @@ html {
       <div class="glass-card lyric-card">
         <p class="text-sm italic" style="color: rgb(var(--muted-foreground))"
            x-text="music.currentSong ? (music.currentLrc || '♫ 暂无歌词') : (window.DAILY_MOTTO_TEXT || '长风破浪会有时，直挂云帆济沧海。')"></p>
-        <p class="text-xs mt-0.5" style="color: rgb(var(--primary))"
-           x-show="music.currentSong"
-           x-text="'♫ ' + (music.currentSong?.name || '') + ' — ' + (music.currentSong?.artist || '')"></p>
       </div>
 
       {# 地图 #}
@@ -962,19 +943,6 @@ html {
         </div>
       </div>
 
-      {# 友链 #}
-      {% if index_links %}
-      <div class="glass-card" style="overflow: hidden">
-        <div class="side-section-title" style="color: rgb(var(--foreground))">友情链接</div>
-        {% for link in index_links %}
-        <a href="{{ link.link }}" target="_blank" rel="noopener noreferrer"
-           class="link-item" style="color: rgb(var(--foreground))">
-          <span>{{ link.name }}</span>
-        </a>
-        {% endfor %}
-      </div>
-      {% endif %}
-
       {# 最近文章 #}
       {% if recent_articles %}
       <div class="glass-card" style="overflow: hidden">
@@ -1008,6 +976,7 @@ html {
   });
   L.tileLayer(tileUrl, { subdomains: 'abcd', maxZoom: 19 }).addTo(map);
   map.fitBounds([[18.0, 73.5], [53.5, 135.0]], { padding: [4, 4] });
+  window.__miniMapReady = true;
   var markers = {{ map_markers|safe|default:'[]' }};
   markers.forEach(function(m) {
     L.circleMarker([m.lat, m.lng], {
@@ -1016,8 +985,6 @@ html {
   });
 })();
 </script>
-
-</div>{# end homepageScroll wrapper #}
 
 {# Daily Motto loader #}
 <script>
@@ -1077,157 +1044,122 @@ html {
 })();
 </script>
 
-{# Alpine 组件: ScrollSnap + 日历 + 天气 #}
+{# Alpine 组件注册: 日历 + 天气 (兼容 Alpine 已初始化/未初始化两种场景) #}
 <script>
-document.addEventListener('alpine:init', () => {
-  // ---- homepageScroll ----
-  Alpine.data('homepageScroll', () => ({
-    heroMode: true,
-    _snapping: false,
-    _ticking: false,
+(function() {
+  function registerComponents() {
+    // 日历组件
+    window.Alpine.data('calendarWidget', () => ({
+      today: new Date(),
+      viewYear: new Date().getFullYear(),
+      viewMonth: new Date().getMonth(),
 
-    onScroll() {
-      if (this._snapping) return;
-      if (!this._ticking) {
-        this._ticking = true;
-        requestAnimationFrame(() => {
-          this._doCheck();
-          this._ticking = false;
-        });
+      get title() {
+        return `${this.viewYear}年${this.viewMonth + 1}月`;
+      },
+
+      get days() {
+        var days = [];
+        var firstDay = new Date(this.viewYear, this.viewMonth, 1).getDay();
+        var lastDate = new Date(this.viewYear, this.viewMonth + 1, 0).getDate();
+        var prevLastDate = new Date(this.viewYear, this.viewMonth, 0).getDate();
+        var self = this;
+
+        for (var i = firstDay - 1; i >= 0; i--) {
+          (function(d) {
+            days.push({ day: d, isCurrentMonth: false, isToday: false, key: 'prev-' + d });
+          })(prevLastDate - i);
+        }
+
+        for (var d = 1; d <= lastDate; d++) {
+          var isToday = d === self.today.getDate() &&
+                        self.viewMonth === self.today.getMonth() &&
+                        self.viewYear === self.today.getFullYear();
+          days.push({ day: d, isCurrentMonth: true, isToday: isToday, key: 'cur-' + d });
+        }
+
+        var remaining = 7 - (days.length % 7);
+        if (remaining < 7) {
+          for (var r = 1; r <= remaining; r++) {
+            days.push({ day: r, isCurrentMonth: false, isToday: false, key: 'next-' + r });
+          }
+        }
+
+        return days;
+      },
+
+      prevMonth() {
+        if (this.viewMonth === 0) { this.viewYear--; this.viewMonth = 11; }
+        else { this.viewMonth--; }
+      },
+      nextMonth() {
+        if (this.viewMonth === 11) { this.viewYear++; this.viewMonth = 0; }
+        else { this.viewMonth++; }
       }
-    },
+    }));
 
-    _doCheck() {
-      const sy = window.scrollY;
-      const vh = window.innerHeight;
-      if (sy > vh * 0.8 && this.heroMode === false) return;
-      if (sy < vh * 0.1 && this.heroMode === true) return;
-      if (sy > vh * 0.4 && this.heroMode) {
-        this.flipToGrid();
-      } else if (sy < vh * 0.25 && !this.heroMode) {
-        this.flipToHero();
-      }
-    },
+    // 天气组件
+    window.Alpine.data('weatherWidget', () => ({
+      loading: true,
+      error: '',
+      icon: '',
+      temp: '',
+      desc: '',
+      city: '',
 
-    flipToGrid() {
-      this.heroMode = false;
-      this._snapping = true;
-      window.scrollTo({ top: window.innerHeight, behavior: 'smooth' });
-      setTimeout(() => { this._snapping = false; }, 900);
-    },
+      weatherIcons: {
+        0: '☀️', 1: '🌤️', 2: '⛅', 3: '☁️',
+        45: '🌫️', 48: '🌫️',
+        51: '🌦️', 53: '🌦️', 55: '🌦️',
+        61: '🌧️', 63: '🌧️', 65: '🌧️',
+        71: '🌨️', 73: '🌨️', 75: '🌨️',
+        80: '🌦️', 81: '🌦️', 82: '🌦️',
+        95: '⛈️', 96: '⛈️', 99: '⛈️'
+      },
+      weatherDesc: {
+        0: '晴', 1: '少云', 2: '多云', 3: '阴',
+        45: '雾', 48: '雾凫',
+        51: '小雨', 53: '中雨', 55: '大雨',
+        61: '小雨', 63: '中雨', 65: '大雨',
+        71: '小雪', 73: '中雪', 75: '大雪',
+        80: '阵雨', 81: '中阵雨', 82: '大阵雨',
+        95: '雷暴', 96: '雷暴+冰雹', 99: '雷暴+冰雹'
+      },
 
-    flipToHero() {
-      this.heroMode = true;
-      this._snapping = true;
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      setTimeout(() => { this._snapping = false; }, 900);
-    },
-  }));
+      async init() {
+        try {
+          var geoResp = await fetch('https://ipapi.co/json/');
+          if (!geoResp.ok) throw new Error('geo failed');
+          var geo = await geoResp.json();
+          this.city = geo.city || geo.region || '';
 
-  // ---- calendarWidget ----
-  Alpine.data('calendarWidget', () => ({
-    today: new Date(),
-    viewYear: new Date().getFullYear(),
-    viewMonth: new Date().getMonth(),
-
-    get title() {
-      return `${this.viewYear}年${this.viewMonth + 1}月`;
-    },
-
-    get days() {
-      const days = [];
-      const firstDay = new Date(this.viewYear, this.viewMonth, 1).getDay();
-      const lastDate = new Date(this.viewYear, this.viewMonth + 1, 0).getDate();
-      const prevLastDate = new Date(this.viewYear, this.viewMonth, 0).getDate();
-
-      for (let i = firstDay - 1; i >= 0; i--) {
-        days.push({
-          day: prevLastDate - i,
-          isCurrentMonth: false,
-          isToday: false,
-          key: `prev-${prevLastDate - i}`
-        });
-      }
-
-      for (let d = 1; d <= lastDate; d++) {
-        const isToday = d === this.today.getDate() &&
-                        this.viewMonth === this.today.getMonth() &&
-                        this.viewYear === this.today.getFullYear();
-        days.push({ day: d, isCurrentMonth: true, isToday, key: `cur-${d}` });
-      }
-
-      const remaining = 7 - (days.length % 7);
-      if (remaining < 7) {
-        for (let d = 1; d <= remaining; d++) {
-          days.push({ day: d, isCurrentMonth: false, isToday: false, key: `next-${d}` });
+          var lat = geo.latitude;
+          var lon = geo.longitude;
+          var weatherResp = await fetch(
+            'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current_weather=true&timezone=auto'
+          );
+          if (!weatherResp.ok) throw new Error('weather failed');
+          var weather = await weatherResp.json();
+          var cw = weather.current_weather;
+          this.temp = Math.round(cw.temperature) + '°C';
+          var code = cw.weathercode;
+          this.icon = this.weatherIcons[code] || '🌡️';
+          this.desc = this.weatherDesc[code] || '';
+          this.loading = false;
+        } catch (e) {
+          this.error = '天气不可用';
+          this.loading = false;
         }
       }
+    }));
+  }
 
-      return days;
-    },
-
-    prevMonth() {
-      if (this.viewMonth === 0) { this.viewYear--; this.viewMonth = 11; }
-      else { this.viewMonth--; }
-    },
-    nextMonth() {
-      if (this.viewMonth === 11) { this.viewYear++; this.viewMonth = 0; }
-      else { this.viewMonth++; }
-    }
-  }));
-
-  // ---- weatherWidget ----
-  Alpine.data('weatherWidget', () => ({
-    loading: true,
-    error: '',
-    icon: '',
-    temp: '',
-    desc: '',
-    city: '',
-
-    weatherIcons: {
-      0: '☀️', 1: '🌤️', 2: '⛅', 3: '☁️',
-      45: '🌫️', 48: '🌫️',
-      51: '🌦️', 53: '🌦️', 55: '🌦️',
-      61: '🌧️', 63: '🌧️', 65: '🌧️',
-      71: '🌨️', 73: '🌨️', 75: '🌨️',
-      80: '🌦️', 81: '🌦️', 82: '🌦️',
-      95: '⛈️', 96: '⛈️', 99: '⛈️'
-    },
-    weatherDesc: {
-      0: '晴', 1: '少云', 2: '多云', 3: '阴',
-      45: '雾', 48: '雾凫',
-      51: '小雨', 53: '中雨', 55: '大雨',
-      61: '小雨', 63: '中雨', 65: '大雨',
-      71: '小雪', 73: '中雪', 75: '大雪',
-      80: '阵雨', 81: '中阵雨', 82: '大阵雨',
-      95: '雷暴', 96: '雷暴+冰雹', 99: '雷暴+冰雹'
-    },
-
-    async init() {
-      try {
-        const geoResp = await fetch('https://ipapi.co/json/');
-        const geo = await geoResp.json();
-        this.city = geo.city || geo.region || '';
-
-        const lat = geo.latitude;
-        const lon = geo.longitude;
-        const weatherResp = await fetch(
-          `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&timezone=auto`
-        );
-        const weather = await weatherResp.json();
-        const cw = weather.current_weather;
-        this.temp = `${Math.round(cw.temperature)}°C`;
-        const code = cw.weathercode;
-        this.icon = this.weatherIcons[code] || '🌡️';
-        this.desc = this.weatherDesc[code] || '';
-        this.loading = false;
-      } catch (e) {
-        this.error = '天气不可用';
-        this.loading = false;
-      }
-    }
-  }));
-});
+  // 兼容两种场景: Alpine 已初始化 或 尚未初始化
+  if (window.Alpine) {
+    registerComponents();
+  } else {
+    document.addEventListener('alpine:init', registerComponents);
+  }
+})();
 </script>
 {% endblock %}
