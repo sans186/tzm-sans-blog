@@ -43,7 +43,7 @@ import './components/musicPlayer.js';  // [PHASE3] Alpine store + mini player
 // [PHASE5] 桌宠模块导入 (Track A/B/C)
 import eventBus from './pet/eventBus.js';
 import './pet/chatUI.js';              // [Track B] Alpine petChat 组件 (需在 Alpine.start() 前)
-import './pet/petSettings.js';         // [Track A] Alpine petSettings 组件 (右键设置面板)
+import { petSettings, petPersonality } from './pet/petSettings.js';         // [Track A] Alpine 设置面板 + 人设选择器
 import './pet/speechBubble.js';        // [Track A] Alpine speechBubble 组件 (自动触发对话气泡)
 import { init as initL2D, destroy as destroyL2D, setScale } from './pet/l2dManager.js';        // [Track A]
 import { init as initPetInteraction, destroy as destroyPetInteraction } from './pet/petInteraction.js';  // [Track A]
@@ -61,6 +61,9 @@ Alpine.data('imageLightbox', imageLightbox);
 Alpine.data('photoLightbox', photoLightbox);
 Alpine.data('reactionPicker', reactionPicker);
 Alpine.data('galleryMasonry', galleryMasonry);
+// [PHASE5] 桌宠 Alpine 组件
+Alpine.data('petSettings', petSettings);
+Alpine.data('petPersonality', petPersonality);
 
 // 全局工具函数
 window.Alpine = Alpine;
@@ -95,7 +98,6 @@ function stopParticleEffects() {
 }
 
 function handleThemeChange(theme) {
-  setBgTheme(theme);
   if (isReadingPage()) return;
   if (theme === 'dark') {
     if (!isWeatherActive() && !meteorInited) { initMeteor(); meteorInited = true; }

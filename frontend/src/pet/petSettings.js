@@ -1,13 +1,14 @@
 /**
- * 桌宠设置面板 — Alpine 组件
- * 右键桌宠打开, 含大小滑块 + 记忆开关 + 人设选择器 + 关于信息
- * 设置保存到 localStorage
+ * 桌宠设置面板 + 人设选择器 Alpine 组件
+ * 通过 main.js 注册，与项目其他组件保持一致的注册模式
  */
 import eventBus from './eventBus.js';
 import { getCurrentPersonality, setPersonality, getPersonalityList } from './personality.js';
 
-document.addEventListener('alpine:init', () => {
-  Alpine.data('petSettings', () => ({
+// ── 设置面板（右键打开）───────────────────────────────────
+
+export function petSettings() {
+  return {
     open: false,
     petSize: 1.0,
     memoryEnabled: false,
@@ -75,9 +76,7 @@ document.addEventListener('alpine:init', () => {
     _load() {
       try {
         return JSON.parse(localStorage.getItem('pet-settings') || '{}');
-      } catch (e) {
-        return {};
-      }
+      } catch (e) { return {}; }
     },
 
     _save() {
@@ -87,10 +86,13 @@ document.addEventListener('alpine:init', () => {
         personality: this.currentPersonality,
       }));
     },
-  }));
+  };
+}
 
-  /** 人设选择器 — 个人中心独立组件 */
-  Alpine.data('petPersonality', () => ({
+// ── 人设选择器（个人中心）─────────────────────────────────
+
+export function petPersonality() {
+  return {
     selectedPersonality: 'default',
     savedPersonality: 'default',
     personalityList: [],
@@ -117,5 +119,10 @@ document.addEventListener('alpine:init', () => {
       if (this._saveTimer) clearTimeout(this._saveTimer);
       this._saveTimer = setTimeout(() => { this.saved = false; }, 2000);
     },
-  }));
-});
+  };
+}
+
+// ── 暴露到 window，确保 Alpine 可以访问 ──────────────────
+if (typeof window !== 'undefined') {
+  window.__petPersonality = { getCurrentPersonality, setPersonality, getPersonalityList };
+}
