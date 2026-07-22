@@ -694,6 +694,12 @@ export function getCurrentPersonality() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved && personalities[saved]) return saved;
+    // 从 pet-settings 回退
+    const settings = JSON.parse(localStorage.getItem('pet-settings') || '{}');
+    if (settings.personality && personalities[settings.personality]) {
+      localStorage.setItem(STORAGE_KEY, settings.personality);
+      return settings.personality;
+    }
   } catch (e) { /* ignore */ }
   return 'default';
 }
@@ -703,6 +709,10 @@ export function setPersonality(key) {
   if (!personalities[key]) return false;
   try {
     localStorage.setItem(STORAGE_KEY, key);
+    // 同步到 pet-settings
+    const settings = JSON.parse(localStorage.getItem('pet-settings') || '{}');
+    settings.personality = key;
+    localStorage.setItem('pet-settings', JSON.stringify(settings));
   } catch (e) { /* ignore */ }
   return true;
 }
