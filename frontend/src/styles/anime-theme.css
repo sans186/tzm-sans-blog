@@ -31,7 +31,7 @@
   --accent-dark: 240 171 252;
 
   /* ---- 毛玻璃 ---- */
-  --card-bg-light: rgba(255, 255, 255, 0.25);
+  --card-bg-light: rgba(255, 255, 255, 0.65);
   --card-blur-light: 16px;
   --card-bg-dark: rgba(25, 18, 35, 0.7);
   --card-blur-dark: 12px;
