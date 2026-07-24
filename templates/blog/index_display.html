@@ -447,26 +447,168 @@
   opacity: 0.3;
 }
 
-/* ==================== 天气卡片 ==================== */
+/* ==================== 天气卡片（CSS 动画背景） ==================== */
 .weather-card {
   aspect-ratio: 1 / 1;
   width: 100%;
   flex-shrink: 0;
   overflow: hidden;
   position: relative;
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
 }
+/* ---- 基础渐变背景 ---- */
+.weather-sunny  { background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 30%, #f97316 70%, #ea580c 100%); }
+.weather-cloudy { background: linear-gradient(135deg, #b0c4de 0%, #8ea4c8 30%, #6b8ab0 70%, #5a7a9e 100%); }
+.weather-rain   { background: linear-gradient(135deg, #64748b 0%, #4b5e77 40%, #334155 100%); }
+.weather-snow   { background: linear-gradient(135deg, #c8d6e5 0%, #a8bbd4 40%, #8ca0bc 100%); }
+.weather-fog    { background: linear-gradient(135deg, #d6d8db 0%, #bcc0c4 40%, #a0a4a8 100%); }
+.weather-thunderstorm { background: linear-gradient(135deg, #1e1b4b 0%, #312e81 30%, #4338ca 50%, #6366f1 100%); }
+
+/* ---- 动画层 ---- */
+.weather-card .weather-anim {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* 晴天：光线旋转 */
+.weather-sunny .weather-anim::before {
+  content: '';
+  position: absolute;
+  top: -50%; left: -50%;
+  width: 200%; height: 200%;
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(255,255,255,0.15) 15deg, transparent 30deg);
+  animation: sun-spin 8s linear infinite;
+}
+@keyframes sun-spin { to { transform: rotate(360deg); } }
+
+.weather-sunny .weather-anim::after {
+  content: '';
+  position: absolute;
+  top: 15%; left: 50%;
+  transform: translateX(-50%);
+  width: 50px; height: 50px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,220,0.8) 0%, rgba(255,200,50,0.3) 50%, transparent 70%);
+  box-shadow: 0 0 30px 15px rgba(255,200,50,0.25);
+  animation: sun-glow 3s ease-in-out infinite;
+}
+@keyframes sun-glow {
+  0%, 100% { box-shadow: 0 0 30px 15px rgba(255,200,50,0.25); }
+  50% { box-shadow: 0 0 50px 25px rgba(255,200,50,0.4); }
+}
+
+/* 多云：浮云 */
+.weather-cloudy .weather-anim::before {
+  content: '';
+  position: absolute;
+  top: 12%; left: -30%;
+  width: 80px; height: 30px;
+  background: rgba(255,255,255,0.55);
+  border-radius: 50%;
+  box-shadow:
+    20px -8px 0 8px rgba(255,255,255,0.4),
+    50px -4px 0 4px rgba(255,255,255,0.35);
+  animation: cloud-drift 12s linear infinite;
+}
+.weather-cloudy .weather-anim::after {
+  content: '';
+  position: absolute;
+  top: 28%; left: -20%;
+  width: 60px; height: 22px;
+  background: rgba(255,255,255,0.4);
+  border-radius: 50%;
+  box-shadow:
+    15px -5px 0 6px rgba(255,255,255,0.3),
+    38px -2px 0 3px rgba(255,255,255,0.25);
+  animation: cloud-drift 16s linear 3s infinite;
+}
+@keyframes cloud-drift {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(calc(235px + 100%)); }
+}
+
+/* 雨天：雨线 */
+.weather-rain .weather-anim {
+  background-image:
+    repeating-linear-gradient(transparent, transparent 6px, rgba(255,255,255,0.12) 6px, rgba(255,255,255,0.12) 8px);
+  background-size: 3px 20px;
+  animation: rain-fall 0.5s linear infinite;
+}
+@keyframes rain-fall {
+  0% { background-position: 10px 0, 50px 0, 90px 0; }
+  100% { background-position: 10px 20px, 50px 20px, 90px 20px; }
+}
+
+/* 雪天：雪花 */
+.weather-snow .weather-anim {
+  background-image:
+    radial-gradient(2px 2px at 15px 10px, rgba(255,255,255,0.7), transparent),
+    radial-gradient(2px 2px at 55px 30px, rgba(255,255,255,0.6), transparent),
+    radial-gradient(2px 2px at 95px 5px, rgba(255,255,255,0.65), transparent),
+    radial-gradient(2px 2px at 135px 40px, rgba(255,255,255,0.5), transparent),
+    radial-gradient(2px 2px at 175px 15px, rgba(255,255,255,0.55), transparent),
+    radial-gradient(2px 2px at 35px 55px, rgba(255,255,255,0.6), transparent),
+    radial-gradient(2px 2px at 115px 70px, rgba(255,255,255,0.5), transparent),
+    radial-gradient(2px 2px at 155px 50px, rgba(255,255,255,0.45), transparent);
+  background-size: 200px 100px;
+  animation: snow-fall 4s linear infinite;
+}
+@keyframes snow-fall {
+  0% { background-position: 0 -20px; }
+  100% { background-position: -20px 100px; }
+}
+
+/* 雾天：雾层 */
+.weather-fog .weather-anim::before {
+  content: '';
+  position: absolute;
+  top: 10%; left: -20%;
+  width: 140%; height: 25%;
+  background: rgba(255,255,255,0.35);
+  border-radius: 50%;
+  filter: blur(8px);
+  animation: fog-drift 8s ease-in-out infinite;
+}
+.weather-fog .weather-anim::after {
+  content: '';
+  position: absolute;
+  top: 40%; left: -15%;
+  width: 130%; height: 25%;
+  background: rgba(255,255,255,0.3);
+  border-radius: 50%;
+  filter: blur(10px);
+  animation: fog-drift 10s ease-in-out 2s infinite reverse;
+}
+@keyframes fog-drift {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(8px); }
+}
+
+/* 雷暴：闪电 */
+.weather-thunderstorm .weather-anim::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255,255,255,0);
+  animation: lightning-flash 5s ease-out infinite;
+}
+@keyframes lightning-flash {
+  0%, 90%, 92%, 94%, 100% { background: rgba(255,255,255,0); }
+  91% { background: rgba(255,255,255,0.15); }
+  93% { background: rgba(255,255,255,0.08); }
+}
+
+/* ---- 遮罩 + 内容 (覆盖在动画之上) ---- */
 .weather-card .weather-overlay {
   position: absolute;
   inset: 0;
   z-index: 1;
   background: linear-gradient(
     180deg,
-    rgb(var(--card) / 0.2) 0%,
-    rgb(var(--card) / 0.45) 40%,
-    rgb(var(--card) / 0.7) 100%
+    rgba(0,0,0,0.05) 0%,
+    rgba(0,0,0,0.15) 40%,
+    rgba(0,0,0,0.35) 100%
   );
 }
 .weather-card .weather-content {
@@ -495,21 +637,23 @@
   font-size: 2.2rem;
   font-weight: 800;
   line-height: 1;
-  color: rgb(var(--foreground));
-  text-shadow: 0 1px 4px rgba(255,255,255,0.3);
+  color: #fff;
+  text-shadow: 0 1px 8px rgba(0,0,0,0.3);
 }
 .weather-card .weather-desc {
   font-size: 0.8rem;
   font-weight: 600;
-  color: rgb(var(--foreground));
+  color: rgba(255,255,255,0.9);
+  text-shadow: 0 1px 4px rgba(0,0,0,0.2);
   margin-bottom: 0.05rem;
 }
 .weather-card .weather-city {
   font-size: 0.76rem;
   padding: 0.1rem 0.5rem;
   border-radius: 999px;
-  background: rgb(var(--primary) / 0.2);
-  color: rgb(var(--primary));
+  background: rgba(255,255,255,0.2);
+  backdrop-filter: blur(4px);
+  color: rgba(255,255,255,0.9);
   font-weight: 500;
   margin-bottom: 0.3rem;
 }
@@ -517,7 +661,7 @@
   display: flex;
   gap: 0.7rem;
   font-size: 0.9rem;
-  color: rgb(var(--muted-foreground));
+  color: rgba(255,255,255,0.8);
 }
 .weather-card .weather-extra span {
   display: flex;
@@ -897,7 +1041,7 @@
 
       {# 天气 #}
       <div class="glass-card weather-card" x-data="weatherWidget"
-           :style="bgStyle">
+           :class="weatherClass">
         <template x-if="loading">
           <div class="weather-content">
             <span class="text-xs" style="color: rgb(var(--muted-foreground))">加载中...</span>
@@ -909,6 +1053,7 @@
           </div>
         </template>
         <template x-if="!loading && !error">
+          <div class="weather-anim"></div>
           <div class="weather-overlay"></div>
           <div class="weather-content">
             <div class="weather-main">
@@ -1235,26 +1380,19 @@
 {# Alpine 组件注册: 日历 + 天气 (兼容 Alpine 已初始化/未初始化两种场景) #}
 <script>
 (function() {
-  // 天气背景壁纸数据（由后端提供）
-  var WEATHER_BG_DATA = {{ weather_backgrounds|safe|default:'{}' }};
   // 音乐卡片背景壁纸
   var MUSIC_BG_LIST = {{ music_backgrounds|safe|default:'[]' }};
 
-  // weather code → category 映射
-  function weatherCodeToCategory(code) {
-    if (code === 0 || code === 1) return 'sunny';
-    if (code === 2 || code === 3) return 'cloudy';
-    if (code === 45 || code === 48) return 'fog';
-    if (code >= 51 && code <= 65) return 'rain';
-    if (code >= 71 && code <= 75) return 'snow';
-    if (code >= 80 && code <= 82) return 'rain';
-    if (code >= 95 && code <= 99) return 'thunderstorm';
-    return null;
-  }
-
-  function pickRandom(arr) {
-    if (!arr || !arr.length) return null;
-    return arr[Math.floor(Math.random() * arr.length)];
+  // weather code → CSS class 映射
+  function weatherCodeToClass(code) {
+    if (code === 0 || code === 1) return 'weather-sunny';
+    if (code === 2 || code === 3) return 'weather-cloudy';
+    if (code === 45 || code === 48) return 'weather-fog';
+    if (code >= 51 && code <= 65) return 'weather-rain';
+    if (code >= 71 && code <= 75) return 'weather-snow';
+    if (code >= 80 && code <= 82) return 'weather-rain';
+    if (code >= 95 && code <= 99) return 'weather-thunderstorm';
+    return 'weather-sunny';
   }
 
   function registerComponents() {
@@ -1308,7 +1446,7 @@
       }
     }));
 
-    // 天气组件 - 支持浏览器定位 + IP定位双重fallback + 动漫壁纸背景
+    // 天气组件 - CSS 动画背景 + 双重定位 fallback
     window.Alpine.data('weatherWidget', () => ({
       loading: true,
       error: '',
@@ -1318,8 +1456,7 @@
       city: '',
       wind: '',
       humidity: '',
-      weatherCode: null,
-      bgStyle: '',
+      weatherClass: '',
 
       weatherIcons: {
         0: '☀️', 1: '🌤️', 2: '⛅', 3: '☁️',
@@ -1364,12 +1501,7 @@
           var code = cw.weathercode;
           self.icon = self.weatherIcons[code] || '🌡️';
           self.desc = self.weatherDesc[code] || '';
-          self.weatherCode = code;
-          // 设置天气壁纸背景
-          var cat = weatherCodeToCategory(code);
-          if (cat && WEATHER_BG_DATA[cat] && WEATHER_BG_DATA[cat].length) {
-            self.bgStyle = 'background-image: url(' + pickRandom(WEATHER_BG_DATA[cat]) + ');';
-          }
+          self.weatherClass = weatherCodeToClass(code);
           self.loading = false;
         });
       },

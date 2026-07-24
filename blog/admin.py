@@ -291,18 +291,6 @@ class DefaultCoverAdmin(admin.ModelAdmin):
     image_thumbnail.short_description = '预览'
 
 
-# [2.0 Batch 5] 天气背景 Admin
-class WeatherBackgroundAdmin(admin.ModelAdmin):
-    list_display = ('id', 'weather_code', 'image_thumbnail', 'order', 'is_active')
-    list_editable = ('order', 'is_active')
-    list_filter = ('weather_code', 'is_active')
-
-    def image_thumbnail(self, obj):
-        if obj.image:
-            return format_html('<img src="{}" style="max-height:60px; border-radius: 4px;">', obj.image.url)
-        return '-'
-    image_thumbnail.short_description = '预览'
-
 
 # [2.0 Batch 5] 音乐卡片背景 Admin
 class MusicBackgroundAdmin(admin.ModelAdmin):
