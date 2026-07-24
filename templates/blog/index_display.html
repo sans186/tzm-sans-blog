@@ -1450,12 +1450,13 @@
     }));
   }
 
-  // 兼容两种场景: Alpine 已初始化 或 尚未初始化
+  // 注册所有首页组件
+  // Alpine.data() 可在 Alpine.start() 之前调用，但需要 Alpine 已加载
   if (window.Alpine) {
     registerComponents();
-  } else {
-    document.addEventListener('alpine:init', registerComponents);
   }
+  // alpine:init 在 Alpine.start() 时触发，确保组件在 DOM 扫描前注册
+  document.addEventListener('alpine:init', registerComponents);
 })();
 </script>
 {% endblock %}

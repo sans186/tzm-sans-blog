@@ -92,19 +92,16 @@ export function petSettings() {
 // ── 人设选择器（个人中心）─────────────────────────────────
 
 export function petPersonality() {
+  const current = getCurrentPersonality();
   return {
-    selectedPersonality: 'default',
-    savedPersonality: 'default',
-    personalityList: [],
+    selectedPersonality: current,
+    savedPersonality: current,
+    personalityList: getPersonalityList(),
     saved: false,
     isChanged: false,
     _saveTimer: null,
 
     init() {
-      const current = getCurrentPersonality();
-      this.selectedPersonality = current;
-      this.savedPersonality = current;
-      this.personalityList = getPersonalityList();
       this.isChanged = false;
     },
 

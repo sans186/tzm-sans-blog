@@ -45,7 +45,7 @@ class IndexDisplayView(ListView):
     """二次元展示型首页 — CSS Grid 布局，毛玻璃卡片"""
     template_name = 'blog/index_display.html'
     context_object_name = 'article_list'
-    paginate_by = 20
+    paginate_by = 8
 
     def get_queryset(self):
         return Article.objects.filter(type='a', status='p')\
