@@ -2,7 +2,7 @@
 {% load cache %}
 {% load i18n %}
 
-<article id="post-{{ article.pk }}" class="group overflow-hidden rounded-xl border border-purple-200/40 dark:border-purple-700/30 glass-card p-4 shadow-sm transition-shadow hover:shadow-md hover:shadow-purple-200/30 dark:hover:shadow-purple-900/20">
+<article id="post-{{ article.pk }}" class="group overflow-hidden rounded-xl border border-purple-200/40 dark:border-purple-700/30 glass-card p-3 shadow-sm transition-shadow hover:shadow-md hover:shadow-purple-200/30 dark:hover:shadow-purple-900/20">
 
     {# Top: Category & Date #}
     <div class="mb-2.5 flex flex-wrap items-center gap-2 text-xs text-[rgb(var(--fg-light)/0.5)] dark:text-[rgb(var(--fg-dark)/0.5)]">
@@ -19,7 +19,7 @@
     </div>
 
     {# Title #}
-    <h2 class="mb-2 m-0 text-xl font-bold leading-snug tracking-tight text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] sm:text-2xl">
+    <h2 class="mb-1.5 m-0 text-lg font-bold leading-snug tracking-tight text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] sm:text-xl">
         {% if isindex %}
             <a href="{{ article.get_absolute_url }}"
                class="transition-colors hover:text-[rgb(var(--primary))]"

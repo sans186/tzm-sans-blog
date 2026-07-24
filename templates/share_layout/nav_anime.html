@@ -8,15 +8,15 @@
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:rounded-lg focus:bg-[rgb(var(--primary))] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white focus:shadow-lg">
         {% trans 'Skip to content' %}
     </a>
-    <div class="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3 lg:px-6">
+    <div class="mx-auto flex max-w-6xl items-center gap-4 px-4 py-1.5 lg:px-6">
 
         {# Logo #}
         <a href="/" class="group flex flex-col items-end leading-none shrink-0">
-            <span class="text-2xl sm:text-3xl lg:text-[2.125rem] font-bold tracking-tight text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors group-hover:text-[rgb(var(--primary))]">
+            <span class="text-lg sm:text-xl lg:text-[1.5rem] font-bold tracking-tight text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors group-hover:text-[rgb(var(--primary))]">
                 {{ SITE_NAME }}
             </span>
             {% if SITE_DESCRIPTION %}
-            <span class="text-[11px] text-[rgb(var(--fg-light)/0.5)] dark:text-[rgb(var(--fg-dark)/0.5)] tracking-wide">
+            <span class="text-[10px] text-[rgb(var(--fg-light)/0.5)] dark:text-[rgb(var(--fg-dark)/0.5)] tracking-wide">
                 {{ SITE_DESCRIPTION }}
             </span>
             {% endif %}
@@ -34,7 +34,7 @@
 
             {# 首页 #}
             <a href="{% url 'blog:index' %}"
-               class="relative rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] {% if nav_active == 'index' %}text-[rgb(var(--primary))] bg-[rgb(var(--primary)/0.08)]{% else %}text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]{% endif %}"
+               class="relative rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] {% if nav_active == 'index' %}text-[rgb(var(--primary))] bg-[rgb(var(--primary)/0.08)]{% else %}text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]{% endif %}"
                {% if nav_active == 'index' %}aria-current="page"{% endif %}>
                 {% trans 'index' %}
                 {% if nav_active == 'index' %}<span class="absolute bottom-0 left-1/2 h-0.5 w-4 -translate-x-1/2 rounded-full bg-[rgb(var(--primary))]"></span>{% endif %}
@@ -52,7 +52,7 @@
                     <button @click="open = !open"
                             :aria-expanded="open.toString()"
                             aria-haspopup="true"
-                            class="relative flex items-center gap-1 rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] {% if request.path == category.get_absolute_url %}text-[rgb(var(--primary))] bg-[rgb(var(--primary)/0.08)]{% else %}text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]{% endif %}">
+                            class="relative flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] {% if request.path == category.get_absolute_url %}text-[rgb(var(--primary))] bg-[rgb(var(--primary)/0.08)]{% else %}text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]{% endif %}">
                         {{ category.name }}
                         <svg class="size-3.5 transition-transform duration-200" :class="open ? 'rotate-180' : ''" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
@@ -71,7 +71,7 @@
                         {% for child in nav_children %}
                             <a href="{{ child.get_absolute_url }}"
                                @click="open = false"
-                               class="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
+                               class="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
                                 <span>{{ child.name }}</span>
                                 <span class="text-xs text-[rgb(var(--fg-light)/0.5)] dark:text-[rgb(var(--fg-dark)/0.5)] tabular-nums">{{ child.article_set.count }}</span>
                             </a>
@@ -81,7 +81,7 @@
                 {% else %}
                 {# Leaf category — simple link #}
                 <a href="{{ category.get_absolute_url }}"
-                   class="relative rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] {% if request.path == category.get_absolute_url %}text-[rgb(var(--primary))] bg-[rgb(var(--primary)/0.08)]{% else %}text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]{% endif %}">
+                   class="relative rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] {% if request.path == category.get_absolute_url %}text-[rgb(var(--primary))] bg-[rgb(var(--primary)/0.08)]{% else %}text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]{% endif %}">
                     {{ category.name }}
                     {% if request.path == category.get_absolute_url %}<span class="absolute bottom-0 left-1/2 h-0.5 w-4 -translate-x-1/2 rounded-full bg-[rgb(var(--primary))]"></span>{% endif %}
                 </a>
@@ -92,7 +92,7 @@
             {# Draft link — staff only #}
             {% if user.is_staff %}
             <a href="{% url 'blog:drafts' %}"
-               class="relative rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] text-yellow-500 dark:text-yellow-400">
+               class="relative rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] text-yellow-500 dark:text-yellow-400">
                 草稿
             </a>
             {% endif %}
@@ -102,7 +102,7 @@
 
             {# 归档 #}
             <a href="{% url 'blog:archives' %}"
-               class="relative rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] {% if nav_active == 'archives' %}text-[rgb(var(--primary))] bg-[rgb(var(--primary)/0.08)]{% else %}text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]{% endif %}"
+               class="relative rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] {% if nav_active == 'archives' %}text-[rgb(var(--primary))] bg-[rgb(var(--primary)/0.08)]{% else %}text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]{% endif %}"
                {% if nav_active == 'archives' %}aria-current="page"{% endif %}>
                 归档
                 {% if nav_active == 'archives' %}<span class="absolute bottom-0 left-1/2 h-0.5 w-4 -translate-x-1/2 rounded-full bg-[rgb(var(--primary))]"></span>{% endif %}
@@ -114,7 +114,7 @@
                 <button @click="open = !open"
                         :aria-expanded="open.toString()"
                         aria-haspopup="true"
-                        class="relative flex items-center gap-1 rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]">
+                        class="relative flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]">
                     收藏
                     <svg class="size-3.5 transition-transform duration-200" :class="open ? 'rotate-180' : ''" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
@@ -131,31 +131,31 @@
                      role="menu"
                      x-cloak>
                     <a href="{% url 'blog:anime_list' %}" @click="open = false"
-                       class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
+                       class="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
                         <span>动画</span>
                     </a>
                     <a href="{% url 'blog:game_list' %}" @click="open = false"
-                       class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
+                       class="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
                         <span>游戏</span>
                     </a>
                     <a href="{% url 'blog:movie_list' %}" @click="open = false"
-                       class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
+                       class="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
                         <span>电影</span>
                     </a>
                     <a href="{% url 'blog:novel_list' %}" @click="open = false"
-                       class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
+                       class="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
                         <span>小说</span>
                     </a>
                     <a href="{% url 'blog:gallery' %}" @click="open = false"
-                       class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
+                       class="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
                         <span>相册</span>
                     </a>
                     <a href="{% url 'blog:person_list' %}" @click="open = false"
-                       class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
+                       class="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
                         <span>人物</span>
                     </a>
                     <a href="{% url 'blog:art_list' %}" @click="open = false"
-                       class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
+                       class="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
                         <span>艺术画</span>
                     </a>
                 </div>
@@ -163,13 +163,13 @@
 
             {# 关于 #}
             <a href="/about.html"
-               class="relative rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]">
+               class="relative rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]">
                 关于
             </a>
 
             {# 友链 #}
             <a href="{% url 'blog:links' %}"
-               class="relative rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] {% if nav_active == 'links' %}text-[rgb(var(--primary))] bg-[rgb(var(--primary)/0.08)]{% else %}text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]{% endif %}"
+               class="relative rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] {% if nav_active == 'links' %}text-[rgb(var(--primary))] bg-[rgb(var(--primary)/0.08)]{% else %}text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]{% endif %}"
                {% if nav_active == 'links' %}aria-current="page"{% endif %}>
                 友链
                 {% if nav_active == 'links' %}<span class="absolute bottom-0 left-1/2 h-0.5 w-4 -translate-x-1/2 rounded-full bg-[rgb(var(--primary))]"></span>{% endif %}
@@ -177,7 +177,7 @@
 
             {% for page in nav_pages %}
                 <a href="{{ page.get_absolute_url }}"
-                   class="relative rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] {% if request.path == page.get_absolute_url %}text-[rgb(var(--primary))] bg-[rgb(var(--primary)/0.08)]{% else %}text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]{% endif %}"
+                   class="relative rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] {% if request.path == page.get_absolute_url %}text-[rgb(var(--primary))] bg-[rgb(var(--primary)/0.08)]{% else %}text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]{% endif %}"
                    {% if request.path == page.get_absolute_url %}aria-current="page"{% endif %}>
                     {{ page.title }}
                     {% if request.path == page.get_absolute_url %}<span class="absolute bottom-0 left-1/2 h-0.5 w-4 -translate-x-1/2 rounded-full bg-[rgb(var(--primary))]"></span>{% endif %}
@@ -214,7 +214,7 @@
             </a>
             {% else %}
             <a href="{% url 'account:login' %}"
-               class="rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]">
+               class="rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]">
                 登录
             </a>
             {% endif %}

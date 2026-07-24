@@ -18,37 +18,61 @@
 {% endblock %}
 {% block content %}
     <div class="mx-auto max-w-6xl px-4 py-4 lg:px-6 lg:py-6">
-        <div class="grid gap-6 lg:grid-cols-[1fr_300px]">
-            <main>
-                {# Page Header #}
-                <div class="mb-6">
-                    <h1 class="text-xl font-bold text-foreground m-0">{% trans 'links' %}</h1>
-                    <p class="mt-1 text-sm text-muted-foreground">
-                        共 {{ object_list|length }} 个链接
-                    </p>
-                </div>
+        {# Page Header #}
+        <div class="mb-6">
+            <h1 class="text-xl font-bold text-foreground m-0">友情链接</h1>
+            <p class="mt-1 text-sm text-muted-foreground">
+                共 {{ object_list|length }} 个链接
+            </p>
+        </div>
 
-                {# Links Grid #}
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {% for obj in object_list %}
-                        <a href="{{ obj.link }}"
-                           target="_blank"
-                           rel="nofollow noopener"
-                           class="group rounded-xl border border-border bg-card px-4 py-3 transition-colors hover:border-border/80">
-                            <span class="text-sm font-medium text-foreground transition-colors group-hover:text-primary">
-                                {{ obj.name }}
-                            </span>
-                        </a>
-                    {% endfor %}
-                </div>
-            </main>
+        {# Links Grid — 3 columns on desktop #}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {% for obj in object_list %}
+                <a href="{{ obj.link }}"
+                   target="_blank"
+                   rel="nofollow noopener"
+                   class="group flex items-center gap-4 rounded-xl border border-border bg-card px-4 py-4 transition-all hover:border-primary/30 hover:shadow-md">
+                    {# Avatar #}
+                    {% if obj.avatar %}
+                        <img src="{{ obj.avatar.url }}"
+                             alt="{{ obj.name }}"
+                             class="w-12 h-12 rounded-full object-cover flex-shrink-0 ring-2 ring-border/50 transition-all group-hover:ring-primary/30"
+                             loading="lazy">
+                    {% else %}
+                        <div class="w-12 h-12 rounded-full flex items-center justify-center text-base font-bold flex-shrink-0
+                                    bg-gradient-to-br from-indigo-600 to-indigo-500
+                                    text-white">
+                            {{ obj.name|first|upper }}
+                        </div>
+                    {% endif %}
 
-            {# Sidebar #}
-            <div class="hidden lg:block">
-                <div class="sticky top-20">
-                    {% load_sidebar user 'i' %}
+                    {# Info #}
+                    <div class="min-w-0 flex-1">
+                        <div class="font-medium truncate text-foreground transition-colors group-hover:text-primary">
+                            {{ obj.name }}
+                        </div>
+                        {% if obj.description %}
+                        <div class="text-xs text-muted-foreground mt-0.5 line-clamp-1">
+                            {{ obj.description }}
+                        </div>
+                        {% endif %}
+                    </div>
+                </a>
+            {% empty %}
+                <div class="col-span-full text-center py-16 text-muted-foreground text-sm">
+                    暂无友链，来成为第一个吧。
                 </div>
+            {% endfor %}
+        </div>
+
+        {# Exchange Section — admin editable #}
+        {% if blog_settings.links_exchange_text %}
+        <div class="mt-12 rounded-xl border border-border bg-card p-6">
+            <div class="text-sm text-muted-foreground leading-relaxed">
+                {{ blog_settings.links_exchange_text|custom_markdown }}
             </div>
         </div>
+        {% endif %}
     </div>
 {% endblock %}

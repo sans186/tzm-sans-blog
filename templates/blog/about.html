@@ -65,14 +65,6 @@
   font-weight: 600;
   color: rgb(var(--primary));
 }
-
-/* 友链 */
-.link-card-img {
-  width: 100%;
-  height: 120px;
-  object-fit: cover;
-  border-radius: 12px 12px 0 0;
-}
 </style>
 
 <div class="container mx-auto px-4 py-12 max-w-2xl">
@@ -196,45 +188,85 @@
   </div>
   {% endif %}
 
-  {# ────────────────── 友链 ────────────────── #}
-  {% if links %}
-  <div>
-    <h2 class="text-sm font-semibold mb-5 text-center" style="color: rgb(var(--muted-foreground))">
-      友情链接
-    </h2>
+  {# ────────────────── 留言 ────────────────── #}
+  <div class="mb-10" x-data="guestbook()">
+    <h2 class="text-sm font-semibold mb-5" style="color: rgb(var(--muted-foreground))">留言</h2>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      {% for link in links %}
-      <a href="{{ link.link }}" target="_blank" rel="noopener noreferrer"
-         class="glass-card overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-lg group">
-        {% if link.image %}
-        <img src="{{ link.image.url }}" alt="{{ link.name }}" class="link-card-img" loading="lazy">
-        {% endif %}
-        <div class="p-4 flex items-center gap-3 {% if link.image %}pt-3{% endif %}">
-          {% if not link.image %}
-          <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0
-                      bg-gradient-to-br from-indigo-600 to-indigo-500
-                      dark:from-indigo-400 dark:to-indigo-300
-                      text-white">
-            {{ link.name|first|upper }}
-          </div>
-          {% endif %}
-          <div class="min-w-0">
-            <div class="font-medium truncate group-hover:underline" style="color: rgb(var(--foreground))">
-              {{ link.name }}
-            </div>
-            <div class="text-xs truncate" style="color: rgb(var(--muted-foreground))">
-              {{ link.link }}
-            </div>
-          </div>
+    {# Message list #}
+    <div class="space-y-3 mb-6">
+      {% for msg in guestbook_messages %}
+      <div class="flex gap-3">
+        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-600 to-indigo-500 text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
+          {{ msg.author.username|first|upper }}
         </div>
-      </a>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-medium" style="color: rgb(var(--foreground))">{{ msg.author.username }}</span>
+            <span class="text-xs" style="color: rgb(var(--muted-foreground))">{{ msg.creation_time|date:"Y-m-d H:i" }}</span>
+          </div>
+          <p class="text-sm mt-0.5" style="color: rgb(var(--foreground))">{{ msg.body }}</p>
+        </div>
+      </div>
+      {% empty %}
+      <p class="text-sm text-center py-4" style="color: rgb(var(--muted-foreground))">暂无留言，来说点什么吧。</p>
       {% endfor %}
     </div>
+
+    {# Post form #}
+    {% if user.is_authenticated %}
+    <form @submit.prevent="submit" class="space-y-3">
+      <textarea x-model="body" rows="2" maxlength="500"
+                placeholder="说点什么吧..."
+                class="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 resize-none"
+      ></textarea>
+      <div class="flex items-center justify-between">
+        <span class="text-xs text-muted-foreground" x-text="500 - body.length + ' 字剩余'"></span>
+        <button type="submit"
+                :disabled="!body.trim() || submitting"
+                class="rounded-lg bg-primary px-4 py-1.5 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                x-text="submitting ? '发送中...' : '留言'"></button>
+      </div>
+    </form>
+    {% else %}
+    <div class="rounded-lg border border-border bg-card px-4 py-3 text-center text-sm text-muted-foreground">
+      <a href="{% url 'account:login' %}?next={{ request.path }}" class="text-primary hover:underline">登录</a>后即可留言。
+    </div>
+    {% endif %}
   </div>
-  {% endif %}
 
 </div>
+
+<script>
+document.addEventListener('alpine:init', () => {
+    Alpine.data('guestbook', () => ({
+        body: '',
+        submitting: false,
+        async submit() {
+            if (!this.body.trim() || this.submitting) return;
+            this.submitting = true;
+            try {
+                const res = await fetch('{% url "blog:guestbook_post" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRFToken': '{{ csrf_token }}',
+                    },
+                    body: new URLSearchParams({ body: this.body }),
+                });
+                const data = await res.json();
+                if (data.ok) {
+                    location.reload();
+                } else {
+                    alert(data.error || '留言失败');
+                }
+            } catch (e) {
+                alert('网络错误，请重试');
+            }
+            this.submitting = false;
+        }
+    }));
+});
+</script>
 
 <script>
 (function() {

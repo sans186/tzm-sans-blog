@@ -292,6 +292,32 @@ class DefaultCoverAdmin(admin.ModelAdmin):
     image_thumbnail.short_description = '预览'
 
 
+# [2.0 Batch 5] 天气背景 Admin
+class WeatherBackgroundAdmin(admin.ModelAdmin):
+    list_display = ('id', 'weather_code', 'image_thumbnail', 'mode', 'order', 'is_active')
+    list_editable = ('order', 'is_active')
+    list_filter = ('weather_code', 'mode', 'is_active')
+
+    def image_thumbnail(self, obj):
+        if obj.image:
+            return format_html('<img src="{}" style="max-height:60px; border-radius: 4px;">', obj.image.url)
+        return '-'
+    image_thumbnail.short_description = '预览'
+
+
+# [2.0 Batch 5] 音乐卡片背景 Admin
+class MusicBackgroundAdmin(admin.ModelAdmin):
+    list_display = ('id', 'image_thumbnail', 'mode', 'order', 'is_active')
+    list_editable = ('order', 'is_active')
+    list_filter = ('mode', 'is_active')
+
+    def image_thumbnail(self, obj):
+        if obj.image:
+            return format_html('<img src="{}" style="max-height:60px; border-radius: 4px;">', obj.image.url)
+        return '-'
+    image_thumbnail.short_description = '预览'
+
+
 # [PHASE4] 地图标记 Admin
 class MapMarkerAdmin(admin.ModelAdmin):
     list_display = ('name', 'lat', 'lng', 'marker_type', 'order', 'is_active')

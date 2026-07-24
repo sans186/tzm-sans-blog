@@ -4,7 +4,7 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 from haystack.forms import SearchForm
 
-from .models import Photo
+from .models import GuestbookMessage, Photo
 
 logger = logging.getLogger(__name__)
 
@@ -50,3 +50,17 @@ class PhotoUploadForm(forms.ModelForm):
         if commit:
             instance.save()
         return instance
+
+
+class GuestbookForm(forms.ModelForm):
+    """关于页留言表单 — 需登录"""
+
+    class Meta:
+        model = GuestbookMessage
+        fields = ['body']
+        widgets = {
+            'body': forms.Textarea(attrs={
+                'rows': 3,
+                'placeholder': '说点什么吧...',
+            }),
+        }

@@ -53,7 +53,7 @@
 }
 
 .hero-stat-label {
-  font-size: 0.75rem;
+  font-size: 0.9rem;
 }
 
 #hero-card {
@@ -95,7 +95,7 @@
 }
 
 .scroll-hint-label {
-  font-size: 0.75rem;
+  font-size: 0.9rem;
   letter-spacing: 0.05em;
 }
 
@@ -138,41 +138,37 @@
 
 .grid-page-inner {
   display: flex;
-  gap: 0.75rem;
-  max-width: 1280px;
+  gap: 0.8rem;
+  max-width: 1400px;
   margin: 0 auto;
-  padding: 0.75rem 0.75rem 2rem;
+  padding: 0.5rem 0.65rem 1.5rem;
 }
 
 .col-left {
-  width: 260px;
+  width: 235px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 0.55rem;
 }
 .col-mid {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 0.55rem;
 }
 .col-right {
-  width: 260px;
+  width: 235px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 0.55rem;
 }
 
 /* 仅侧栏 sticky */
 .col-left, .col-right {
-  position: sticky;
-  top: 5rem;
-  align-self: flex-start;
-  max-height: calc(100vh - 6rem);
-  overflow-y: auto;
+  position: relative;
 }
 
 /* ==================== 搜索框 ==================== */
@@ -187,12 +183,28 @@
 .glass-card {
   border-radius: 1rem;
   box-shadow: 0 1px 3px rgb(var(--primary) / 0.06),
-              0 0 20px rgb(var(--primary) / 0.04);
+              0 0 20px rgb(var(--primary) / 0.04),
+              inset 0 1px 0 rgba(255,255,255,0.15);
   transition: box-shadow 0.35s ease, transform 0.25s ease;
+  border: 1px solid rgb(var(--primary) / 0.08);
 }
 .glass-card:hover {
-  box-shadow: 0 2px 8px rgb(var(--primary) / 0.12),
-              0 0 30px rgb(var(--primary) / 0.08);
+  box-shadow: 0 2px 12px rgb(var(--primary) / 0.15),
+              0 0 35px rgb(var(--primary) / 0.1),
+              inset 0 1px 0 rgba(255,255,255,0.2);
+  transform: translateY(-1px);
+}
+.dark .glass-card,
+[data-theme="dark"] .glass-card {
+  box-shadow: 0 1px 3px rgb(var(--primary) / 0.08),
+              0 0 20px rgb(var(--primary) / 0.06),
+              inset 0 1px 0 rgba(255,255,255,0.04);
+}
+.dark .glass-card:hover,
+[data-theme="dark"] .glass-card:hover {
+  box-shadow: 0 2px 12px rgb(var(--primary) / 0.2),
+              0 0 35px rgb(var(--primary) / 0.12),
+              inset 0 1px 0 rgba(255,255,255,0.06);
 }
 
 /* ==================== 个人简介卡片 ==================== */
@@ -202,14 +214,14 @@
   overflow: hidden;
 }
 .profile-card .avatar-section {
-  aspect-ratio: 1 / 1;
+  width: 100%;
   overflow: hidden;
   margin: 0;
   padding: 0;
 }
 .profile-card .avatar-section img {
   width: 100%;
-  height: 100%;
+  aspect-ratio: 1 / 1;
   object-fit: cover;
   display: block;
 }
@@ -221,11 +233,11 @@
   gap: 0.15rem;
 }
 .profile-card .info-name {
-  font-size: 1rem;
+  font-size: 1.1rem;
   font-weight: 700;
 }
 .profile-card .info-bio {
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   text-align: center;
   line-height: 1.4;
 }
@@ -240,21 +252,28 @@
   align-items: center;
   line-height: 1.2;
 }
-.profile-card .info-stat-num { font-weight: 700; font-size: 0.85rem; }
-.profile-card .info-stat-label { font-size: 0.65rem; }
+.profile-card .info-stat-num { font-weight: 700; font-size: 0.95rem; }
+.profile-card .info-stat-label { font-size: 0.76rem; }
 
-/* ==================== 音乐正方形卡片 ==================== */
+/* ==================== 音乐卡片 ==================== */
 .music-card {
-  aspect-ratio: 1 / 1;
   width: 100%;
   flex-shrink: 0;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.music-card .music-overlay {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 0.65rem;
   gap: 0.35rem;
-  overflow: hidden;
+  background: rgb(var(--card) / 0.55);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
 }
 .music-card .cover-img {
   width: 5rem;
@@ -264,7 +283,7 @@
   background: rgb(var(--primary) / 0.12);
 }
 .music-card .song-name {
-  font-size: 0.82rem;
+  font-size: 0.9rem;
   font-weight: 600;
   text-align: center;
   white-space: nowrap;
@@ -273,7 +292,7 @@
   max-width: 100%;
 }
 .music-card .song-artist {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   text-align: center;
 }
 .music-card .music-controls {
@@ -335,9 +354,8 @@
   overflow: hidden;
 }
 
-/* ==================== 地图正方形卡片 ==================== */
+/* ==================== 地图卡片 ==================== */
 .map-card {
-  aspect-ratio: 1 / 1;
   width: 100%;
   flex-shrink: 0;
   position: relative;
@@ -345,7 +363,7 @@
 }
 .map-card #mini-map {
   width: 100%;
-  height: 100%;
+  height: 220px;
 }
 .map-card .map-overlay {
   position: absolute;
@@ -375,7 +393,7 @@
 }
 .calendar-card .cal-title {
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
 }
 .calendar-card .cal-nav {
   display: flex;
@@ -388,7 +406,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.7rem;
+  font-size: 0.76rem;
   cursor: pointer;
   transition: all 0.15s ease;
   background: transparent;
@@ -417,7 +435,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.7rem;
+  font-size: 0.76rem;
   border-radius: 50%;
 }
 .calendar-card .cal-day.today {
@@ -429,9 +447,86 @@
   opacity: 0.3;
 }
 
-/* ==================== 天气正方形卡片 ==================== */
+/* ==================== 天气卡片 ==================== */
 .weather-card {
   aspect-ratio: 1 / 1;
+  width: 100%;
+  flex-shrink: 0;
+  overflow: hidden;
+  position: relative;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.weather-card .weather-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    rgb(var(--card) / 0.2) 0%,
+    rgb(var(--card) / 0.45) 40%,
+    rgb(var(--card) / 0.7) 100%
+  );
+}
+.weather-card .weather-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  height: 100%;
+  padding: 0.5rem;
+}
+.weather-card .weather-main {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-bottom: 0.1rem;
+}
+.weather-card .weather-icon {
+  font-size: 2.2rem;
+  line-height: 1;
+  filter: drop-shadow(0 0 6px rgba(255,255,255,0.6));
+}
+.weather-card .weather-temp {
+  font-size: 2.2rem;
+  font-weight: 800;
+  line-height: 1;
+  color: rgb(var(--foreground));
+  text-shadow: 0 1px 4px rgba(255,255,255,0.3);
+}
+.weather-card .weather-desc {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: rgb(var(--foreground));
+  margin-bottom: 0.05rem;
+}
+.weather-card .weather-city {
+  font-size: 0.76rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: rgb(var(--primary) / 0.2);
+  color: rgb(var(--primary));
+  font-weight: 500;
+  margin-bottom: 0.3rem;
+}
+.weather-card .weather-extra {
+  display: flex;
+  gap: 0.7rem;
+  font-size: 0.9rem;
+  color: rgb(var(--muted-foreground));
+}
+.weather-card .weather-extra span {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+/* ==================== 时钟卡片 (aniclock) ==================== */
+.clock-card {
   width: 100%;
   flex-shrink: 0;
   display: flex;
@@ -440,85 +535,23 @@
   justify-content: center;
   gap: 0.25rem;
   overflow: hidden;
+  padding: 0.4rem 0.3rem;
 }
-.weather-card .weather-icon {
-  font-size: 2.8rem;
-  line-height: 1;
-  filter: drop-shadow(0 0 8px rgb(var(--primary) / 0.3));
-}
-.weather-card .weather-temp {
-  font-size: 2rem;
-  font-weight: 700;
-  line-height: 1;
-}
-.weather-card .weather-desc {
-  font-size: 0.78rem;
-  font-weight: 500;
-}
-.weather-card .weather-city {
-  font-size: 0.68rem;
-  padding: 0.15rem 0.6rem;
-  border-radius: 999px;
-  background: rgb(var(--primary) / 0.08);
-}
-
-/* ==================== 时钟正方形卡片 ==================== */
-.clock-card {
-  aspect-ratio: 1 / 1;
-  width: 100%;
-  flex-shrink: 0;
+.anime-digit-row {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
-  overflow: hidden;
+  gap: 0;
 }
-.clock-face {
-  position: relative;
-  width: 70%;
-  aspect-ratio: 1 / 1;
-  border-radius: 50%;
-  border: 2px solid rgb(var(--primary) / 0.25);
-  background: rgb(var(--primary) / 0.04);
-  box-shadow: inset 0 0 12px rgb(var(--primary) / 0.06);
+.anime-digit-row img {
+  height: 60px;
+  image-rendering: pixelated;
+  display: block;
+  flex-shrink: 0;
 }
-.clock-face .hand-hour,
-.clock-face .hand-minute,
-.clock-face .hand-second {
-  position: absolute;
-  bottom: 50%;
-  left: 50%;
-  transform-origin: center bottom;
-  border-radius: 2px;
-}
-.clock-face .hand-hour {
-  width: 2.5px;
-  height: 28%;
-  margin-left: -1.25px;
-  background: rgb(var(--foreground));
-}
-.clock-face .hand-minute {
-  width: 2px;
-  height: 38%;
-  margin-left: -1px;
-  background: rgb(var(--foreground));
-}
-.clock-face .hand-second {
-  width: 1px;
-  height: 42%;
-  margin-left: -0.5px;
-  background: rgb(var(--primary));
-}
-.clock-face .dot-center {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 6px;
-  height: 6px;
-  margin: -3px 0 0 -3px;
-  border-radius: 50%;
-  background: rgb(var(--primary));
+.anime-digit-row .aniclock-colon {
+  height: 40px;
+  margin: 0 -2px;
 }
 .clock-card .clock-digital {
   font-size: 0.78rem;
@@ -526,7 +559,7 @@
   font-variant-numeric: tabular-nums;
 }
 .clock-card .clock-date {
-  font-size: 0.7rem;
+  font-size: 0.76rem;
 }
 
 /* ==================== 中间文章卡片 ==================== */
@@ -534,51 +567,52 @@
   display: flex;
   gap: 0;
   overflow: hidden;
-  border-radius: 0;
-  border: none;
-  border-bottom: 1px solid rgb(var(--primary) / 0.08);
-}
-.article-card:last-child {
-  border-bottom: none;
+  border-radius: 0.85rem;
+  border: none !important;
+  margin-bottom: 0;
 }
 .article-card .art-cover {
-  width: 38%;
+  width: 28%;
   flex-shrink: 0;
   overflow: hidden;
   margin: 0;
+  padding: 0;
+  border-radius: 0.85rem 0 0 0.85rem;
 }
 .article-card .art-cover img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+  margin: 0;
+  padding: 0;
 }
 .article-card .art-body {
   flex: 1;
   min-width: 0;
-  padding: 0.65rem 0.75rem;
+  padding: 0.2rem 0.6rem;
   display: flex;
   flex-direction: column;
 }
 .article-card .art-meta {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.25rem;
+  gap: 0.35rem;
+  margin-bottom: 0.05rem;
 }
 .article-card .art-cat {
-  font-size: 0.65rem;
-  padding: 0.12rem 0.45rem;
+  font-size: 0.6rem;
+  padding: 0.08rem 0.35rem;
   border-radius: 999px;
 }
 .article-card .art-date {
-  font-size: 0.65rem;
+  font-size: 0.6rem;
 }
 .article-card .art-title {
-  font-size: 1rem;
+  font-size: 0.92rem;
   font-weight: 700;
-  margin-bottom: 0.25rem;
-  line-height: 1.35;
+  margin-bottom: 0.05rem;
+  line-height: 1.25;
 }
 .article-card .art-title a {
   text-decoration: none;
@@ -587,8 +621,8 @@
   text-decoration: underline;
 }
 .article-card .art-excerpt {
-  font-size: 0.75rem;
-  line-height: 1.45;
+  font-size: 0.78rem;
+  line-height: 1.25;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -598,12 +632,12 @@
 .article-card .art-read-more {
   font-size: 0.7rem;
   font-weight: 500;
-  margin-top: 0.25rem;
+  margin-top: 0.05rem;
 }
 
 /* ==================== 右列卡片通用 ==================== */
 .side-section-title {
-  font-size: 0.75rem;
+  font-size: 0.9rem;
   font-weight: 700;
   padding: 0.55rem 0.75rem 0;
   margin-bottom: -0.1rem;
@@ -615,7 +649,7 @@
   gap: 0.3rem;
 }
 .tag-cloud a {
-  font-size: 0.7rem;
+  font-size: 0.76rem;
   padding: 0.2rem 0.55rem;
   border-radius: 999px;
   transition: all 0.2s ease;
@@ -629,7 +663,7 @@
   display: flex;
   justify-content: space-between;
   padding: 0.3rem 0.75rem;
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   transition: all 0.15s ease;
   text-decoration: none;
 }
@@ -637,14 +671,14 @@
   background: rgb(var(--primary) / 0.08);
 }
 .cat-list .cat-count {
-  font-size: 0.65rem;
+  font-size: 0.76rem;
   opacity: 0.6;
 }
 
 .simple-list a {
   display: block;
   padding: 0.28rem 0.75rem;
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -654,6 +688,11 @@
 }
 .simple-list a:hover {
   background: rgb(var(--primary) / 0.08);
+}
+
+/* ==================== 修复 footer 间隙黑条 ==================== */
+#main + footer {
+  margin-top: 0 !important;
 }
 
 /* ==================== 分页 ==================== */
@@ -823,56 +862,6 @@
         </div>
       </div>
 
-      {# 音乐 #}
-      <div class="glass-card music-card">
-        <template x-if="music.playlist.length">
-          <img class="cover-img" :src="music.currentSong?.cover_url || ''"
-               :alt="music.currentSong?.name || ''"
-               @error="$el.style.display='none'">
-        </template>
-        <template x-if="!music.playlist.length">
-          <svg class="w-12 h-12" style="color: rgb(var(--primary))" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
-          </svg>
-        </template>
-        <span class="song-name" style="color: rgb(var(--foreground))"
-              x-text="music.currentSong?.name || '音乐'"></span>
-        <span class="song-artist" style="color: rgb(var(--muted-foreground))"
-              x-text="music.currentSong?.artist || ''" x-show="music.playlist.length"></span>
-        <div class="music-controls" x-show="music.playlist.length">
-          <button @click="music.prev()" class="music-btn" :disabled="!music.hasPrev">
-            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>
-            </svg>
-          </button>
-          <button @click="music.toggle()" class="music-btn music-btn-play">
-            <svg x-show="!music.isPlaying" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M8 5v14l11-7z"/>
-            </svg>
-            <svg x-show="music.isPlaying" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
-            </svg>
-          </button>
-          <button @click="music.next()" class="music-btn" :disabled="!music.hasNext">
-            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
-            </svg>
-          </button>
-        </div>
-        <div class="music-progress" x-show="music.playlist.length"
-             @click="music.seek(($event.offsetX / $event.target.offsetWidth))">
-          <div class="h-full rounded-full transition-all duration-300"
-               style="background: rgb(var(--primary));"
-               :style="{ width: (music.progress * 100).toFixed(1) + '%' }"></div>
-        </div>
-      </div>
-
-      {# 歌词 #}
-      <div class="glass-card lyric-card">
-        <p class="text-sm italic" style="color: rgb(var(--muted-foreground))"
-           x-text="music.currentSong ? (music.currentLrc || '♫ 暂无歌词') : (window.DAILY_MOTTO_TEXT || '长风破浪会有时，直挂云帆济沧海。')"></p>
-      </div>
-
       {# 地图 #}
       <div class="glass-card map-card">
         <a href="{% url 'blog:map' %}" class="block w-full h-full relative">
@@ -907,32 +896,53 @@
       </div>
 
       {# 天气 #}
-      <div class="glass-card weather-card" x-data="weatherWidget">
+      <div class="glass-card weather-card" x-data="weatherWidget"
+           :style="bgStyle">
         <template x-if="loading">
-          <span class="text-xs" style="color: rgb(var(--muted-foreground))">加载中...</span>
+          <div class="weather-content">
+            <span class="text-xs" style="color: rgb(var(--muted-foreground))">加载中...</span>
+          </div>
         </template>
         <template x-if="error">
-          <span class="text-xs" style="color: rgb(var(--muted-foreground))" x-text="error"></span>
+          <div class="weather-content">
+            <span class="text-xs" style="color: rgb(var(--muted-foreground))" x-text="error"></span>
+          </div>
         </template>
         <template x-if="!loading && !error">
-          <div class="flex flex-col items-center gap-0.5">
-            <span class="weather-icon" x-text="icon"></span>
-            <span class="weather-temp" style="color: rgb(var(--foreground))" x-text="temp"></span>
-            <span class="weather-desc" style="color: rgb(var(--muted-foreground))" x-text="desc"></span>
-            <span class="weather-city" style="color: rgb(var(--primary))" x-text="city" x-show="city"></span>
+          <div class="weather-overlay"></div>
+          <div class="weather-content">
+            <div class="weather-main">
+              <span class="weather-icon" x-text="icon"></span>
+              <span class="weather-temp" x-text="temp"></span>
+            </div>
+            <span class="weather-desc" x-text="desc"></span>
+            <span class="weather-city" x-text="city" x-show="city"></span>
+            <div class="weather-extra" x-show="wind || humidity">
+              <span x-show="wind">
+                <svg class="size-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/></svg>
+                <span x-text="wind"></span>
+              </span>
+              <span x-show="humidity">
+                <svg class="size-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/></svg>
+                <span x-text="humidity"></span>
+              </span>
+            </div>
           </div>
         </template>
       </div>
 
-      {# 时钟 #}
+      {# 时钟 (aniclock) #}
       <div class="glass-card clock-card" x-data="clockWidget">
-        <div class="clock-face">
-          <div class="hand-hour" :style="hourStyle"></div>
-          <div class="hand-minute" :style="minuteStyle"></div>
-          <div class="hand-second" :style="secondStyle"></div>
-          <div class="dot-center"></div>
+        <div class="anime-digit-row">
+          <img :src="digitSrc(hour10)" alt="" class="aniclock-digit">
+          <img :src="digitSrc(hour1)" alt="" class="aniclock-digit">
+          <img src="/static/blog/images/aniclock/colon.gif" class="aniclock-colon" alt=":">
+          <img :src="digitSrc(min10)" alt="" class="aniclock-digit">
+          <img :src="digitSrc(min1)" alt="" class="aniclock-digit">
+          <img src="/static/blog/images/aniclock/colon.gif" class="aniclock-colon" alt=":">
+          <img :src="digitSrc(sec10)" alt="" class="aniclock-digit">
+          <img :src="digitSrc(sec1)" alt="" class="aniclock-digit">
         </div>
-        <span class="clock-digital" style="color: rgb(var(--foreground))" x-text="time"></span>
         <span class="clock-date" style="color: rgb(var(--muted-foreground))" x-text="date"></span>
       </div>
 
@@ -999,6 +1009,59 @@
 
     {# ==================== 右列 ==================== #}
     <aside class="col-right">
+
+      {# 音乐 #}
+      <div class="glass-card music-card"
+           style="{% if music_backgrounds %}background-image: url({{ music_backgrounds|random }});{% endif %}">
+        <div class="music-overlay">
+          <template x-if="music.playlist.length">
+            <img class="cover-img" :src="music.currentSong?.cover_url || ''"
+                 :alt="music.currentSong?.name || ''"
+                 @error="$el.style.display='none'">
+          </template>
+          <template x-if="!music.playlist.length">
+            <svg class="w-12 h-12" style="color: rgb(var(--primary))" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+            </svg>
+          </template>
+          <span class="song-name" style="color: rgb(var(--foreground))"
+                x-text="music.currentSong?.name || '音乐'"></span>
+          <span class="song-artist" style="color: rgb(var(--muted-foreground))"
+                x-text="music.currentSong?.artist || ''" x-show="music.playlist.length"></span>
+          <div class="music-controls" x-show="music.playlist.length">
+            <button @click="music.prev()" class="music-btn" :disabled="!music.hasPrev">
+              <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>
+              </svg>
+            </button>
+            <button @click="music.toggle()" class="music-btn music-btn-play">
+              <svg x-show="!music.isPlaying" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+              <svg x-show="music.isPlaying" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+              </svg>
+            </button>
+            <button @click="music.next()" class="music-btn" :disabled="!music.hasNext">
+              <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
+              </svg>
+            </button>
+          </div>
+          <div class="music-progress" x-show="music.playlist.length"
+               @click="music.seek(($event.offsetX / $event.target.offsetWidth))">
+            <div class="h-full rounded-full transition-all duration-300"
+                 style="background: rgb(var(--primary));"
+                 :style="{ width: (music.progress * 100).toFixed(1) + '%' }"></div>
+          </div>
+        </div>
+      </div>
+
+      {# 歌词 #}
+      <div class="glass-card lyric-card">
+        <p class="text-sm italic" style="color: rgb(var(--muted-foreground))"
+           x-text="music.currentSong ? (music.currentLrc || '♫ 暂无歌词') : (window.DAILY_MOTTO_TEXT || '长风破浪会有时，直挂云帆济沧海。')"></p>
+      </div>
 
       {# 公告 #}
       {% if extra_sidebars %}
@@ -1086,11 +1149,8 @@
     touchZoom: false, zoomControl: false, attributionControl: false
   });
   L.tileLayer(tileUrl, { subdomains: 'abcd', maxZoom: 19 }).addTo(map);
-  map.fitBounds([[18.0, 73.5], [53.5, 135.0]], { padding: [4, 4] });
-
-  // Fix Leaflet rendering only left half when container not yet sized
-  setTimeout(function() { map.invalidateSize(); }, 300);
-  window.addEventListener('resize', function() { map.invalidateSize(); });
+  // 中国疆域 bounds: 南至曾母暗沙 ~3.8°N, 北至漠河 ~53.5°N, 西至帕米尔 ~73.5°E, 东至黑瞎子岛 ~135°E
+  map.fitBounds([[18.0, 73.5], [53.5, 135.0]], { padding: [8, 8] });
 
   window.__miniMapReady = true;
   var markers = {{ map_markers|safe|default:'[]' }};
@@ -1099,6 +1159,18 @@
       radius: 2, fillColor: '#a855f7', fillOpacity: 0.7, color: '#fff', weight: 0.5
     }).addTo(map);
   });
+
+  // 多重 invalidateSize 确保 Leaflet 正确渲染
+  function fixMapSize() {
+    if (container.offsetWidth > 0 && container.offsetHeight > 0) {
+      map.invalidateSize({ animate: false });
+    }
+  }
+  setTimeout(fixMapSize, 150);
+  setTimeout(fixMapSize, 500);
+  setTimeout(fixMapSize, 1200);
+  window.addEventListener('resize', function() { map.invalidateSize(); });
+  window.addEventListener('load', fixMapSize);
 })();
 </script>
 
@@ -1163,6 +1235,28 @@
 {# Alpine 组件注册: 日历 + 天气 (兼容 Alpine 已初始化/未初始化两种场景) #}
 <script>
 (function() {
+  // 天气背景壁纸数据（由后端提供）
+  var WEATHER_BG_DATA = {{ weather_backgrounds|safe|default:'{}' }};
+  // 音乐卡片背景壁纸
+  var MUSIC_BG_LIST = {{ music_backgrounds|safe|default:'[]' }};
+
+  // weather code → category 映射
+  function weatherCodeToCategory(code) {
+    if (code === 0 || code === 1) return 'sunny';
+    if (code === 2 || code === 3) return 'cloudy';
+    if (code === 45 || code === 48) return 'fog';
+    if (code >= 51 && code <= 65) return 'rain';
+    if (code >= 71 && code <= 75) return 'snow';
+    if (code >= 80 && code <= 82) return 'rain';
+    if (code >= 95 && code <= 99) return 'thunderstorm';
+    return null;
+  }
+
+  function pickRandom(arr) {
+    if (!arr || !arr.length) return null;
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
   function registerComponents() {
     // 日历组件
     window.Alpine.data('calendarWidget', () => ({
@@ -1214,7 +1308,7 @@
       }
     }));
 
-    // 天气组件 - 支持浏览器定位 + IP定位双重fallback
+    // 天气组件 - 支持浏览器定位 + IP定位双重fallback + 动漫壁纸背景
     window.Alpine.data('weatherWidget', () => ({
       loading: true,
       error: '',
@@ -1222,6 +1316,10 @@
       temp: '',
       desc: '',
       city: '',
+      wind: '',
+      humidity: '',
+      weatherCode: null,
+      bgStyle: '',
 
       weatherIcons: {
         0: '☀️', 1: '🌤️', 2: '⛅', 3: '☁️',
@@ -1234,7 +1332,7 @@
       },
       weatherDesc: {
         0: '晴', 1: '少云', 2: '多云', 3: '阴',
-        45: '雾', 48: '雾凇',
+        45: '雾', 48: '雾凫',
         51: '小雨', 53: '中雨', 55: '大雨',
         61: '小雨', 63: '中雨', 65: '大雨',
         71: '小雪', 73: '中雪', 75: '大雪',
@@ -1251,7 +1349,7 @@
       fetchWeather: function(lat, lon) {
         var self = this;
         return this.fetchWithTimeout(
-          'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current_weather=true&timezone=auto',
+          'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current_weather=true&hourly=relativehumidity_2m&timezone=auto&forecast_hours=1',
           8000
         ).then(function(r) {
           if (!r.ok) throw new Error('weather api status ' + r.status);
@@ -1259,9 +1357,19 @@
         }).then(function(data) {
           var cw = data.current_weather;
           self.temp = Math.round(cw.temperature) + '°C';
+          self.wind = Math.round(cw.windspeed) + ' km/h';
+          if (data.hourly && data.hourly.relativehumidity_2m && data.hourly.relativehumidity_2m.length) {
+            self.humidity = data.hourly.relativehumidity_2m[0] + '%';
+          }
           var code = cw.weathercode;
           self.icon = self.weatherIcons[code] || '🌡️';
           self.desc = self.weatherDesc[code] || '';
+          self.weatherCode = code;
+          // 设置天气壁纸背景
+          var cat = weatherCodeToCategory(code);
+          if (cat && WEATHER_BG_DATA[cat] && WEATHER_BG_DATA[cat].length) {
+            self.bgStyle = 'background-image: url(' + pickRandom(WEATHER_BG_DATA[cat]) + ');';
+          }
           self.loading = false;
         });
       },
@@ -1306,28 +1414,30 @@
       }
     }));
 
-    // 时钟组件
+    // 时钟组件 (aniclock)
+    var ANICLOCK_BASE = '/static/blog/images/aniclock/';
     window.Alpine.data('clockWidget', () => ({
-      time: '',
+      hour10: '0', hour1: '0',
+      min10: '0', min1: '0',
+      sec10: '0', sec1: '0',
       date: '',
-      hourStyle: '',
-      minuteStyle: '',
-      secondStyle: '',
       timer: null,
-      pad: function(n) { return n < 10 ? '0' + n : '' + n; },
+      digitSrc: function(d) { return ANICLOCK_BASE + d + '.gif'; },
       tick: function() {
         var now = new Date();
-        this.time = this.pad(now.getHours()) + ':' + this.pad(now.getMinutes()) + ':' + this.pad(now.getSeconds());
-        this.date = now.getFullYear() + '/' + (now.getMonth() + 1) + '/' + now.getDate();
-        var h = now.getHours() % 12;
+        var h = now.getHours();
         var m = now.getMinutes();
         var s = now.getSeconds();
-        var hDeg = (h + m / 60) * 30;
-        var mDeg = (m + s / 60) * 6;
-        var sDeg = s * 6;
-        this.hourStyle = 'transform: rotate(' + hDeg + 'deg)';
-        this.minuteStyle = 'transform: rotate(' + mDeg + 'deg)';
-        this.secondStyle = 'transform: rotate(' + sDeg + 'deg)';
+        var hStr = h < 10 ? '0' + h : '' + h;
+        this.hour10 = hStr[0];
+        this.hour1 = hStr[1];
+        var mStr = m < 10 ? '0' + m : '' + m;
+        this.min10 = mStr[0];
+        this.min1 = mStr[1];
+        var sStr = s < 10 ? '0' + s : '' + s;
+        this.sec10 = sStr[0];
+        this.sec1 = sStr[1];
+        this.date = now.getFullYear() + '/' + (now.getMonth() + 1) + '/' + now.getDate();
       },
       init: function() {
         this.tick();

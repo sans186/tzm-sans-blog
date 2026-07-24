@@ -17,7 +17,6 @@ function readConfig() {
   const style = getComputedStyle(document.documentElement);
   return {
     blurAmount: style.getPropertyValue('--bg-blur-amount').trim() || '8px',
-    // hours per rotation period, 0 = no rotation
     rotateHours: parseFloat(style.getPropertyValue('--bg-rotate-interval').trim()) || 0,
   };
 }
@@ -49,7 +48,14 @@ function isVideo(path) {
 
 function setBackground(path) {
   if (!bgLayer) return;
+  // Clear previous content (video elements)
   bgLayer.innerHTML = '';
+  // Reset background-image
+  bgLayer.style.backgroundImage = '';
+  bgLayer.style.backgroundSize = '';
+  bgLayer.style.backgroundPosition = '';
+  bgLayer.style.backgroundRepeat = '';
+
   if (!path) return;
 
   if (isVideo(path)) {
@@ -59,35 +65,27 @@ function setBackground(path) {
     video.muted = true;
     video.loop = true;
     video.playsInline = true;
-    video.style.cssText = 'width:100%;height:100%;object-fit:cover;';
+    video.style.cssText = 'width:100%;height:100%;object-fit:cover;object-position:center top;';
     bgLayer.appendChild(video);
   } else {
-    const img = document.createElement('img');
-    img.src = path;
-    img.alt = '';
-    img.style.cssText = 'width:100%;height:100%;object-fit:cover;';
-    bgLayer.appendChild(img);
+    // Use CSS background-image for reliable aspect-ratio handling
+    bgLayer.style.backgroundImage = 'url(' + path + ')';
+    bgLayer.style.backgroundSize = 'cover';
+    bgLayer.style.backgroundPosition = 'top center';
+    bgLayer.style.backgroundRepeat = 'no-repeat';
   }
-}
-
-function rotate() {
-  const list = files[currentTheme];
-  if (!list || list.length === 0) return;
-  currentIndex = (currentIndex + 1) % list.length;
-  setBackground(list[currentIndex]);
 }
 
 function updateBlur(amount) {
   if (bgOverlay) {
-    bgOverlay.style.backdropFilter = `blur(${amount})`;
-    bgOverlay.style.webkitBackdropFilter = `blur(${amount})`;
+    bgOverlay.style.backdropFilter = 'blur(' + amount + ')';
+    bgOverlay.style.webkitBackdropFilter = 'blur(' + amount + ')';
   }
 }
 
 export function init() {
   if (bgLayer) return;
 
-  // Find existing elements from base.html
   bgLayer = document.getElementById('anime-bg-layer');
   bgOverlay = document.getElementById('anime-bg-overlay');
 
@@ -110,9 +108,8 @@ export function init() {
 
   updateBlur(cfg.blurAmount);
 
-  // 每分钟检查一次是否需要轮换（时间窗口切换）
   if (cfg.rotateHours > 0 && (files.light.length > 1 || files.dark.length > 1)) {
-    rotationTimer = setInterval(() => {
+    rotationTimer = setInterval(function() {
       const newIndex = getTimeBasedIndex(files[currentTheme], cfg.rotateHours);
       if (newIndex !== currentIndex) {
         currentIndex = newIndex;
@@ -121,7 +118,6 @@ export function init() {
     }, 60000);
   }
 
-  // 监听主题切换事件
   window.addEventListener('theme-change', function(e) {
     setTheme(e.detail.theme);
   });
@@ -133,7 +129,6 @@ export function destroy() {
     clearInterval(rotationTimer);
     rotationTimer = null;
   }
-  // Don't remove elements — they're in the HTML
   bgLayer = null;
   bgOverlay = null;
 }

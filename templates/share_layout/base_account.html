@@ -15,18 +15,8 @@
     <!-- 防闪烁脚本：必须在CSS加载前立即执行 -->
     <script>
         (function() {
-            const STORAGE_KEY = 'dark-mode-enabled';
-            const THEME_ATTR = 'data-theme';
-            const ENABLE_SYSTEM = true;
-
-            function getPreferredTheme() {
-                const saved = localStorage.getItem(STORAGE_KEY);
-                if (saved !== null) return saved === 'dark' ? 'dark' : 'light';
-                if (ENABLE_SYSTEM && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-                    return 'dark';
-                }
-                return 'light';
-            }
+            var STORAGE_KEY = 'dark-mode-enabled';
+            var THEME_ATTR = 'data-theme';
 
             function applyTheme(theme) {
                 if (theme === 'dark') {
@@ -38,8 +28,30 @@
                 }
             }
 
-            applyTheme(getPreferredTheme());
-            window.__THEME__ = getPreferredTheme();
+            function getPreferredTheme() {
+                var saved = localStorage.getItem(STORAGE_KEY);
+                if (saved !== null) return saved === 'dark' ? 'dark' : 'light';
+                if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    return 'dark';
+                }
+                return 'light';
+            }
+
+            var theme = getPreferredTheme();
+            applyTheme(theme);
+            window.__THEME__ = theme;
+
+            window.toggleDarkMode = function() {
+                var html = document.documentElement;
+                var isDark = html.getAttribute(THEME_ATTR) === 'dark';
+                var next = isDark ? 'light' : 'dark';
+                applyTheme(next);
+                localStorage.setItem(STORAGE_KEY, next);
+                window.__THEME__ = next;
+                window.dispatchEvent(new CustomEvent('theme-change', { detail: { theme: next } }));
+            };
+
+            window.themeManager = { toggle: window.toggleDarkMode };
         })();
     </script>
 
@@ -71,7 +83,7 @@
 
     {# Theme toggle button #}
     <button class="fixed top-4 right-4 size-9 flex items-center justify-center rounded-lg border border-border bg-card/80 backdrop-blur-sm text-muted-foreground shadow-sm transition-colors hover:bg-secondary hover:text-foreground"
-            @click="window.themeManager && window.themeManager.toggle()"
+            onclick="window.toggleDarkMode()"
             aria-label="切换主题">
         <svg class="size-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>

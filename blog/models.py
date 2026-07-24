@@ -615,6 +615,51 @@ class DefaultCover(models.Model):
         return f'封面 {self.order}'
 
 
+# [2.0 Batch 5] 天气背景壁纸
+class WeatherBackground(models.Model):
+    WEATHER_CODES = (
+        ('sunny', '晴天'),
+        ('cloudy', '多云'),
+        ('rain', '雨天'),
+        ('snow', '雪天'),
+        ('fog', '雾天'),
+        ('thunderstorm', '雷暴'),
+    )
+    weather_code = models.CharField('天气类型', max_length=20, choices=WEATHER_CODES)
+    image = models.ImageField('壁纸图片', upload_to='backgrounds/weather/')
+    mode = models.CharField('适用模式', max_length=10,
+                            choices=(('light', '浅色模式'), ('dark', '深色模式')),
+                            default='light')
+    order = models.IntegerField('排序', default=0)
+    is_active = models.BooleanField('启用', default=True)
+
+    class Meta:
+        ordering = ['weather_code', 'order', 'id']
+        verbose_name = '天气背景'
+        verbose_name_plural = verbose_name
+
+    def __str__(self):
+        return f'{self.get_weather_code_display()} — {self.get_mode_display()}'
+
+
+# [2.0 Batch 5] 音乐卡片背景壁纸
+class MusicBackground(models.Model):
+    image = models.ImageField('壁纸图片', upload_to='backgrounds/music/')
+    mode = models.CharField('适用模式', max_length=10,
+                            choices=(('light', '浅色模式'), ('dark', '深色模式')),
+                            default='light')
+    order = models.IntegerField('排序', default=0)
+    is_active = models.BooleanField('启用', default=True)
+
+    class Meta:
+        ordering = ['order', 'id']
+        verbose_name = '音乐卡片背景'
+        verbose_name_plural = verbose_name
+
+    def __str__(self):
+        return f'音乐背景 {self.order} — {self.get_mode_display()}'
+
+
 # [PHASE4] 地图打卡标记
 class MapMarker(models.Model):
     name = models.CharField('地名', max_length=200)

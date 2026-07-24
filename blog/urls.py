@@ -9,7 +9,7 @@ urlpatterns = [
     path(
         r'',
         views.IndexDisplayView.as_view(),
-        name='index_display'),
+        name='index'),
     path(
         r'about.html',
         views.AboutView.as_view(),
@@ -34,10 +34,6 @@ urlpatterns = [
         views.IndexView.as_view(),
         name='articles_page'),
     # [TRACK_C_END]
-    path(
-        r'',
-        views.IndexView.as_view(),
-        name='index'),
     path(
         r'page/<int:page>/',
         views.IndexView.as_view(),

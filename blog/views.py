@@ -95,6 +95,19 @@ class IndexDisplayView(ListView):
         context['extra_sidebars'] = SideBar.objects.filter(
             is_enable=True
         ).order_by('sequence')
+        # 天气背景壁纸 (按 weather_code 分组)
+        from blog.models import WeatherBackground, MusicBackground
+        weather_bgs = {}
+        for wb in WeatherBackground.objects.filter(is_active=True).order_by('order'):
+            weather_bgs.setdefault(wb.weather_code, []).append(wb.image.url)
+        context['weather_backgrounds'] = json.dumps(weather_bgs, ensure_ascii=False)
+        # 音乐卡片背景壁纸
+        music_bgs = list(MusicBackground.objects.filter(
+            is_active=True
+        ).order_by('order').values_list('image', flat=True))
+        context['music_backgrounds'] = json.dumps(
+            [url for url in music_bgs if url], ensure_ascii=False
+        )
         return context
 
 

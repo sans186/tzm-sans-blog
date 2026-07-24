@@ -82,3 +82,9 @@ admin_site.register(Movie, MovieAdmin)
 # [2.0 Batch 4] 人物 + 艺术画
 admin_site.register(Person, PersonAdmin)
 admin_site.register(Art, ArtAdmin)
+
+# [2.0 Batch 5] 天气背景 + 音乐卡片背景
+admin_site.register(WeatherBackground, WeatherBackgroundAdmin)
+admin_site.register(MusicBackground, MusicBackgroundAdmin)
+
+admin_site.register(GuestbookMessage, GuestbookMessageAdmin)

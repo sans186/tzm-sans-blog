@@ -132,7 +132,7 @@
         <div class="ml-auto flex items-center gap-0.5 lg:ml-0">
             {# Theme toggle #}
             <button class="size-9 rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-                    @click="window.themeManager && window.themeManager.toggle()"
+                    onclick="window.toggleDarkMode()"
                     aria-label="{% trans 'Toggle theme' %}">
                 {# Moon — shown in light mode #}
                 <svg class="size-[18px] mx-auto theme-icon-moon" fill="none" stroke="currentColor" viewBox="0 0 24 24">

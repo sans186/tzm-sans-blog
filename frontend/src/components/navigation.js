@@ -73,16 +73,4 @@ export default () => ({
       window.location.href = `/search/?q=${encodeURIComponent(this.searchQuery)}`;
     }
   },
-
-  // ==================== 主题切换（与dark_mode插件配合） ====================
-  toggleTheme() {
-    const html = document.documentElement;
-    const currentTheme = html.getAttribute('data-theme');
-    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-
-    html.setAttribute('data-theme', newTheme);
-    localStorage.setItem('theme', newTheme);
-
-    console.log('🌓 Theme switched to:', newTheme);
-  },
 });
