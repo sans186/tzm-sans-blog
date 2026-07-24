@@ -582,12 +582,7 @@ class Photo(BaseModel):
 
 # [PHASE4] 背景图片管理
 class BackgroundImage(models.Model):
-    MODE_CHOICES = (
-        ('light', '浅色模式'),
-        ('dark', '深色模式'),
-    )
     image = models.ImageField('背景图片', upload_to='backgrounds/custom/')
-    mode = models.CharField('适用模式', max_length=10, choices=MODE_CHOICES, default='light')
     order = models.IntegerField('排序', default=0)
     is_active = models.BooleanField('启用', default=True)
 
@@ -597,7 +592,7 @@ class BackgroundImage(models.Model):
         verbose_name_plural = verbose_name
 
     def __str__(self):
-        return f'{self.get_mode_display()} — {self.order}'
+        return f'背景图片 — {self.order}'
 
 
 # [PHASE4] 文章默认封面管理
@@ -627,9 +622,6 @@ class WeatherBackground(models.Model):
     )
     weather_code = models.CharField('天气类型', max_length=20, choices=WEATHER_CODES)
     image = models.ImageField('壁纸图片', upload_to='backgrounds/weather/')
-    mode = models.CharField('适用模式', max_length=10,
-                            choices=(('light', '浅色模式'), ('dark', '深色模式')),
-                            default='light')
     order = models.IntegerField('排序', default=0)
     is_active = models.BooleanField('启用', default=True)
 
@@ -639,15 +631,12 @@ class WeatherBackground(models.Model):
         verbose_name_plural = verbose_name
 
     def __str__(self):
-        return f'{self.get_weather_code_display()} — {self.get_mode_display()}'
+        return f'{self.get_weather_code_display()} — {self.order}'
 
 
 # [2.0 Batch 5] 音乐卡片背景壁纸
 class MusicBackground(models.Model):
     image = models.ImageField('壁纸图片', upload_to='backgrounds/music/')
-    mode = models.CharField('适用模式', max_length=10,
-                            choices=(('light', '浅色模式'), ('dark', '深色模式')),
-                            default='light')
     order = models.IntegerField('排序', default=0)
     is_active = models.BooleanField('启用', default=True)
 
@@ -657,7 +646,7 @@ class MusicBackground(models.Model):
         verbose_name_plural = verbose_name
 
     def __str__(self):
-        return f'音乐背景 {self.order} — {self.get_mode_display()}'
+        return f'音乐背景 {self.order}'
 
 
 # [PHASE4] 地图打卡标记

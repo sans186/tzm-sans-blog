@@ -22,7 +22,7 @@ import { init as initSakura, destroy as destroySakura, setVisible as setSakuraVi
 import { init as initWeather, destroy as destroyWeather, isActive as isWeatherActive } from './effects/weather.js';
 import { init as initMeteor, destroy as destroyMeteor } from './effects/meteor.js';
 import { init as initBreathLight } from './effects/breath-light.js';
-import { init as initBackground, setTheme as setBgTheme } from './effects/background.js';
+import { init as initBackground } from './effects/background.js';
 // [TRACK_A_END]
 
 // 注册Alpine插件

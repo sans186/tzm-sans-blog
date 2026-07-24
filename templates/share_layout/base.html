@@ -197,15 +197,14 @@
 {% csrf_token %}
 
 <!-- [TRACK_A] 背景层 + Canvas + 呼吸灯 -->
-<div id="anime-bg-layer" class="anime-bg-layer" data-bg-light="" data-bg-dark=""></div>
+<div id="anime-bg-layer" class="anime-bg-layer" data-bg-all=""></div>
 <div id="anime-bg-overlay" class="anime-bg-overlay"></div>
 <div class="breath-light-top"></div>
 <div class="breath-light-bottom"></div>
 <script>
 // 背景壁纸配置 — 由 Admin 管理, background_image_processor 提供
 window.BACKGROUND_CONFIG = {
-  light: {{ BG_IMAGES_LIGHT|safe }},
-  dark: {{ BG_IMAGES_DARK|safe }},
+  all: {{ BG_IMAGES_ALL|safe }},
 };
 </script>
 <!-- [TRACK_A_END] -->

@@ -58,18 +58,12 @@ def background_image_processor(requests):
     import json
     from django.templatetags.static import static
 
-    light_qs = BackgroundImage.objects.filter(mode='light', is_active=True).order_by('order')
-    dark_qs = BackgroundImage.objects.filter(mode='dark', is_active=True).order_by('order')
+    qs = BackgroundImage.objects.filter(is_active=True).order_by('order')
+    images = [img.image.url for img in qs]
 
-    light = [img.image.url for img in light_qs]
-    dark = [img.image.url for img in dark_qs]
-
-    if not light:
-        light = [static('backgrounds/light/l3.png')]
-    if not dark:
-        dark = [static('backgrounds/dark/d1.png'), static('backgrounds/dark/d2.png')]
+    if not images:
+        images = [static('backgrounds/light/l3.png')]
 
     return {
-        'BG_IMAGES_LIGHT': json.dumps(light),
-        'BG_IMAGES_DARK': json.dumps(dark),
+        'BG_IMAGES_ALL': json.dumps(images),
     }

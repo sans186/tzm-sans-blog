@@ -3,14 +3,14 @@
  * init() / destroy()
  *
  * 查找 base.html 中预置的 #anime-bg-layer 和 #anime-bg-overlay 元素进行管理。
- * 背景文件列表通过 data-bg-light / data-bg-dark 属性或 window.BACKGROUND_CONFIG 配置。
+ * 背景文件列表通过 data-bg-all 属性或 window.BACKGROUND_CONFIG 配置。
+ * 不再区分亮/暗模式，所有主题共用同一套壁纸。
  */
 
 let bgLayer, bgOverlay;
 let rotationTimer;
 let currentIndex = 0;
-let currentTheme = 'light';
-let files = { light: [], dark: [] };
+let files = [];
 let config = { blurAmount: '8px', rotateHours: 0 };
 
 function readConfig() {
@@ -29,16 +29,13 @@ function getTimeBasedIndex(list, hoursPerPeriod) {
 
 function resolveFiles() {
   if (window.BACKGROUND_CONFIG) {
-    files.light = window.BACKGROUND_CONFIG.light || [];
-    files.dark = window.BACKGROUND_CONFIG.dark || [];
+    files = window.BACKGROUND_CONFIG.all || [];
     return;
   }
 
   if (bgLayer) {
-    const lightData = bgLayer.getAttribute('data-bg-light');
-    const darkData = bgLayer.getAttribute('data-bg-dark');
-    if (lightData) files.light = lightData.split(',').map(s => s.trim()).filter(Boolean);
-    if (darkData) files.dark = darkData.split(',').map(s => s.trim()).filter(Boolean);
+    const allData = bgLayer.getAttribute('data-bg-all');
+    if (allData) files = allData.split(',').map(s => s.trim()).filter(Boolean);
   }
 }
 
@@ -48,9 +45,7 @@ function isVideo(path) {
 
 function setBackground(path) {
   if (!bgLayer) return;
-  // Clear previous content (video elements)
   bgLayer.innerHTML = '';
-  // Reset background-image
   bgLayer.style.backgroundImage = '';
   bgLayer.style.backgroundSize = '';
   bgLayer.style.backgroundPosition = '';
@@ -68,7 +63,6 @@ function setBackground(path) {
     video.style.cssText = 'width:100%;height:100%;object-fit:cover;object-position:center top;';
     bgLayer.appendChild(video);
   } else {
-    // Use CSS background-image for reliable aspect-ratio handling
     bgLayer.style.backgroundImage = 'url(' + path + ')';
     bgLayer.style.backgroundSize = 'cover';
     bgLayer.style.backgroundPosition = 'top center';
@@ -96,32 +90,26 @@ export function init() {
 
   resolveFiles();
 
-  const list = files[currentTheme];
-  if (list && list.length > 0 && cfg.rotateHours > 0) {
-    currentIndex = getTimeBasedIndex(list, cfg.rotateHours);
-  } else if (list && list.length > 0) {
+  if (files.length > 0 && cfg.rotateHours > 0) {
+    currentIndex = getTimeBasedIndex(files, cfg.rotateHours);
+  } else if (files.length > 0) {
     currentIndex = 0;
   }
-  if (list && list.length > 0) {
-    setBackground(list[currentIndex]);
+  if (files.length > 0) {
+    setBackground(files[currentIndex]);
   }
 
   updateBlur(cfg.blurAmount);
 
-  if (cfg.rotateHours > 0 && (files.light.length > 1 || files.dark.length > 1)) {
+  if (cfg.rotateHours > 0 && files.length > 1) {
     rotationTimer = setInterval(function() {
-      const newIndex = getTimeBasedIndex(files[currentTheme], cfg.rotateHours);
+      const newIndex = getTimeBasedIndex(files, cfg.rotateHours);
       if (newIndex !== currentIndex) {
         currentIndex = newIndex;
-        setBackground(files[currentTheme][currentIndex]);
+        setBackground(files[currentIndex]);
       }
     }, 60000);
   }
-
-  window.addEventListener('theme-change', function(e) {
-    setTheme(e.detail.theme);
-  });
-  window.__bgSetTheme = setTheme;
 }
 
 export function destroy() {
@@ -131,17 +119,6 @@ export function destroy() {
   }
   bgLayer = null;
   bgOverlay = null;
-}
-
-export function setTheme(theme) {
-  currentTheme = theme;
-  const list = files[theme];
-  if (list && list.length > 0) {
-    currentIndex = config.rotateHours > 0
-      ? getTimeBasedIndex(list, config.rotateHours)
-      : 0;
-    setBackground(list[currentIndex]);
-  }
 }
 
 export function setBlur(amount) {

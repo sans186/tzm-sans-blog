@@ -269,9 +269,8 @@ class BlogSettingsAdmin(admin.ModelAdmin):
 
 # [PHASE4] 背景图片 Admin
 class BackgroundImageAdmin(admin.ModelAdmin):
-    list_display = ('id', 'image_thumbnail', 'mode', 'order', 'is_active')
+    list_display = ('id', 'image_thumbnail', 'order', 'is_active')
     list_editable = ('order', 'is_active')
-    list_filter = ('mode', 'is_active')
 
     def image_thumbnail(self, obj):
         if obj.image:
@@ -294,9 +293,9 @@ class DefaultCoverAdmin(admin.ModelAdmin):
 
 # [2.0 Batch 5] 天气背景 Admin
 class WeatherBackgroundAdmin(admin.ModelAdmin):
-    list_display = ('id', 'weather_code', 'image_thumbnail', 'mode', 'order', 'is_active')
+    list_display = ('id', 'weather_code', 'image_thumbnail', 'order', 'is_active')
     list_editable = ('order', 'is_active')
-    list_filter = ('weather_code', 'mode', 'is_active')
+    list_filter = ('weather_code', 'is_active')
 
     def image_thumbnail(self, obj):
         if obj.image:
@@ -307,9 +306,8 @@ class WeatherBackgroundAdmin(admin.ModelAdmin):
 
 # [2.0 Batch 5] 音乐卡片背景 Admin
 class MusicBackgroundAdmin(admin.ModelAdmin):
-    list_display = ('id', 'image_thumbnail', 'mode', 'order', 'is_active')
+    list_display = ('id', 'image_thumbnail', 'order', 'is_active')
     list_editable = ('order', 'is_active')
-    list_filter = ('mode', 'is_active')
 
     def image_thumbnail(self, obj):
         if obj.image:
