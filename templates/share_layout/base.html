@@ -222,12 +222,17 @@ window.BACKGROUND_CONFIG = {
     {% include 'share_layout/footer.html' %}
 </div><!-- #page -->
 
-<!-- [PHASE5] Live2D 桌宠 Canvas (z-index: 60, 在 #page 之上确保接收事件, 不受 HTMX swap 影响) -->
-<canvas id="l2d-canvas"
-        style="position: fixed; width: 200px; height: 280px;
-               z-index: 60; pointer-events: auto; cursor: pointer;
-               image-rendering: auto;"
-        aria-label="桌面宠物洛茜"></canvas>
+<!-- [PHASE5] Live2D 桌宠 Wrapper + Canvas (fixed 定位在右下角, 不受 HTMX swap 影响) -->
+<div id="l2d-wrapper"
+     style="position: fixed; right: 100px; bottom: 60px;
+            width: 200px; height: 280px; z-index: 60;
+            pointer-events: auto;">
+  <canvas id="l2d-canvas"
+          style="width: 200px; height: 280px;
+                 pointer-events: auto; cursor: pointer;
+                 image-rendering: auto;"
+          aria-label="桌面宠物洛茜"></canvas>
+</div>
 <!-- [PHASE5_END] -->
 
 <!-- [PHASE5] 自动触发对话气泡 (z-index: 95, 非交互式, 自动消失) -->
