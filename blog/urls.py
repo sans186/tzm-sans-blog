@@ -140,6 +140,10 @@ urlpatterns = [
         views.PetStateUpdateView.as_view(),
         name='pet_state_update'),
     path(
+        'api/guestbook/post/',
+        views.guestbook_post,
+        name='guestbook_post'),
+    path(
         'api/pet/token-status/',
         views.TokenStatusView.as_view(),
         name='pet_token_status'),

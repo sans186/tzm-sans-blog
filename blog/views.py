@@ -1279,7 +1279,6 @@ class PetWeatherView(View):
             'available': True,
             'type': weather['type'],
             'temp': weather['temp'],
-            'icon': weather['icon'],
             'windDir': weather.get('windDir', ''),
             'windSpeed': weather.get('windSpeed', ''),
             'humidity': weather.get('humidity', ''),

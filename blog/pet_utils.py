@@ -168,7 +168,6 @@ def compress_memory(memory_dict):
     return " | ".join(parts)
 
 
-import os
 import requests as req
 
 
@@ -180,48 +179,93 @@ def get_client_ip(request):
     return request.META.get('REMOTE_ADDR', '')
 
 
+# open-meteo WMO code → 中文天气类型
+WMO_WEATHER_MAP = {
+    0: '晴', 1: '少云', 2: '多云', 3: '阴',
+    45: '雾', 48: '雾',
+    51: '小雨', 53: '中雨', 55: '大雨',
+    61: '小雨', 63: '中雨', 65: '大雨',
+    71: '小雪', 73: '中雪', 75: '大雪',
+    80: '阵雨', 81: '中阵雨', 82: '大阵雨',
+    95: '雷暴', 96: '雷暴+冰雹', 99: '雷暴+冰雹',
+}
+
+
 def fetch_weather(ip):
-    """通过和风天气 API 获取天气。返回 dict: {type, temp, icon, windDir, windSpeed, humidity, city} 或 None"""
-    api_key = os.environ.get('QWEATHER_API_KEY', '')
-    if not api_key:
-        return None
-
+    """通过 ip-api.com + open-meteo.com 获取天气（免费，无需 API Key）。
+    返回 dict: {type, temp, windDir, windSpeed, humidity, city} 或 None"""
     try:
-        # Step 1: IP → 城市信息
-        geo_url = f'https://geoapi.qweather.com/v2/city/lookup'
-        geo_resp = req.get(geo_url, params={
-            'location': ip,
-            'key': api_key,
-        }, timeout=5)
-        geo_data = geo_resp.json()
-        if geo_data.get('code') != '200' or not geo_data.get('location'):
+        # Step 1: IP → 城市 + 坐标（先尝试客户端 IP，失败则用服务端公网 IP 兜底）
+        geo_data = _geo_lookup(ip)
+        if not geo_data:
+            geo_data = _geo_lookup('')  # 不传 IP = 用服务端自己的公网 IP
+        if not geo_data:
             return None
-        loc = geo_data['location'][0]
-        city = loc.get('adm2', '') or loc.get('name', '')
-        location_id = loc['id']
+        city = geo_data.get('city', '') or geo_data.get('regionName', '')
+        lat = geo_data.get('lat')
+        lon = geo_data.get('lon')
+        if lat is None or lon is None:
+            return None
 
-        # Step 2: 城市 ID → 实时天气
-        weather_url = 'https://devapi.qweather.com/v7/weather/now'
-        w_resp = req.get(weather_url, params={
-            'location': location_id,
-            'key': api_key,
-        }, timeout=5)
+        # Step 2: 坐标 → 天气
+        weather_url = (
+            'https://api.open-meteo.com/v1/forecast'
+            f'?latitude={lat}&longitude={lon}'
+            '&current_weather=true'
+            '&hourly=relativehumidity_2m'
+            '&timezone=auto&forecast_hours=1'
+        )
+        w_resp = req.get(weather_url, timeout=5)
+        if w_resp.status_code != 200:
+            return None
         w_data = w_resp.json()
-        if w_data.get('code') != '200' or not w_data.get('now'):
+        cw = w_data.get('current_weather')
+        if not cw:
             return None
 
-        now = w_data['now']
+        weather_code = cw.get('weathercode', 0)
+        weather_type = WMO_WEATHER_MAP.get(weather_code, '晴')
+        humidity = ''
+        hourly = w_data.get('hourly', {})
+        if hourly.get('relativehumidity_2m'):
+            humidity = str(hourly['relativehumidity_2m'][0])
+
         return {
-            'type': now.get('text', ''),
-            'temp': now.get('temp', ''),
-            'icon': now.get('icon', ''),
-            'windDir': now.get('windDir', ''),
-            'windSpeed': now.get('windSpeed', ''),
-            'humidity': now.get('humidity', ''),
+            'type': weather_type,
+            'temp': str(int(round(cw.get('temperature', 0)))),
+            'windDir': _wind_degree_to_dir(cw.get('winddirection', 0)),
+            'windSpeed': str(cw.get('windspeed', '')),
+            'humidity': humidity,
             'city': city,
         }
     except Exception:
         return None
+
+
+def _geo_lookup(ip):
+    """通过 freegeoip.app (HTTPS) 获取客户端 IP 的地理位置。成功返回 dict，失败返回 None"""
+    url = f'https://freegeoip.app/json/{ip}' if ip else 'https://freegeoip.app/json/'
+    try:
+        geo_resp = req.get(url, timeout=5)
+        if geo_resp.status_code != 200:
+            return None
+        data = geo_resp.json()
+        lat = data.get('latitude')
+        lon = data.get('longitude')
+        city = data.get('city', '') or data.get('region_name', '')
+        # 无效数据：城市为空或坐标为 0
+        if not city or lat == 0 or lon == 0:
+            return None
+        return {'city': city, 'lat': lat, 'lon': lon}
+    except Exception:
+        return None
+
+
+def _wind_degree_to_dir(deg):
+    """风向角度 → 中文风向"""
+    dirs = ['北', '东北', '东', '东南', '南', '西南', '西', '西北']
+    idx = int((deg + 22.5) / 45) % 8
+    return dirs[idx]
 
 
 WEATHER_BUBBLE_MAP = {
