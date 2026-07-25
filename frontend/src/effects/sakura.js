@@ -76,7 +76,7 @@ const Sakura = function (selector, options) {
     }
 
     const animationNames = {
-      blowAnimations: ['blow-soft-left', 'blow-medium-left', 'blow-soft-right', 'blow-medium-right'],
+      blowAnimations: ['blow-soft-left', 'blow-medium-left'],
       swayAnimations: ['sway-0', 'sway-1', 'sway-2', 'sway-3', 'sway-4', 'sway-5', 'sway-6', 'sway-7', 'sway-8'],
     };
 
@@ -107,7 +107,8 @@ const Sakura = function (selector, options) {
       this.settings.maxSize + Math.floor(Math.random() * 10),
     )}px ${randomInt(1, Math.floor(width / 4))}px`;
     petal.style.height = `${height}px`;
-    petal.style.left = `${Math.random() * document.documentElement.clientWidth - 100}px`;
+    // Start from the right side, heading left (top-right → bottom-left)
+    petal.style.left = `${document.documentElement.clientWidth * 0.4 + Math.random() * document.documentElement.clientWidth * 0.7}px`;
     petal.style.marginTop = `${-(Math.floor(Math.random() * 20) + 15)}px`;
     petal.style.width = `${width}px`;
 
