@@ -858,6 +858,15 @@
   font-weight: 500;
   text-decoration: none;
 }
+.pagination a {
+  background: rgb(var(--primary) / 0.08);
+  color: rgb(var(--foreground));
+}
+.dark .pagination a,
+[data-theme="dark"] .pagination a {
+  background: rgb(var(--primary) / 0.12);
+  color: rgb(var(--foreground));
+}
 .pagination .page-current {
   background: rgb(var(--primary));
   color: #fff;
