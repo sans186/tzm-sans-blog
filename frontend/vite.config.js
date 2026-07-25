@@ -70,8 +70,8 @@ export default defineConfig({
         ecma: 2020,
       },
     },
-    // 启用 CSS 压缩
-    cssMinify: true,
+    // CSS 压缩用 esbuild（Lightning CSS 会重命名 keyframe 动画名，导致 sakura-js 失效）
+    cssMinify: 'esbuild',
     // 代码分割阈值（字节）
     chunkSizeWarningLimit: 500,
     // 报告压缩后的大小

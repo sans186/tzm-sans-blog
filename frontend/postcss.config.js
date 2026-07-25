@@ -46,8 +46,8 @@ export default {
           discardEmpty: true,
           // 丢弃覆盖的声明
           discardOverridden: true,
-          // 丢弃未使用的规则
-          discardUnused: true,
+          // 丢弃未使用的规则 — 禁用，sakura-js 动态创建的 class 会被误删
+          discardUnused: false,
           // 合并媒体查询
           mergeMedia: true,
           // 减少初始值
@@ -62,6 +62,9 @@ export default {
               { cleanupIDs: true }
             ]
           },
+          // 禁用标识符重命名：sakura-js 在 JS 中硬编码了 keyframe 动画名
+          // cssnano 重命名会导致 JS 引用的动画名与 CSS 不匹配
+          reduceIdents: false,
           // Z-index 优化 - 启用但排除重要的z-index值
           zindex: {
             // 排除需要保持原值的z-index（fixed元素等）
