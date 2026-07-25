@@ -104,11 +104,11 @@ export function petPersonality() {
     init() {
       this.isChanged = false;
       // x-model 初始化时 x-for 选项尚未渲染，select 无法匹配 model 值
-      // $nextTick 后选项已就绪，强制重新同步
+      // $nextTick 后选项已就绪，直接设置 DOM value 强制同步显示
+      const saved = this.savedPersonality;
       this.$nextTick(() => {
-        const v = this.selectedPersonality;
-        this.selectedPersonality = null;
-        this.selectedPersonality = v;
+        const select = this.$el.querySelector('select');
+        if (select) select.value = saved;
       });
     },
 
