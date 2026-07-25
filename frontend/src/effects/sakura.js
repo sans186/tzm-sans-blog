@@ -1,215 +1,238 @@
 /**
- * 樱花飘落特效 — Canvas-based ESM module
- * init(container) / destroy()
+ * 樱花飘落特效 — 基于 sakura-js (DOM CSS Animations)
+ * init(container) / destroy() / setVisible(visible)
  */
+import 'sakura-js/dist/sakura.css';
 
-let canvas, ctx, petals, animId, supplementTimer;
-let containerEl;
-let sakuraActive = false;
+// ── sakura-js core (inlined as ES module) ──────────────────────────
+const Sakura = function (selector, options) {
+  if (typeof selector === 'undefined') {
+    throw new Error('No selector present. Define an element.');
+  }
 
-let cachedConfig = null;
+  this.el = document.querySelector(selector);
+
+  const defaults = {
+    className: 'sakura',
+    fallSpeed: 1,
+    maxSize: 14,
+    minSize: 10,
+    delay: 300,
+    colors: [
+      {
+        gradientColorStart: 'rgba(255, 183, 197, 0.9)',
+        gradientColorEnd: 'rgba(255, 197, 208, 0.9)',
+        gradientColorDegree: 120,
+      },
+    ],
+  };
+
+  const extend = function (originalObj, newObj) {
+    Object.keys(originalObj).forEach((key) => {
+      if (newObj && Object.prototype.hasOwnProperty.call(newObj, key)) {
+        originalObj[key] = newObj[key];
+      }
+    });
+    return originalObj;
+  };
+
+  this.settings = extend(defaults, options);
+  this.el.style.overflowX = 'hidden';
+
+  function randomArrayElem(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function randomInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  const prefixes = ['webkit', 'moz', 'MS', 'o', ''];
+  function PrefixedEvent(element, type, callback) {
+    for (let p = 0; p < prefixes.length; p += 1) {
+      let animType = type;
+      if (!prefixes[p]) {
+        animType = type.toLowerCase();
+      }
+      element.addEventListener(prefixes[p] + animType, callback, false);
+    }
+  }
+
+  function elementInViewport(el) {
+    const rect = el.getBoundingClientRect();
+    return (
+      rect.top >= 0 &&
+      rect.left >= 0 &&
+      rect.bottom <= (window.innerHeight || document.documentElement.clientHeight) &&
+      rect.right <= (window.innerWidth || document.documentElement.clientWidth)
+    );
+  }
+
+  this.createPetal = () => {
+    if (this.el.dataset.sakuraAnimId) {
+      setTimeout(() => {
+        window.requestAnimationFrame(this.createPetal);
+      }, this.settings.delay);
+    }
+
+    const animationNames = {
+      blowAnimations: ['blow-soft-left', 'blow-medium-left', 'blow-soft-right', 'blow-medium-right'],
+      swayAnimations: ['sway-0', 'sway-1', 'sway-2', 'sway-3', 'sway-4', 'sway-5', 'sway-6', 'sway-7', 'sway-8'],
+    };
+
+    const blowAnimation = randomArrayElem(animationNames.blowAnimations);
+    const swayAnimation = randomArrayElem(animationNames.swayAnimations);
+    const fallTime =
+      (document.documentElement.clientHeight * 0.007 + Math.round(Math.random() * 5)) *
+      this.settings.fallSpeed;
+
+    const animationsArr = [
+      `fall ${fallTime}s linear 0s 1`,
+      `${blowAnimation} ${(fallTime > 30 ? fallTime : 30) - 20 + randomInt(0, 20)}s linear 0s infinite`,
+      `${swayAnimation} ${randomInt(2, 4)}s linear 0s infinite`,
+    ];
+    const animations = animationsArr.join(', ');
+
+    const petal = document.createElement('div');
+    petal.classList.add(this.settings.className);
+    const height = randomInt(this.settings.minSize, this.settings.maxSize);
+    const width = height - Math.floor(randomInt(0, this.settings.minSize) / 3);
+
+    const color = randomArrayElem(this.settings.colors);
+    petal.style.background = `linear-gradient(${color.gradientColorDegree}deg, ${color.gradientColorStart}, ${color.gradientColorEnd})`;
+    petal.style.webkitAnimation = animations;
+    petal.style.animation = animations;
+    petal.style.borderRadius = `${randomInt(
+      this.settings.maxSize,
+      this.settings.maxSize + Math.floor(Math.random() * 10),
+    )}px ${randomInt(1, Math.floor(width / 4))}px`;
+    petal.style.height = `${height}px`;
+    petal.style.left = `${Math.random() * document.documentElement.clientWidth - 100}px`;
+    petal.style.marginTop = `${-(Math.floor(Math.random() * 20) + 15)}px`;
+    petal.style.width = `${width}px`;
+
+    PrefixedEvent(petal, 'AnimationEnd', () => {
+      if (!elementInViewport(petal)) {
+        petal.remove();
+      }
+    });
+
+    PrefixedEvent(petal, 'AnimationIteration', () => {
+      if (!elementInViewport(petal)) {
+        petal.remove();
+      }
+    });
+
+    this.el.appendChild(petal);
+  };
+
+  this.el.setAttribute(
+    'data-sakura-anim-id',
+    window.requestAnimationFrame(this.createPetal),
+  );
+};
+
+Sakura.prototype.start = function () {
+  const animId = this.el.dataset.sakuraAnimId;
+  if (!animId) {
+    this.el.setAttribute(
+      'data-sakura-anim-id',
+      window.requestAnimationFrame(this.createPetal),
+    );
+  } else {
+    throw new Error('Sakura is already running.');
+  }
+};
+
+Sakura.prototype.stop = function (graceful = false) {
+  const animId = this.el.dataset.sakuraAnimId;
+  if (animId) {
+    window.cancelAnimationFrame(animId);
+    this.el.setAttribute('data-sakura-anim-id', '');
+  }
+
+  if (!graceful) {
+    setTimeout(() => {
+      const petals = document.getElementsByClassName(this.settings.className);
+      while (petals.length > 0) {
+        petals[0].parentNode.removeChild(petals[0]);
+      }
+    }, this.settings.delay + 50);
+  }
+};
+
+// ── Wrapper ─────────────────────────────────────────────────────────
+let sakuraInstance = null;
+let wrapperEl = null;
+const WRAPPER_ID = 'sakura-wrapper';
 
 function readConfig() {
-  if (cachedConfig) return cachedConfig;
-
   const style = getComputedStyle(document.documentElement);
   const get = (name, fallback) => {
     const val = style.getPropertyValue(name).trim();
     return val ? parseFloat(val) : fallback;
   };
-
-  cachedConfig = {
-    petalMinSize: get('--sakura-size-min', 8),
-    petalMaxSize: get('--sakura-size-max', 25),
-    density: get('--sakura-density', 2.0),
-    speed: get('--sakura-speed', 1.0),
+  return {
+    density: get('--sakura-density', 0.6),
+    minSize: get('--sakura-size-min', 6),
+    maxSize: get('--sakura-size-max', 20),
+    speed: get('--sakura-speed', 0.7),
   };
-  return cachedConfig;
-}
-
-function invalidateConfig() {
-  cachedConfig = null;
-}
-
-function createPetalImage() {
-  // Create an offscreen image element to load the petal once
-  const img = new Image();
-  img.src = '/static/blog/images/sakura_petal.png';
-  return img;
-}
-
-let petalImg = null;
-
-class Petal {
-  constructor(cfg) {
-    this.size = cfg.petalMinSize + Math.random() * (cfg.petalMaxSize - cfg.petalMinSize);
-    this.x = Math.random() * canvas.width;
-    this.y = -this.size - Math.random() * 200;
-    this.vx = (-1.2 + Math.random() * 0.9) * cfg.speed;
-    this.vy = (2.4 + Math.random() * 1.6) * cfg.speed;
-    this.rotation = Math.random() * 360;
-    this.rotSpeed = (0.6 + Math.random() * 0.8) * (Math.random() < 0.5 ? 1 : -1);
-    this.swingAmp = 0.2 + Math.random() * 0.8;
-    this.swingFreq = 0.008 + Math.random() * 0.02;
-    this.swingPhase = Math.random() * Math.PI * 2;
-    this.opacity = 0.6 + Math.random() * 0.35;
-    this.time = Math.random() * 100;
-  }
-
-  update(dt) {
-    this.time += dt;
-    this.vy += 0.004 * dt;
-    this.vy *= 0.999;
-    this.vx *= 0.999;
-
-    const swing = Math.sin(this.time * this.swingFreq + this.swingPhase) * this.swingAmp;
-    this.x += (this.vx + swing) * dt;
-    this.y += this.vy * dt;
-    this.rotation += this.rotSpeed * dt;
-
-    const margin = 80;
-    return !(this.y > canvas.height + margin ||
-             this.x < -margin ||
-             this.x > canvas.width + margin);
-  }
-
-  draw(ctx, img) {
-    ctx.save();
-    ctx.globalAlpha = this.opacity;
-    ctx.translate(this.x, this.y);
-    ctx.rotate((this.rotation * Math.PI) / 180);
-
-    if (img && img.complete && img.naturalWidth > 0) {
-      ctx.drawImage(img, -this.size / 2, -this.size / 2, this.size, this.size);
-    } else {
-      // Fallback: draw a simple petal shape
-      ctx.fillStyle = '#e8b4c8';
-      ctx.beginPath();
-      ctx.ellipse(0, 0, this.size / 2, this.size / 4, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-}
-
-function resize() {
-  if (canvas) {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-  }
-  invalidateConfig();
-}
-
-function onThemeChange() {
-  invalidateConfig();
-}
-
-function getMaxPetals(cfg) {
-  const base = Math.round(window.innerWidth / 30);
-  return Math.round(base * cfg.density * 1.2);
-}
-
-function animate() {
-  if (!sakuraActive) return;
-  animId = requestAnimationFrame(animate);
-
-  if (document.hidden) return;
-
-  const cfg = readConfig();
-  const maxPetals = getMaxPetals(cfg);
-
-  // Remove excess petals
-  while (petals.length > maxPetals) {
-    petals.pop();
-  }
-
-  // Add petals if needed
-  while (petals.length < maxPetals) {
-    petals.push(new Petal(cfg));
-  }
-
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  for (let i = petals.length - 1; i >= 0; i--) {
-    if (!petals[i].update(1)) {
-      petals[i] = new Petal(cfg);
-    }
-    petals[i].draw(ctx, petalImg);
-  }
-}
-
-function supplement() {
-  if (!sakuraActive || document.hidden) return;
-  const cfg = readConfig();
-  const maxPetals = getMaxPetals(cfg);
-  if (petals.length < maxPetals) {
-    petals.push(new Petal(cfg));
-  }
 }
 
 export function init(container) {
-  if (sakuraActive) return;
+  if (sakuraInstance) return;
 
-  containerEl = container || document.body;
+  const parent = container || document.body;
 
-  canvas = document.createElement('canvas');
-  canvas.id = 'sakura-canvas';
-  canvas.style.cssText =
-    'position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:8;';
-  containerEl.appendChild(canvas);
-  ctx = canvas.getContext('2d');
-
-  resize();
-  window.addEventListener('resize', resize);
-
-  petalImg = createPetalImage();
+  wrapperEl = document.createElement('div');
+  wrapperEl.id = WRAPPER_ID;
+  wrapperEl.style.cssText =
+    'position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:8;overflow-x:hidden;';
+  parent.appendChild(wrapperEl);
 
   const cfg = readConfig();
-  const baseCount = Math.round(window.innerWidth / 30);
-  const initCount = Math.round(baseCount * cfg.density);
-  petals = [];
+  const delay = Math.round(300 / Math.max(0.1, cfg.density));
+  const fallSpeed = Math.max(0.3, 2 - cfg.speed);
 
-  // Initial burst — staggered creation
-  for (let i = 0; i < initCount; i++) {
-    const petal = new Petal(cfg);
-    petal.y = Math.random() * window.innerHeight; // scatter vertically
-    petals.push(petal);
-  }
-
-  sakuraActive = true;
-  animId = requestAnimationFrame(animate);
-
-  const interval = Math.max(250, Math.round(1000 / cfg.density));
-  supplementTimer = setInterval(supplement, interval);
-
-  window.addEventListener('theme-change', onThemeChange);
+  sakuraInstance = new Sakura(`#${WRAPPER_ID}`, {
+    fallSpeed,
+    maxSize: cfg.maxSize,
+    minSize: cfg.minSize,
+    delay,
+    colors: [
+      {
+        gradientColorStart: 'rgba(255, 183, 197, 0.9)',
+        gradientColorEnd: 'rgba(255, 197, 208, 0.9)',
+        gradientColorDegree: 120,
+      },
+      {
+        gradientColorStart: 'rgba(255, 189, 189, 0.9)',
+        gradientColorEnd: 'rgba(227, 170, 181, 0.9)',
+        gradientColorDegree: 120,
+      },
+      {
+        gradientColorStart: 'rgba(212, 152, 163, 0.85)',
+        gradientColorEnd: 'rgba(242, 185, 196, 0.85)',
+        gradientColorDegree: 120,
+      },
+    ],
+  });
 }
 
 export function destroy() {
-  sakuraActive = false;
-
-  if (animId) {
-    cancelAnimationFrame(animId);
-    animId = null;
+  if (sakuraInstance) {
+    sakuraInstance.stop(false);
+    sakuraInstance = null;
   }
-  if (supplementTimer) {
-    clearInterval(supplementTimer);
-    supplementTimer = null;
+  if (wrapperEl && wrapperEl.parentNode) {
+    wrapperEl.parentNode.removeChild(wrapperEl);
   }
-  if (canvas && canvas.parentNode) {
-    canvas.parentNode.removeChild(canvas);
-  }
-  canvas = null;
-  ctx = null;
-  petals = null;
-  petalImg = null;
-  cachedConfig = null;
-  window.removeEventListener('resize', resize);
-  window.removeEventListener('theme-change', onThemeChange);
+  wrapperEl = null;
 }
 
 export function setVisible(visible) {
-  if (canvas) {
-    canvas.style.display = visible ? '' : 'none';
+  if (wrapperEl) {
+    wrapperEl.style.display = visible ? '' : 'none';
   }
 }

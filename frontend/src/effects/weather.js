@@ -148,8 +148,13 @@ function decideWeather() {
     return type;
   }
 
+  // No weather — also give a cooldown so we don't re-roll on every page load
+  const cfg2 = readConfig();
+  const cdMin = cfg2.durationMin * 60 * 1000;
+  const cdMax = cfg2.durationMax * 60 * 1000;
+  const cd = cdMin + Math.random() * (cdMax - cdMin);
   sessionStorage.setItem(STORAGE_KEY_TYPE, 'none');
-  sessionStorage.setItem(STORAGE_KEY_END, '0');
+  sessionStorage.setItem(STORAGE_KEY_END, (Date.now() + cd).toString());
   return null;
 }
 
