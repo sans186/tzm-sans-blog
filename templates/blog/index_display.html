@@ -1044,6 +1044,21 @@
         </a>
       </div>
 
+      {# 时钟 (aniclock) #}
+      <div class="glass-card clock-card" x-data="clockWidget">
+        <div class="anime-digit-row">
+          <img :src="digitSrc(hour10)" alt="" class="aniclock-digit">
+          <img :src="digitSrc(hour1)" alt="" class="aniclock-digit">
+          <img src="/static/blog/images/aniclock/colon.gif" class="aniclock-colon" alt=":">
+          <img :src="digitSrc(min10)" alt="" class="aniclock-digit">
+          <img :src="digitSrc(min1)" alt="" class="aniclock-digit">
+          <img src="/static/blog/images/aniclock/colon.gif" class="aniclock-colon" alt=":">
+          <img :src="digitSrc(sec10)" alt="" class="aniclock-digit">
+          <img :src="digitSrc(sec1)" alt="" class="aniclock-digit">
+        </div>
+        <span class="clock-date" style="color: rgb(var(--muted-foreground))" x-text="date"></span>
+      </div>
+
       {# 日历 #}
       <div class="glass-card calendar-card" x-data="calendarWidget">
         <div class="cal-header">
@@ -1101,21 +1116,6 @@
             </div>
           </div>
         </template>
-      </div>
-
-      {# 时钟 (aniclock) #}
-      <div class="glass-card clock-card" x-data="clockWidget">
-        <div class="anime-digit-row">
-          <img :src="digitSrc(hour10)" alt="" class="aniclock-digit">
-          <img :src="digitSrc(hour1)" alt="" class="aniclock-digit">
-          <img src="/static/blog/images/aniclock/colon.gif" class="aniclock-colon" alt=":">
-          <img :src="digitSrc(min10)" alt="" class="aniclock-digit">
-          <img :src="digitSrc(min1)" alt="" class="aniclock-digit">
-          <img src="/static/blog/images/aniclock/colon.gif" class="aniclock-colon" alt=":">
-          <img :src="digitSrc(sec10)" alt="" class="aniclock-digit">
-          <img :src="digitSrc(sec1)" alt="" class="aniclock-digit">
-        </div>
-        <span class="clock-date" style="color: rgb(var(--muted-foreground))" x-text="date"></span>
       </div>
 
     </aside>{# end col-left #}
