@@ -181,13 +181,13 @@ def get_client_ip(request):
 
 
 def fetch_weather(ip):
-    """通过和风天气 API 获取天气类型。返回 dict: {type, text, temp} 或 None"""
+    """通过和风天气 API 获取天气。返回 dict: {type, temp, icon, windDir, windSpeed, humidity, city} 或 None"""
     api_key = os.environ.get('QWEATHER_API_KEY', '')
     if not api_key:
         return None
 
     try:
-        # Step 1: IP → 城市 ID
+        # Step 1: IP → 城市信息
         geo_url = f'https://geoapi.qweather.com/v2/city/lookup'
         geo_resp = req.get(geo_url, params={
             'location': ip,
@@ -196,7 +196,9 @@ def fetch_weather(ip):
         geo_data = geo_resp.json()
         if geo_data.get('code') != '200' or not geo_data.get('location'):
             return None
-        location_id = geo_data['location'][0]['id']
+        loc = geo_data['location'][0]
+        city = loc.get('adm2', '') or loc.get('name', '')
+        location_id = loc['id']
 
         # Step 2: 城市 ID → 实时天气
         weather_url = 'https://devapi.qweather.com/v7/weather/now'
@@ -210,10 +212,13 @@ def fetch_weather(ip):
 
         now = w_data['now']
         return {
-            'type': now.get('text', ''),      # 晴/多云/雨/雪 等
+            'type': now.get('text', ''),
             'temp': now.get('temp', ''),
             'icon': now.get('icon', ''),
             'windDir': now.get('windDir', ''),
+            'windSpeed': now.get('windSpeed', ''),
+            'humidity': now.get('humidity', ''),
+            'city': city,
         }
     except Exception:
         return None

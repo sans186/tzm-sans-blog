@@ -1281,6 +1281,9 @@ class PetWeatherView(View):
             'temp': weather['temp'],
             'icon': weather['icon'],
             'windDir': weather.get('windDir', ''),
+            'windSpeed': weather.get('windSpeed', ''),
+            'humidity': weather.get('humidity', ''),
+            'city': weather.get('city', ''),
             'bubble': bubble,
         })
 

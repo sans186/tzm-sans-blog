@@ -443,6 +443,7 @@
   background: rgb(var(--primary));
   color: #fff;
   font-weight: 700;
+  border-radius: 3px;
 }
 .calendar-card .cal-day.other-month {
   opacity: 0.3;
@@ -716,7 +717,11 @@
   border: none !important;
   margin-bottom: 0;
   box-shadow: 0 0 0 1px rgb(var(--primary) / 0.06);
-  padding-left: 35%;
+  padding-left: 40%;
+}
+.article-card:nth-child(even) {
+  padding-left: 0;
+  padding-right: 40%;
 }
 .article-card:hover {
   box-shadow: 0 2px 12px rgb(var(--primary) / 0.15),
@@ -727,11 +732,15 @@
   left: 0;
   top: 0;
   bottom: 0;
-  width: 35%;
+  width: 40%;
   overflow: hidden;
   margin: 0;
   padding: 0;
   border-radius: 0;
+}
+.article-card:nth-child(even) .art-cover {
+  left: auto;
+  right: 0;
 }
 .article-card .art-cover img {
   width: 100%;
@@ -1401,16 +1410,30 @@
   // 音乐卡片背景壁纸
   var MUSIC_BG_LIST = {{ music_backgrounds|safe|default:'[]' }};
 
-  // weather code → CSS class 映射
-  function weatherCodeToClass(code) {
-    if (code === 0 || code === 1) return 'weather-sunny';
-    if (code === 2 || code === 3) return 'weather-cloudy';
-    if (code === 45 || code === 48) return 'weather-fog';
-    if (code >= 51 && code <= 65) return 'weather-rain';
-    if (code >= 71 && code <= 75) return 'weather-snow';
-    if (code >= 80 && code <= 82) return 'weather-rain';
-    if (code >= 95 && code <= 99) return 'weather-thunderstorm';
+  // 和风天气 type → CSS class 映射
+  function weatherTypeToClass(type) {
+    if (!type) return 'weather-sunny';
+    if (type.indexOf('雷') !== -1) return 'weather-thunderstorm';
+    if (type.indexOf('雪') !== -1) return 'weather-snow';
+    if (type.indexOf('雨') !== -1) return 'weather-rain';
+    if (type.indexOf('雾') !== -1 || type.indexOf('霾') !== -1 || type.indexOf('尘') !== -1) return 'weather-fog';
+    if (type.indexOf('云') !== -1 || type.indexOf('阴') !== -1) return 'weather-cloudy';
+    if (type.indexOf('晴') !== -1) return 'weather-sunny';
     return 'weather-sunny';
+  }
+
+  // 和风天气 type → emoji 映射
+  function weatherTypeToEmoji(type) {
+    if (!type) return '🌡️';
+    if (type.indexOf('雷') !== -1) return '⛈️';
+    if (type.indexOf('雪') !== -1) return '🌨️';
+    if (type.indexOf('雨') !== -1) return '🌧️';
+    if (type.indexOf('雾') !== -1 || type.indexOf('霾') !== -1) return '🌫️';
+    if (type.indexOf('阴') !== -1) return '☁️';
+    if (type.indexOf('多云') !== -1) return '⛅';
+    if (type.indexOf('云') !== -1) return '🌤️';
+    if (type.indexOf('晴') !== -1) return '☀️';
+    return '🌡️';
   }
 
   function registerComponents() {
@@ -1464,7 +1487,7 @@
       }
     }));
 
-    // 天气组件 - CSS 动画背景 + 双重定位 fallback
+    // 天气组件 - 后端 API + CSS 动画背景
     window.Alpine.data('weatherWidget', () => ({
       loading: true,
       error: '',
@@ -1476,91 +1499,38 @@
       humidity: '',
       weatherClass: '',
 
-      weatherIcons: {
-        0: '☀️', 1: '🌤️', 2: '⛅', 3: '☁️',
-        45: '🌫️', 48: '🌫️',
-        51: '🌦️', 53: '🌦️', 55: '🌦️',
-        61: '🌧️', 63: '🌧️', 65: '🌧️',
-        71: '🌨️', 73: '🌨️', 75: '🌨️',
-        80: '🌦️', 81: '🌦️', 82: '🌦️',
-        95: '⛈️', 96: '⛈️', 99: '⛈️'
-      },
-      weatherDesc: {
-        0: '晴', 1: '少云', 2: '多云', 3: '阴',
-        45: '雾', 48: '雾凫',
-        51: '小雨', 53: '中雨', 55: '大雨',
-        61: '小雨', 63: '中雨', 65: '大雨',
-        71: '小雪', 73: '中雪', 75: '大雪',
-        80: '阵雨', 81: '中阵雨', 82: '大阵雨',
-        95: '雷暴', 96: '雷暴+冰雹', 99: '雷暴+冰雹'
-      },
-
-      fetchWithTimeout: function(url, ms) {
-        var ctrl = new AbortController();
-        var timer = setTimeout(function() { ctrl.abort(); }, ms);
-        return fetch(url, { signal: ctrl.signal }).finally(function() { clearTimeout(timer); });
-      },
-
-      fetchWeather: function(lat, lon) {
-        var self = this;
-        return this.fetchWithTimeout(
-          'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current_weather=true&hourly=relativehumidity_2m&timezone=auto&forecast_hours=1',
-          8000
-        ).then(function(r) {
-          if (!r.ok) throw new Error('weather api status ' + r.status);
-          return r.json();
-        }).then(function(data) {
-          var cw = data.current_weather;
-          self.temp = Math.round(cw.temperature) + '°C';
-          self.wind = Math.round(cw.windspeed) + ' km/h';
-          if (data.hourly && data.hourly.relativehumidity_2m && data.hourly.relativehumidity_2m.length) {
-            self.humidity = data.hourly.relativehumidity_2m[0] + '%';
-          }
-          var code = cw.weathercode;
-          self.icon = self.weatherIcons[code] || '🌡️';
-          self.desc = self.weatherDesc[code] || '';
-          self.weatherClass = weatherCodeToClass(code);
-          self.loading = false;
-        });
-      },
-
-      fetchByIP: function() {
-        var self = this;
-        return this.fetchWithTimeout('https://ipapi.co/json/', 5000).then(function(r) {
-          if (!r.ok) throw new Error('ipapi status ' + r.status);
-          return r.json();
-        }).then(function(geo) {
-          if (!geo.latitude || !geo.longitude) throw new Error('no coords from ipapi');
-          self.city = geo.city || geo.region || '';
-          return self.fetchWeather(geo.latitude, geo.longitude);
-        });
-      },
-
-      fetchByGeolocation: function() {
-        var self = this;
-        return new Promise(function(resolve, reject) {
-          if (!navigator.geolocation) { reject(new Error('no geolocation api')); return; }
-          navigator.geolocation.getCurrentPosition(
-            function(pos) {
-              self.city = '';
-              self.fetchWeather(pos.coords.latitude, pos.coords.longitude).then(resolve, reject);
-            },
-            function(err) { reject(new Error('geolocation denied')); },
-            { timeout: 8000, maximumAge: 600000 }
-          );
-        });
-      },
-
       init: function() {
         var self = this;
-        this.fetchByIP().catch(function(e1) {
-          console.warn('[weather] ipapi failed:', e1.message || e1);
-          return self.fetchByGeolocation().catch(function(e2) {
-            console.warn('[weather] geolocation failed:', e2.message || e2);
+        fetch('/api/pet/weather/', { signal: AbortSignal.timeout(8000) })
+          .then(function(r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          })
+          .then(function(data) {
+            if (!data.available) {
+              self.error = '天气数据暂不可用';
+              self.loading = false;
+              return;
+            }
+            self.icon = weatherTypeToEmoji(data.type);
+            self.temp = data.temp + '°C';
+            self.desc = data.type;
+            self.city = data.city || '';
+            if (data.windDir) {
+              self.wind = data.windDir;
+              if (data.windSpeed) self.wind += ' ' + data.windSpeed + 'km/h';
+            } else if (data.windSpeed) {
+              self.wind = data.windSpeed + 'km/h';
+            }
+            self.humidity = data.humidity ? data.humidity + '%' : '';
+            self.weatherClass = weatherTypeToClass(data.type);
+            self.loading = false;
+          })
+          .catch(function(e) {
+            console.warn('[weather] backend api failed:', e.message || e);
             self.error = '天气不可用';
             self.loading = false;
           });
-        });
       }
     }));
 
