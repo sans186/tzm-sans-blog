@@ -103,6 +103,13 @@ export function petPersonality() {
 
     init() {
       this.isChanged = false;
+      // x-model 初始化时 x-for 选项尚未渲染，select 无法匹配 model 值
+      // $nextTick 后选项已就绪，强制重新同步
+      this.$nextTick(() => {
+        const v = this.selectedPersonality;
+        this.selectedPersonality = null;
+        this.selectedPersonality = v;
+      });
     },
 
     onSelectChange() {
