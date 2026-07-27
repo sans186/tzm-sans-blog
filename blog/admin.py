@@ -55,6 +55,7 @@ class ArticlelAdmin(admin.ModelAdmin):
         'cover_thumbnail',
         'author',
         'link_to_category',
+        'pub_time',
         'creation_time',
         'views',
         'status',
@@ -77,7 +78,7 @@ class ArticlelAdmin(admin.ModelAdmin):
             'fields': ('title', 'body', 'status', 'type', 'comment_status')
         }),
         (_('Cover & Meta'), {
-            'fields': ('cover', 'category', 'tags'),
+            'fields': ('cover', 'pub_time', 'category', 'tags'),
             'description': _('封面图留空则自动从正文提取首张图片，或使用默认封面')
         }),
         (_('Author & Order'), {
