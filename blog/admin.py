@@ -127,7 +127,14 @@ class ArticlelAdmin(BlogOwnerFilterMixin, admin.ModelAdmin):
     link_to_category.short_description = _('category')
 
     def get_form(self, request, obj=None, **kwargs):
-        form = super(ArticlelAdmin, self).get_form(request, obj, **kwargs)
+        if not request.user.is_superuser:
+            saved_raw_id = self.raw_id_fields
+            self.raw_id_fields = ()
+        try:
+            form = super(ArticlelAdmin, self).get_form(request, obj, **kwargs)
+        finally:
+            if not request.user.is_superuser:
+                self.raw_id_fields = saved_raw_id
         if not request.user.is_superuser:
             owner = getattr(request, 'blog_owner', None) or request.user
             form.base_fields['author'].queryset = get_user_model().objects.filter(pk=owner.pk)
@@ -210,7 +217,7 @@ class AlbumAdmin(BlogOwnerFilterMixin, admin.ModelAdmin):
     list_filter = ('permission_type',)
     search_fields = ('name', 'description')
     prepopulated_fields = {'slug': ('name',)}
-    exclude = ('creation_time', 'last_modify_time')
+    exclude = ('creation_time', 'last_modify_time', 'owner')
 
     def photo_count(self, obj):
         return obj.photos.count()
