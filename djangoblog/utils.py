@@ -147,31 +147,43 @@ def parse_dict_to_url(dict):
     return url
 
 
-def get_blog_setting():
-    value = cache.get('get_blog_setting')
+def get_blog_setting(user=None):
+    cache_key = f'get_blog_setting_{user.id}' if user else 'get_blog_setting'
+    value = cache.get(cache_key)
     if value:
         return value
     else:
         from blog.models import BlogSettings
-        if not BlogSettings.objects.count():
-            setting = BlogSettings()
-            setting.site_name = 'djangoblog'
-            setting.site_description = '基于Django的博客系统'
-            setting.site_seo_description = '基于Django的博客系统'
-            setting.site_keywords = 'Django,Python'
-            setting.article_sub_length = 300
-            setting.sidebar_article_count = 10
-            setting.sidebar_comment_count = 5
-            setting.show_google_adsense = False
-            setting.open_site_comment = True
-            setting.analytics_code = ''
-            setting.beian_code = ''
-            setting.show_gongan_code = False
-            setting.comment_need_review = False
-            setting.save()
-        value = BlogSettings.objects.first()
-        logger.info('set cache get_blog_setting')
-        cache.set('get_blog_setting', value)
+        from django.contrib.auth import get_user_model
+
+        if user:
+            obj = BlogSettings.objects.filter(user=user).first()
+        else:
+            obj = BlogSettings.objects.first()
+
+        if not obj:
+            owner = user
+            if not owner:
+                owner = get_user_model().objects.filter(is_superuser=True).first()
+            obj = BlogSettings(user=owner)
+            obj.site_name = 'djangoblog'
+            obj.site_description = '基于Django的博客系统'
+            obj.site_seo_description = '基于Django的博客系统'
+            obj.site_keywords = 'Django,Python'
+            obj.article_sub_length = 300
+            obj.sidebar_article_count = 10
+            obj.sidebar_comment_count = 5
+            obj.show_google_adsense = False
+            obj.open_site_comment = True
+            obj.analytics_code = ''
+            obj.beian_code = ''
+            obj.show_gongan_code = False
+            obj.comment_need_review = False
+            obj.save()
+
+        value = obj
+        logger.info(f'set cache {cache_key}')
+        cache.set(cache_key, value)
         return value
 
 

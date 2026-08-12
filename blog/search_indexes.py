@@ -7,9 +7,10 @@ class ArticleIndex(indexes.SearchIndex, indexes.Indexable):
     text = indexes.CharField(document=True, use_template=True)
     title = indexes.CharField(model_attr='title', stored=True)
     body = indexes.CharField(model_attr='body', stored=True)
+    author_id = indexes.IntegerField(model_attr='author_id', null=True)
 
     def get_model(self):
         return Article
 
     def index_queryset(self, using=None):
-        return self.get_model().objects.filter(status='p')
+        return self.get_model().objects.filter(status='p').select_related('author')

@@ -1,14 +1,15 @@
 import logging
 
 from django.contrib import admin
-# Register your models here.
 from django.urls import reverse
 from django.utils.html import format_html
+
+from blog.admin import NonSuperuserHiddenMixin
 
 logger = logging.getLogger(__name__)
 
 
-class OAuthUserAdmin(admin.ModelAdmin):
+class OAuthUserAdmin(NonSuperuserHiddenMixin, admin.ModelAdmin):
     search_fields = ('nickname', 'email')
     list_per_page = 20
     list_display = (
@@ -49,6 +50,6 @@ class OAuthUserAdmin(admin.ModelAdmin):
     show_user_image.short_description = '用户头像'
 
 
-class OAuthConfigAdmin(admin.ModelAdmin):
+class OAuthConfigAdmin(NonSuperuserHiddenMixin, admin.ModelAdmin):
     list_display = ('type', 'appkey', 'appsecret', 'is_enable')
     list_filter = ('type',)

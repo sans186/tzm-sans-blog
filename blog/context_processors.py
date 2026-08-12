@@ -8,23 +8,26 @@ from .models import BackgroundImage, Category, Article
 logger = logging.getLogger(__name__)
 
 
-def seo_processor(requests):
-    key = 'seo_processor'
+def _get_blog_owner(request):
+    return getattr(request, 'blog_owner', None) or request.user
+
+
+def seo_processor(request):
+    owner = _get_blog_owner(request)
+    host = request.get_host().split(':')[0]
+    key = f'seo_processor_{host}_{owner.id}'
     value = cache.get(key)
     if value:
-        # 更新动态值（不需要缓存的内容）
-        value['SITE_BASE_URL'] = requests.scheme + '://' + requests.get_host() + '/'
+        value['SITE_BASE_URL'] = request.scheme + '://' + request.get_host() + '/'
         value['CURRENT_YEAR'] = timezone.now().year
         return value
     else:
         logger.info('set processor cache.')
-        setting = get_blog_setting()
+        setting = get_blog_setting(owner)
 
-        # 优化查询：预加载关联数据
-        nav_category_list = Category.objects.all()
+        nav_category_list = Category.objects.filter(author=owner)
         nav_pages = Article.objects.filter(
-            type='p',
-            status='p'
+            type='p', status='p', author=owner
         )
 
         value = {
@@ -34,10 +37,10 @@ def seo_processor(requests):
             'SITE_SEO_DESCRIPTION': setting.site_seo_description,
             'SITE_DESCRIPTION': setting.site_description,
             'SITE_KEYWORDS': setting.site_keywords,
-            'SITE_BASE_URL': requests.scheme + '://' + requests.get_host() + '/',
+            'SITE_BASE_URL': request.scheme + '://' + request.get_host() + '/',
             'ARTICLE_SUB_LENGTH': setting.article_sub_length,
-            'nav_category_list': nav_category_list,  # 保持QuerySet
-            'nav_pages': nav_pages,  # 保持QuerySet
+            'nav_category_list': nav_category_list,
+            'nav_pages': nav_pages,
             'OPEN_SITE_COMMENT': setting.open_site_comment,
             'BEIAN_CODE': setting.beian_code,
             'ANALYTICS_CODE': setting.analytics_code,
@@ -48,6 +51,8 @@ def seo_processor(requests):
             "GLOBAL_FOOTER": setting.global_footer,
             "COMMENT_NEED_REVIEW": setting.comment_need_review,
             "COLOR_SCHEME": setting.color_scheme,
+            'BLOG_OWNER': owner,
+            'IS_MAIN_DOMAIN': len(host.split('.')) < 3 or host.split('.')[0] in ('www',),
         }
         cache.set(key, value, 60 * 60 * 10)
         return value

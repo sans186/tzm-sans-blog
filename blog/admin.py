@@ -1,4 +1,6 @@
 import os
+import random
+import requests as http_requests
 
 from django import forms
 from django.contrib import admin
@@ -10,9 +12,33 @@ from django.utils.translation import gettext_lazy as _
 
 # Register your models here.
 from .models import (Album, Article, Anime, AnimeCharacter, BackgroundImage,
-                        Category, DefaultCover, GuestbookMessage, Links, MapMarker, Movie,
+                        Category, DefaultCover, DomainMapping, GuestbookMessage, Links, MapMarker, Movie,
                         PetState, Photo, SideBar, Song, Tag, BlogSettings,
                         AboutSocialLink, TechStack)
+
+
+class NonSuperuserHiddenMixin:
+    """非超管用户看不到这个模块"""
+
+    def has_module_permission(self, request):
+        if not request.user.is_superuser:
+            return False
+        return super().has_module_permission(request)
+
+
+class BlogOwnerFilterMixin:
+    """queryset 按 request.blog_owner 过滤，非超管只能看自己的数据"""
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        if request.user.is_superuser:
+            return qs
+        owner = getattr(request, 'blog_owner', None) or request.user
+        # 根据模型字段名过滤
+        for field in ('author', 'owner', 'user', 'uploaded_by'):
+            if hasattr(self.model, field):
+                return qs.filter(**{field: owner})
+        return qs
 
 
 class ArticleForm(forms.ModelForm):
@@ -45,7 +71,7 @@ close_article_commentstatus.short_description = _('Close article comments')
 open_article_commentstatus.short_description = _('Open article comments')
 
 
-class ArticlelAdmin(admin.ModelAdmin):
+class ArticlelAdmin(BlogOwnerFilterMixin, admin.ModelAdmin):
     list_per_page = 20
     search_fields = ('body', 'title')
     form = ArticleForm
@@ -102,9 +128,17 @@ class ArticlelAdmin(admin.ModelAdmin):
 
     def get_form(self, request, obj=None, **kwargs):
         form = super(ArticlelAdmin, self).get_form(request, obj, **kwargs)
-        form.base_fields['author'].queryset = get_user_model(
-        ).objects.filter(is_superuser=True)
+        if not request.user.is_superuser:
+            owner = getattr(request, 'blog_owner', None) or request.user
+            form.base_fields['author'].queryset = get_user_model().objects.filter(pk=owner.pk)
+            form.base_fields['category'].queryset = Category.objects.filter(author=owner)
         return form
+
+    def formfield_for_manytomany(self, db_field, request, **kwargs):
+        if db_field.name == 'tags' and not request.user.is_superuser:
+            owner = getattr(request, 'blog_owner', None) or request.user
+            kwargs['queryset'] = Tag.objects.filter(author=owner)
+        return super().formfield_for_manytomany(db_field, request, **kwargs)
 
     def save_model(self, request, obj, form, change):
         super(ArticlelAdmin, self).save_model(request, obj, form, change)
@@ -119,17 +153,27 @@ class ArticlelAdmin(admin.ModelAdmin):
             return site
 
 
-class TagAdmin(admin.ModelAdmin):
+class TagAdmin(BlogOwnerFilterMixin, admin.ModelAdmin):
     exclude = ('slug', 'last_mod_time', 'creation_time')
 
+    def save_model(self, request, obj, form, change):
+        if not obj.author_id:
+            obj.author = getattr(request, 'blog_owner', None) or request.user
+        super().save_model(request, obj, form, change)
 
-class CategoryAdmin(admin.ModelAdmin):
+
+class CategoryAdmin(BlogOwnerFilterMixin, admin.ModelAdmin):
     list_display = ('name', 'parent_category', 'index', 'is_private')
     list_filter = ('is_private',)
     exclude = ('slug', 'last_mod_time', 'creation_time')
 
+    def save_model(self, request, obj, form, change):
+        if not obj.author_id:
+            obj.author = getattr(request, 'blog_owner', None) or request.user
+        super().save_model(request, obj, form, change)
 
-class LinksAdmin(admin.ModelAdmin):
+
+class LinksAdmin(NonSuperuserHiddenMixin, admin.ModelAdmin):
     list_display = ('name', 'sequence', 'is_enable', 'avatar_preview')
     fields = ('name', 'link', 'avatar', 'description', 'sequence', 'show_type', 'is_enable')
     exclude = ('last_mod_time', 'creation_time')
@@ -141,9 +185,14 @@ class LinksAdmin(admin.ModelAdmin):
     avatar_preview.short_description = '头像'
 
 
-class SideBarAdmin(admin.ModelAdmin):
+class SideBarAdmin(BlogOwnerFilterMixin, admin.ModelAdmin):
     list_display = ('name', 'content', 'is_enable', 'sequence')
     exclude = ('last_mod_time', 'creation_time')
+
+    def save_model(self, request, obj, form, change):
+        if not obj.user_id:
+            obj.user = getattr(request, 'blog_owner', None) or request.user
+        super().save_model(request, obj, form, change)
 
 
 class GuestbookMessageAdmin(admin.ModelAdmin):
@@ -156,7 +205,7 @@ class GuestbookMessageAdmin(admin.ModelAdmin):
     body_short.short_description = '内容'
 
 
-class AlbumAdmin(admin.ModelAdmin):
+class AlbumAdmin(BlogOwnerFilterMixin, admin.ModelAdmin):
     list_display = ('name', 'permission_type', 'photo_count', 'creation_time')
     list_filter = ('permission_type',)
     search_fields = ('name', 'description')
@@ -167,13 +216,23 @@ class AlbumAdmin(admin.ModelAdmin):
         return obj.photos.count()
     photo_count.short_description = _('photos')
 
+    def save_model(self, request, obj, form, change):
+        if not obj.owner_id:
+            obj.owner = getattr(request, 'blog_owner', None) or request.user
+        super().save_model(request, obj, form, change)
 
-class PhotoAdmin(admin.ModelAdmin):
+
+class PhotoAdmin(BlogOwnerFilterMixin, admin.ModelAdmin):
     list_display = ('id', 'album', 'caption', 'order', 'uploaded_by', 'creation_time')
     list_filter = ('album',)
     search_fields = ('caption', 'album__name')
     exclude = ('creation_time', 'last_modify_time')
     raw_id_fields = ('album', 'uploaded_by')
+
+    def save_model(self, request, obj, form, change):
+        if not obj.uploaded_by_id:
+            obj.uploaded_by = getattr(request, 'blog_owner', None) or request.user
+        super().save_model(request, obj, form, change)
 
 
 # [PHASE3] 音乐模块 — SongAdmin (NCM 搜索自动填充)
@@ -203,19 +262,16 @@ class TechStackInline(admin.StackedInline):
     extra = 0
 
 
-class BlogSettingsAdmin(admin.ModelAdmin):
-    """单例配置Admin - 直接跳转到编辑页面"""
+class BlogSettingsAdmin(BlogOwnerFilterMixin, admin.ModelAdmin):
+    """博客配置 — 每个用户独立编辑自己的"""
 
     fieldsets = (
         ('站点信息', {
-            'fields': ('site_name', 'site_description', 'about_signature')
+            'fields': ('user', 'site_name', 'site_description', 'about_signature')
         }),
         ('关于页面', {
             'fields': ('about_avatar', 'about_bio', 'about_description',
                        'about_timeline', 'site_start_date')
-        }),
-        ('友情链接', {
-            'fields': ('links_exchange_text',)
         }),
         ('SEO', {
             'fields': ('site_seo_description', 'site_keywords', 'article_sub_length')
@@ -238,38 +294,29 @@ class BlogSettingsAdmin(admin.ModelAdmin):
 
     inlines = [AboutSocialLinkInline, TechStackInline]
 
-    def has_add_permission(self, request):
-        """如果已经存在配置，则禁止添加"""
-        return not BlogSettings.objects.exists()
-
-    def has_delete_permission(self, request, obj=None):
-        """禁止删除配置"""
-        return False
-
     def changelist_view(self, request, extra_context=None):
-        """列表页直接跳转到编辑页面"""
         from django.http import HttpResponseRedirect
-        obj = BlogSettings.objects.first()
+        owner = getattr(request, 'blog_owner', None) or request.user
+        obj = BlogSettings.objects.filter(user=owner).first()
         if obj:
             return HttpResponseRedirect(
                 reverse('admin:blog_blogsettings_change', args=[obj.pk])
             )
-        # 如果不存在配置，跳转到添加页面
         return HttpResponseRedirect(
             reverse('admin:blog_blogsettings_add')
         )
 
     def save_model(self, request, obj, form, change):
-        """保存设置时清除缓存"""
+        if not obj.user_id:
+            obj.user = getattr(request, 'blog_owner', None) or request.user
         super().save_model(request, obj, form, change)
-        # 确保缓存被清除
         from djangoblog.utils import cache
         cache.clear()
         self.message_user(request, '设置已保存，缓存已清除')
 
 
-# [PHASE4] 背景图片 Admin
-class BackgroundImageAdmin(admin.ModelAdmin):
+# [PHASE4] 背景图片 Admin（仅超管可见，共享资源）
+class BackgroundImageAdmin(NonSuperuserHiddenMixin, admin.ModelAdmin):
     list_display = ('id', 'image_thumbnail', 'order', 'is_active')
     list_editable = ('order', 'is_active')
 
@@ -280,8 +327,8 @@ class BackgroundImageAdmin(admin.ModelAdmin):
     image_thumbnail.short_description = '预览'
 
 
-# [PHASE4] 默认封面 Admin
-class DefaultCoverAdmin(admin.ModelAdmin):
+# [PHASE4] 默认封面 Admin（仅超管可见，共享资源）
+class DefaultCoverAdmin(NonSuperuserHiddenMixin, admin.ModelAdmin):
     list_display = ('id', 'image_thumbnail', 'order', 'is_active')
     list_editable = ('order', 'is_active')
 
@@ -293,8 +340,8 @@ class DefaultCoverAdmin(admin.ModelAdmin):
 
 
 
-# [2.0 Batch 5] 音乐卡片背景 Admin
-class MusicBackgroundAdmin(admin.ModelAdmin):
+# [2.0 Batch 5] 音乐卡片背景 Admin（仅超管可见，共享资源）
+class MusicBackgroundAdmin(NonSuperuserHiddenMixin, admin.ModelAdmin):
     list_display = ('id', 'image_thumbnail', 'order', 'is_active')
     list_editable = ('order', 'is_active')
 
@@ -305,8 +352,8 @@ class MusicBackgroundAdmin(admin.ModelAdmin):
     image_thumbnail.short_description = '预览'
 
 
-# [PHASE4] 地图标记 Admin
-class MapMarkerAdmin(admin.ModelAdmin):
+# [PHASE4] 地图标记 Admin（仅超管可见）
+class MapMarkerAdmin(NonSuperuserHiddenMixin, admin.ModelAdmin):
     list_display = ('name', 'lat', 'lng', 'marker_type', 'order', 'is_active')
     list_editable = ('order', 'is_active')
     list_filter = ('marker_type', 'is_active')
@@ -340,8 +387,14 @@ class AnimeCharacterInline(admin.StackedInline):
     fields = ('name', 'cv_info', 'image', 'order')
 
 
-# [2.0 Batch 3] 动画 Admin（含 Zip 导入）
-class AnimeAdmin(admin.ModelAdmin):
+class DomainMappingAdmin(admin.ModelAdmin):
+    list_display = ('subdomain', 'user', 'is_active', 'created_at')
+    list_filter = ('is_active',)
+    search_fields = ('subdomain', 'user__username')
+
+
+# [2.0 Batch 3] 动画 Admin（含 Zip 导入） — 仅超管可见
+class AnimeAdmin(NonSuperuserHiddenMixin, admin.ModelAdmin):
     list_display = ('name', 'eps', 'air_date', 'is_active', 'created_at')
     list_filter = ('is_active',)
     search_fields = ('name', 'description')
@@ -459,8 +512,8 @@ class AnimeAdmin(admin.ModelAdmin):
         return render(request, 'admin/anime/import_zip.html', context)
 
 
-# [2.0 Batch 3] 电影 Admin（含 TMDB 搜索）
-class MovieAdmin(admin.ModelAdmin):
+# [2.0 Batch 3] 电影 Admin（含 TMDB 搜索） — 仅超管可见
+class MovieAdmin(NonSuperuserHiddenMixin, admin.ModelAdmin):
     list_display = ('title', 'original_title', 'tmdb_id', 'release_date', 'added_at')
     search_fields = ('title', 'original_title')
     fields = ('tmdb_id', 'title', 'original_title', 'poster_url',
@@ -535,8 +588,8 @@ class MovieAdmin(admin.ModelAdmin):
         })
 
 
-# [2.0 Batch 4] 人物 Admin
-class PersonAdmin(admin.ModelAdmin):
+# [2.0 Batch 4] 人物 Admin — 仅超管可见
+class PersonAdmin(NonSuperuserHiddenMixin, admin.ModelAdmin):
     list_display = ('name', 'name_en', 'birth', 'death', 'nationality', 'is_active', 'created_at')
     list_filter = ('is_active',)
     search_fields = ('name', 'name_en', 'bio')
@@ -577,8 +630,8 @@ class PersonAdmin(admin.ModelAdmin):
         return ''
 
 
-# [2.0 Batch 4] 艺术画 Admin
-class ArtAdmin(admin.ModelAdmin):
+# [2.0 Batch 4] 艺术画 Admin — 仅超管可见
+class ArtAdmin(NonSuperuserHiddenMixin, admin.ModelAdmin):
     list_display = ('title', 'creator_name', 'year', 'is_active', 'created_at')
     list_filter = ('is_active',)
     search_fields = ('title', 'creator_name', 'context')

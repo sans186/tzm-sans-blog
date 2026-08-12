@@ -40,6 +40,18 @@ from djangoblog.mixins import (
 logger = logging.getLogger(__name__)
 
 
+def _get_blog_owner(request):
+    """获取当前请求对应的博客所有者"""
+    return getattr(request, 'blog_owner', None) or request.user
+
+
+def _is_main_domain(request):
+    """是否主域名（非子域名博客）"""
+    host = request.get_host().split(':')[0]
+    parts = host.split('.')
+    return len(parts) < 3 or parts[0] in ('www', '')
+
+
 # [TRACK_C] 首页 + 关于页视图
 class IndexDisplayView(ListView):
     """二次元展示型首页 — CSS Grid 布局，毛玻璃卡片"""
@@ -48,36 +60,36 @@ class IndexDisplayView(ListView):
     paginate_by = 8
 
     def get_queryset(self):
-        return Article.objects.filter(type='a', status='p')\
+        owner = _get_blog_owner(self.request)
+        return Article.objects.filter(type='a', status='p', author=owner)\
             .select_related('author', 'category')\
             .prefetch_related('tags')\
             .order_by('-pub_time')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        blog_setting = get_blog_setting()
+        owner = _get_blog_owner(self.request)
+        is_main = _is_main_domain(self.request)
+        blog_setting = get_blog_setting(owner)
         context['seo_title'] = f"{blog_setting.site_name} | {blog_setting.site_description}"
         context['seo_description'] = blog_setting.site_seo_description
         context['seo_keywords'] = blog_setting.site_keywords
         context['index_links'] = Links.objects.filter(
             is_enable=True, show_type__in=[LinkShowType.I, LinkShowType.A]
-        ).order_by('sequence')
-        context['all_categories'] = Category.objects.all()
-        context['all_tags'] = Tag.objects.all()
+        ).order_by('sequence') if is_main else Links.objects.none()
+        context['all_categories'] = Category.objects.filter(author=owner)
+        context['all_tags'] = Tag.objects.filter(author=owner)
         context['articles_count'] = Article.objects.filter(
-            type='a', status='p'
+            type='a', status='p', author=owner
         ).count()
-        # 推荐文章：取最新3篇作为推荐
         context['recommended_articles'] = Article.objects.filter(
-            type='a', status='p'
+            type='a', status='p', author=owner
         ).select_related('author', 'category').order_by('-pub_time')[:3]
-        # 最近文章：取最新5篇标题链接
         context['recent_articles'] = Article.objects.filter(
-            type='a', status='p'
+            type='a', status='p', author=owner
         ).order_by('-pub_time')[:5]
-        # 地图标记点
         from blog.models import MapMarker
-        markers = MapMarker.objects.filter(is_active=True).order_by('order')
+        markers = MapMarker.objects.filter(is_active=True).order_by('order') if is_main else MapMarker.objects.none()
         context['map_markers'] = json.dumps(
             [{'name': m.name, 'lat': m.lat, 'lng': m.lng,
               'note': m.note, 'type': m.marker_type} for m in markers],
@@ -85,17 +97,16 @@ class IndexDisplayView(ListView):
         )
         context['map_marker_count'] = len(markers)
         context['blog_settings'] = blog_setting
-        # 头像：优先 about_avatar，否则静态默认头像
+        context['is_main_domain'] = is_main
+        context['blog_owner'] = owner
         from django.templatetags.static import static
         context['about_avatar_url'] = (
             blog_setting.about_avatar.url
             if blog_setting.about_avatar else static('blog/img/avatar.png')
         )
-        # 公告侧边栏
         context['extra_sidebars'] = SideBar.objects.filter(
-            is_enable=True
+            is_enable=True, user=owner
         ).order_by('sequence')
-        # 音乐卡片背景壁纸
         from blog.models import MusicBackground
         music_bgs = list(MusicBackground.objects.filter(
             is_active=True
@@ -115,7 +126,8 @@ class AboutView(ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        blog_setting = get_blog_setting()
+        owner = _get_blog_owner(self.request)
+        blog_setting = get_blog_setting(owner)
         context['seo_title'] = f"关于 | {blog_setting.site_name}"
         context['seo_description'] = blog_setting.site_seo_description
         context['seo_keywords'] = blog_setting.site_keywords
@@ -129,19 +141,19 @@ class AboutView(ListView):
         from blog.models import Article, Category, Tag
         from comments.models import Comment
         context['article_count'] = Article.objects.filter(
-            type='a', status='p').count()
-        context['category_count'] = Category.objects.count()
-        context['tag_count'] = Tag.objects.count()
+            type='a', status='p', author=owner).count()
+        context['category_count'] = Category.objects.filter(author=owner).count()
+        context['tag_count'] = Tag.objects.filter(author=owner).count()
         context['comment_count'] = Comment.objects.filter(
-            is_enable=True).count()
+            is_enable=True, author=owner).count()
         context['total_views'] = Article.objects.filter(
-            type='a', status='p').aggregate(
+            type='a', status='p', author=owner).aggregate(
             total=Sum('views'))['total'] or 0
 
         start_date = blog_setting.site_start_date
         if not start_date:
             first_article = Article.objects.filter(
-                type='a', status='p').order_by('pub_time').first()
+                type='a', status='p', author=owner).order_by('pub_time').first()
             if first_article:
                 start_date = first_article.pub_time.date()
         if start_date:
@@ -410,17 +422,19 @@ class IndexView(OptimizedArticleQueryMixin, ArticleListView):
     link_type = LinkShowType.I
 
     def get_queryset_data(self):
-        # 使用 Mixin 提供的优化查询方法
+        owner = _get_blog_owner(self.request)
         return self.get_optimized_article_queryset().filter(
-            type='a', status='p'
+            type='a', status='p', author=owner
         )
 
     def get_queryset_cache_key(self):
-        return f'index_{self.page_number}'
+        owner = _get_blog_owner(self.request)
+        return f'index_{owner.id}_{self.page_number}'
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        blog_setting = get_blog_setting()
+        owner = _get_blog_owner(self.request)
+        blog_setting = get_blog_setting(owner)
         # 提供基础SEO数据
         context['seo_title'] = f"{blog_setting.site_name} | {blog_setting.site_description}"
         context['seo_description'] = blog_setting.site_seo_description
@@ -453,7 +467,8 @@ class ArticleDetailView(DetailView):
         # 获取所有评论用于总数显示
         article_comments = self.object.comment_list()
 
-        blog_setting = get_blog_setting()
+        owner = _get_blog_owner(self.request)
+        blog_setting = get_blog_setting(owner)
         paginator = Paginator(parent_comments, blog_setting.article_comment_count)
         page = self.request.GET.get('comment_page', '1')
         if not page.isnumeric():
@@ -488,7 +503,6 @@ class ArticleDetailView(DetailView):
         article = self.object
         
         # 添加基础SEO数据
-        blog_setting = get_blog_setting()
         from django.utils.html import strip_tags
         from django.utils.text import Truncator
         from djangoblog.utils import CommonMarkdown
@@ -535,20 +549,20 @@ class CategoryDetailView(SlugCachedMixin, OptimizedArticleQueryMixin, ArticleLis
         return super().get(request, *args, **kwargs)
 
     def get_queryset_data(self):
-        # 使用 Mixin 缓存的对象，只查询一次
+        owner = _get_blog_owner(self.request)
         category = self.get_slug_object()
         categorynames = [c.name for c in category.get_sub_categorys()]
-
         return self.get_optimized_article_queryset().filter(
-            category__name__in=categorynames, status='p'
+            category__name__in=categorynames, status='p', author=owner
         )
 
     def get_queryset_cache_key(self):
-        # 复用缓存的对象，不再重复查询数据库
+        owner = _get_blog_owner(self.request)
         category = self.get_slug_object()
-        return f'category_list_{category.name}_{self.page_number}'
+        return f'category_list_{owner.id}_{category.name}_{self.page_number}'
 
     def get_context_data(self, **kwargs):
+        owner = _get_blog_owner(self.request)
         category = self.get_slug_object()
         categoryname = category.name
 
@@ -559,14 +573,13 @@ class CategoryDetailView(SlugCachedMixin, OptimizedArticleQueryMixin, ArticleLis
 
         kwargs['page_type'] = CategoryDetailView.page_type
         kwargs['tag_name'] = categoryname
-        
-        # 添加基础SEO数据
-        blog_setting = get_blog_setting()
+
+        blog_setting = get_blog_setting(owner)
         article_count = self.get_queryset().count()
         kwargs['seo_title'] = f"{categoryname} | {blog_setting.site_name}"
         kwargs['seo_description'] = f"浏览 {categoryname} 分类下的所有文章，共 {article_count} 篇文章。"
         kwargs['seo_keywords'] = f"{categoryname}, {blog_setting.site_keywords}"
-        
+
         return super(CategoryDetailView, self).get_context_data(**kwargs)
 
 
@@ -590,17 +603,17 @@ class AuthorDetailView(OptimizedArticleQueryMixin, ArticleListView):
         )
 
     def get_context_data(self, **kwargs):
+        owner = _get_blog_owner(self.request)
         author_name = self.kwargs['author_name']
         kwargs['page_type'] = AuthorDetailView.page_type
         kwargs['tag_name'] = author_name
-        
-        # 添加基础SEO数据
-        blog_setting = get_blog_setting()
+
+        blog_setting = get_blog_setting(owner)
         article_count = self.get_queryset().count()
         kwargs['seo_title'] = f"{author_name} 的文章 | {blog_setting.site_name}"
         kwargs['seo_description'] = f"浏览 {author_name} 发表的所有文章，共 {article_count} 篇。"
         kwargs['seo_keywords'] = f"{author_name}, {blog_setting.site_keywords}"
-        
+
         return super(AuthorDetailView, self).get_context_data(**kwargs)
 
 
@@ -616,29 +629,29 @@ class TagDetailView(SlugCachedMixin, OptimizedArticleQueryMixin, ArticleListView
     slug_model = Tag
 
     def get_queryset_data(self):
-        # 使用 Mixin 缓存的对象，只查询一次
+        owner = _get_blog_owner(self.request)
         tag = self.get_slug_object()
         return self.get_optimized_article_queryset().filter(
-            tags__name=tag.name, type='a', status='p'
+            tags__name=tag.name, type='a', status='p', author=owner
         )
 
     def get_queryset_cache_key(self):
-        # 复用缓存的对象，不再重复查询数据库
+        owner = _get_blog_owner(self.request)
         tag = self.get_slug_object()
-        return f'tag_{tag.name}_{self.page_number}'
+        return f'tag_{owner.id}_{tag.name}_{self.page_number}'
 
     def get_context_data(self, **kwargs):
+        owner = _get_blog_owner(self.request)
         tag = self.get_slug_object()
         kwargs['page_type'] = TagDetailView.page_type
         kwargs['tag_name'] = tag.name
-        
-        # 添加基础SEO数据
-        blog_setting = get_blog_setting()
+
+        blog_setting = get_blog_setting(owner)
         article_count = self.get_queryset().count()
         kwargs['seo_title'] = f"{tag.name} | {blog_setting.site_name}"
         kwargs['seo_description'] = f"浏览所有关于 {tag.name} 的文章，共 {article_count} 篇内容。"
         kwargs['seo_keywords'] = f"{tag.name}, {blog_setting.site_keywords}"
-        
+
         return super(TagDetailView, self).get_context_data(**kwargs)
 
 
@@ -654,10 +667,12 @@ class ArchivesView(OptimizedArticleQueryMixin, ArticleListView):
     template_name = 'blog/article_archives.html'
 
     def get_queryset_data(self):
-        return self.get_optimized_article_queryset().filter(type='a', status='p')
+        owner = _get_blog_owner(self.request)
+        return self.get_optimized_article_queryset().filter(type='a', status='p', author=owner)
 
     def get_queryset_cache_key(self):
-        return 'archives'
+        owner = _get_blog_owner(self.request)
+        return f'archives_{owner.id}'
 
 
 class LinkListView(ListView):
@@ -665,6 +680,8 @@ class LinkListView(ListView):
     template_name = 'blog/links_list.html'
 
     def get_queryset(self):
+        if not _is_main_domain(self.request):
+            return Links.objects.none()
         return Links.objects.filter(is_enable=True)
 
 
@@ -679,31 +696,32 @@ class DraftListView(UserPassesTestMixin, ListView):
         return self.request.user.is_staff
 
     def get_queryset(self):
-        return Article.objects.filter(type='a', status='d')\
+        owner = _get_blog_owner(self.request)
+        return Article.objects.filter(type='a', status='d', author=owner)\
             .select_related('author', 'category')\
             .order_by('-pub_time')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        blog_setting = get_blog_setting()
+        owner = _get_blog_owner(self.request)
+        blog_setting = get_blog_setting(owner)
         context['seo_title'] = f"草稿 | {blog_setting.site_name}"
-        context['draft_count'] = Article.objects.filter(type='a', status='d').count()
+        context['draft_count'] = Article.objects.filter(type='a', status='d', author=owner).count()
         return context
 # [PHASE6_END]
 
 
 class EsSearchView(SearchView):
     def build_form(self, form_kwargs=None):
-        """Override to enable highlighting"""
         if form_kwargs is None:
             form_kwargs = {}
 
-        # Enable highlighting for search results
         from haystack.query import SearchQuerySet
+        owner = _get_blog_owner(self.request)
         if self.searchqueryset is None:
-            sqs = SearchQuerySet().highlight()
+            sqs = SearchQuerySet().highlight().filter(author_id=owner.id)
         else:
-            sqs = self.searchqueryset.highlight()
+            sqs = self.searchqueryset.highlight().filter(author_id=owner.id)
 
         form_kwargs['searchqueryset'] = sqs
         return super().build_form(form_kwargs=form_kwargs)
@@ -788,7 +806,8 @@ class GalleryListView(ListView):
     context_object_name = 'albums'
 
     def get_queryset(self):
-        qs = Album.objects.annotate(photo_count=Count('photos'))\
+        owner = _get_blog_owner(self.request)
+        qs = Album.objects.filter(owner=owner).annotate(photo_count=Count('photos'))\
             .prefetch_related('photos')
         user = self.request.user
         if not user.is_staff:
@@ -800,7 +819,8 @@ class GalleryListView(ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        blog_setting = get_blog_setting()
+        owner = _get_blog_owner(self.request)
+        blog_setting = get_blog_setting(owner)
         context['seo_title'] = f"相册 | {blog_setting.site_name}"
         context['seo_description'] = blog_setting.site_seo_description
         context['seo_keywords'] = blog_setting.site_keywords
@@ -861,7 +881,8 @@ class AlbumDetailView(DetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        blog_setting = get_blog_setting()
+        owner = _get_blog_owner(self.request)
+        blog_setting = get_blog_setting(owner)
         context['photos'] = self.object.photos.all().order_by('order', '-creation_time')
         context['seo_title'] = f"{self.object.name} | {blog_setting.site_name}"
         context['seo_description'] = self.object.description or blog_setting.site_seo_description
@@ -889,7 +910,8 @@ class PhotoUploadView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['album'] = get_object_or_404(Album, slug=self.kwargs['album_slug'])
-        blog_setting = get_blog_setting()
+        owner = _get_blog_owner(self.request)
+        blog_setting = get_blog_setting(owner)
         context['seo_title'] = f"上传照片 | {blog_setting.site_name}"
         return context
 # [PHASE2_END]

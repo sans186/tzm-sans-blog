@@ -218,6 +218,12 @@ class Category(BaseModel):
     index = models.IntegerField(default=0, verbose_name=_('index'))
     is_private = models.BooleanField(_('private'), default=False,
         help_text='私密分类仅站长可见，不会出现在导航栏中')
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_('author'),
+        blank=True,
+        null=True,
+        on_delete=models.CASCADE)
 
     class Meta:
         ordering = ['-index']
@@ -274,6 +280,12 @@ class Tag(BaseModel):
     """文章标签"""
     name = models.CharField(_('tag name'), max_length=30, unique=True)
     slug = models.SlugField(default='no-slug', max_length=60, blank=True)
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_('author'),
+        blank=True,
+        null=True,
+        on_delete=models.CASCADE)
 
     def __str__(self):
         return self.name
@@ -338,6 +350,12 @@ class SideBar(models.Model):
     is_enable = models.BooleanField(_('is enable'), default=True)
     creation_time = models.DateTimeField(_('creation time'), default=now)
     last_mod_time = models.DateTimeField(_('modify time'), default=now)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_('user'),
+        blank=True,
+        null=True,
+        on_delete=models.CASCADE)
 
     class Meta:
         ordering = ['sequence']
@@ -349,7 +367,7 @@ class SideBar(models.Model):
 
 
 class BlogSettings(models.Model):
-    """blog的配置"""
+    """博客配置 — 每个用户独立一份"""
 
     COLOR_SCHEMES = (
         ('purple', _('紫色主题 - Purple Dream')),
@@ -361,6 +379,13 @@ class BlogSettings(models.Model):
         ('indigo', _('靛蓝主题 - Midnight Indigo')),
         ('teal', _('青色主题 - Teal Wave')),
     )
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_('user'),
+        on_delete=models.CASCADE,
+        null=True, blank=True,
+        related_name='blog_settings')
 
     site_name = models.CharField(
         _('site name'),
@@ -466,8 +491,9 @@ class BlogSettings(models.Model):
         return self.site_name
 
     def clean(self):
-        if BlogSettings.objects.exclude(id=self.id).count():
-            raise ValidationError(_('There can only be one configuration'))
+        # 每人只能有一份配置
+        if BlogSettings.objects.filter(user=self.user).exclude(id=self.id).exists():
+            raise ValidationError(_('Each user can only have one configuration'))
 
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
@@ -521,6 +547,12 @@ class Album(BaseModel):
         choices=AlbumPermissionType.choices,
         default=AlbumPermissionType.PUBLIC)
     slug = models.SlugField(default='no-slug', max_length=60, blank=True, unique=True)
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_('owner'),
+        blank=True,
+        null=True,
+        on_delete=models.CASCADE)
 
     class Meta:
         ordering = ['-creation_time']
@@ -858,6 +890,29 @@ class TechStack(models.Model):
 
     def __str__(self):
         return f'{self.name} ({self.get_category_display()})'
+
+
+class DomainMapping(models.Model):
+    """子域名 → 用户映射"""
+    subdomain = models.CharField(
+        _('subdomain'),
+        max_length=100,
+        unique=True,
+        help_text='例如 friend 对应 friend.tazume-sans.cn')
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_('user'),
+        on_delete=models.CASCADE,
+        related_name='domain_mappings')
+    is_active = models.BooleanField(_('is active'), default=True)
+    created_at = models.DateTimeField(_('created at'), auto_now_add=True)
+
+    class Meta:
+        verbose_name = _('domain mapping')
+        verbose_name_plural = _('domain mappings')
+
+    def __str__(self):
+        return f'{self.subdomain} → {self.user.username}'
 
 
 class GuestbookMessage(models.Model):

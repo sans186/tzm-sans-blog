@@ -1,7 +1,7 @@
 from django.contrib import admin
 
-# Register your models here.
+from blog.admin import NonSuperuserHiddenMixin
 
 
-class OwnTrackLogsAdmin(admin.ModelAdmin):
+class OwnTrackLogsAdmin(NonSuperuserHiddenMixin, admin.ModelAdmin):
     pass

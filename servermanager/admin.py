@@ -1,12 +1,13 @@
 from django.contrib import admin
-# Register your models here.
+
+from blog.admin import NonSuperuserHiddenMixin
 
 
-class CommandsAdmin(admin.ModelAdmin):
+class CommandsAdmin(NonSuperuserHiddenMixin, admin.ModelAdmin):
     list_display = ('title', 'command', 'describe')
 
 
-class EmailSendLogAdmin(admin.ModelAdmin):
+class EmailSendLogAdmin(NonSuperuserHiddenMixin, admin.ModelAdmin):
     list_display = ('title', 'emailto', 'send_result', 'creation_time')
     readonly_fields = (
         'title',

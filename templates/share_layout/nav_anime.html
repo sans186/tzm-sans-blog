@@ -108,7 +108,8 @@
                 {% if nav_active == 'archives' %}<span class="absolute bottom-0 left-1/2 h-0.5 w-4 -translate-x-1/2 rounded-full bg-[rgb(var(--primary))]"></span>{% endif %}
             </a>
 
-            {# 收藏下拉 #}
+            {% if IS_MAIN_DOMAIN %}
+            {# 收藏下拉 — 仅主域名 #}
             <div class="relative" x-data="{ open: false }"
                  @mouseenter="open = true" @mouseleave="open = false">
                 <button @click="open = !open"
@@ -160,6 +161,14 @@
                     </a>
                 </div>
             </div>
+            {% else %}
+            {# 子域名 — 直接相册链接 #}
+            <a href="{% url 'blog:gallery' %}"
+               class="relative rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] {% if nav_active == 'gallery' %}text-[rgb(var(--primary))] bg-[rgb(var(--primary)/0.08)]{% else %}text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]{% endif %}">
+                相册
+                {% if nav_active == 'gallery' %}<span class="absolute bottom-0 left-1/2 h-0.5 w-4 -translate-x-1/2 rounded-full bg-[rgb(var(--primary))]"></span>{% endif %}
+            </a>
+            {% endif %}
 
             {# 关于 #}
             <a href="/about.html"
@@ -167,13 +176,15 @@
                 关于
             </a>
 
-            {# 友链 #}
+            {% if IS_MAIN_DOMAIN %}
+            {# 友链 — 仅主域名 #}
             <a href="{% url 'blog:links' %}"
                class="relative rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))] {% if nav_active == 'links' %}text-[rgb(var(--primary))] bg-[rgb(var(--primary)/0.08)]{% else %}text-[rgb(var(--fg-light)/0.7)] dark:text-[rgb(var(--fg-dark)/0.7)]{% endif %}"
                {% if nav_active == 'links' %}aria-current="page"{% endif %}>
                 友链
                 {% if nav_active == 'links' %}<span class="absolute bottom-0 left-1/2 h-0.5 w-4 -translate-x-1/2 rounded-full bg-[rgb(var(--primary))]"></span>{% endif %}
             </a>
+            {% endif %}
 
             {% for page in nav_pages %}
                 <a href="{{ page.get_absolute_url }}"
@@ -403,7 +414,8 @@
                 关于
             </a>
 
-            {# 友链 #}
+            {% if IS_MAIN_DOMAIN %}
+            {# 友链 — 仅主域名 #}
             <a href="{% url 'blog:links' %}"
                @click="$store.nav.mobileOpen = false"
                class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
@@ -412,8 +424,10 @@
                 </svg>
                 友链
             </a>
+            {% endif %}
 
-            {# Mobile 收藏 #}
+            {% if IS_MAIN_DOMAIN %}
+            {# Mobile 收藏 — 仅主域名 #}
             <div x-data="{ mobileCollectOpen: false }">
                 <button @click="mobileCollectOpen = !mobileCollectOpen"
                         :aria-expanded="mobileCollectOpen.toString()"
@@ -459,6 +473,17 @@
                     </a>
                 </div>
             </div>
+            {% else %}
+            {# Mobile 子域名 — 直接相册链接 #}
+            <a href="{% url 'blog:gallery' %}"
+               @click="$store.nav.mobileOpen = false"
+               class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[rgb(var(--fg-light))] dark:text-[rgb(var(--fg-dark))] transition-colors hover:bg-[rgb(var(--primary)/0.1)] hover:text-[rgb(var(--primary))]">
+                <svg class="size-4 text-[rgb(var(--fg-light)/0.4)] dark:text-[rgb(var(--fg-dark)/0.4)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
+                相册
+            </a>
+            {% endif %}
 
             {% for page in nav_pages %}
                 <a href="{{ page.get_absolute_url }}"
